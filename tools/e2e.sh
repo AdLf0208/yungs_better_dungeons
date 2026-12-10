@@ -24,8 +24,8 @@
 #     yellow glass, the ceiling-lamp processor the cyan glass, and the decoration wrote a
 #     mob spawner whose entity is one of the dungeon's mobs, plus at most two chests
 #     carrying `minecraft:chests/simple_dungeon`.
-#  C. `/betterdungeons status` answers: the registered type id, 16 templates, 2 pools,
-#     4 processor lists, and the deterministic sample assembly of 5 pieces. Without the
+#  C. `/betterdungeons status` answers: both registered type ids, 99 templates, 6 pools,
+#     9 processor lists, and the deterministic sample assembly of 5 pieces. Without the
 #     package the command does not exist.
 #  D. The control run — the same Nightly without the package, same world name and seed —
 #     reads the command as unknown, answers `/place structure` with
@@ -170,10 +170,12 @@ say "C. /betterdungeons status"
 STATUS=$(ctl command "betterdungeons status" | jq -r '.chat | join("\n")')
 echo "$STATUS"
 if [ "$SELFTEST" != 1 ]; then
-    echo "$STATUS" | grep -q 'type: betterdungeons:small_dungeon_type' \
-        || fail "the readout does not name the registered structure type"
-    echo "$STATUS" | grep -q '16 templates, 2 pools, 4 processor lists' \
+    echo "$STATUS" | grep -q 'types: betterdungeons:small_dungeon_type, betterdungeons:small_nether_dungeon' \
+        || fail "the readout does not name the registered structure types"
+    echo "$STATUS" | grep -q '99 templates, 6 pools, 9 processor lists' \
         || fail "the readout does not report what the package carries"
+    echo "$STATUS" | grep -q 'sample nether: chunk (2, 3), seed 20261105' \
+        || fail "the readout does not report the nether sample assembly"
     echo "$STATUS" | grep -q 'sample: chunk (2, 3), seed 20261105 -> 5 pieces' \
         || fail "the readout does not report the deterministic sample assembly"
     echo "$STATUS" | grep -q 'last refusal' \

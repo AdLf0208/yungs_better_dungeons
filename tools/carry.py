@@ -40,14 +40,23 @@ JAR = os.environ.get(
 )
 MANIFEST = os.path.join(PORT, "carry-manifest.json")
 
-TEMPLATES = "data/betterdungeons/structure/small_dungeon/"
+TEMPLATE_ROOTS = [
+    "data/betterdungeons/structure/small_dungeon/",
+    "data/betterdungeons/structure/small_nether_dungeon/",
+]
 VERBATIM = [
     "data/betterdungeons/loot_table/small_dungeon/chests/loot_piles.json",
+    "data/betterdungeons/loot_table/small_nether_dungeon/chests/common.json",
     "data/betterdungeons/tags/worldgen/biome/has_structure/small_dungeon.json",
+    "data/betterdungeons/tags/worldgen/biome/has_structure/small_nether_dungeon.json",
     "data/betterdungeons/worldgen/structure_set/small_dungeons.json",
+    "data/betterdungeons/worldgen/structure_set/small_nether_dungeons.json",
     "assets/betterdungeons/lang/en_us.json",
 ]
 STRUCTURE = "data/betterdungeons/worldgen/structure/small_dungeon.json"
+# The nether definition names this port's registered type verbatim, so it is
+# carried byte for byte; only the small dungeon's `type` is rewritten.
+NETHER_STRUCTURE = "data/betterdungeons/worldgen/structure/small_nether_dungeon.json"
 EVIDENCE = [
     "data/betterdungeons/worldgen/template_pool/small_dungeon.json",
     "data/betterdungeons/worldgen/template_pool/small_dungeon_loot_piles.json",
@@ -55,6 +64,15 @@ EVIDENCE = [
     "data/betterdungeons/worldgen/processor_list/small_dungeon/small_dungeon_skeleton.json",
     "data/betterdungeons/worldgen/processor_list/small_dungeon/small_dungeon_spider.json",
     "data/betterdungeons/worldgen/processor_list/small_dungeon/small_dungeon_zombie.json",
+    "data/betterdungeons/worldgen/template_pool/small_nether_dungeon.json",
+    "data/betterdungeons/worldgen/template_pool/small_nether_dungeon/2x1.json",
+    "data/betterdungeons/worldgen/template_pool/small_nether_dungeon/2x2.json",
+    "data/betterdungeons/worldgen/template_pool/small_nether_dungeon/3x2.json",
+    "data/betterdungeons/worldgen/processor_list/small_nether_dungeon/props.json",
+    "data/betterdungeons/worldgen/processor_list/small_nether_dungeon/small_nether_dungeon_blaze.json",
+    "data/betterdungeons/worldgen/processor_list/small_nether_dungeon/small_nether_dungeon_skeleton.json",
+    "data/betterdungeons/worldgen/processor_list/small_nether_dungeon/small_nether_dungeon_wither_skeleton.json",
+    "data/betterdungeons/worldgen/processor_list/small_nether_dungeon/small_nether_dungeon_zombified_piglin.json",
 ]
 LICENCE = "LICENSE_YungsBetterDungeons"
 LICENCE_TARGET = "LICENSE"
@@ -82,13 +100,16 @@ def plan():
     out = {}
     with zipfile.ZipFile(JAR) as z:
         names = z.namelist()
-        for name in sorted(n for n in names
-                           if n.startswith(TEMPLATES) and n.endswith(".nbt")):
-            out[name] = (z.read(name), name, "verbatim")
+        for root in TEMPLATE_ROOTS:
+            for name in sorted(n for n in names
+                               if n.startswith(root) and n.endswith(".nbt")):
+                out[name] = (z.read(name), name, "verbatim")
         for name in VERBATIM:
             out[name] = (z.read(name), name, "verbatim")
         out[STRUCTURE] = (rewrite_structure(z.read(STRUCTURE)), STRUCTURE,
                           "type rewritten to %s" % CARRIED_TYPE)
+        out[NETHER_STRUCTURE] = (z.read(NETHER_STRUCTURE), NETHER_STRUCTURE,
+                                 "verbatim (type is the registered id)")
         out[LICENCE_TARGET] = (z.read(LICENCE), LICENCE, "verbatim")
         for name in EVIDENCE:
             target = os.path.join("carry-work", "jar", name.split("worldgen/")[-1])
@@ -130,8 +151,9 @@ def main() -> int:
             print("STALE: %s is in the manifest and not in the jar plan" % path)
             status = 1
         if status == 0:
-            print("ok %d files match the jar (16 templates, %d others)"
-                  % (len(files), len(files) - 16))
+            templates = sum(1 for path in files if path.endswith(".nbt"))
+            print("ok %d files match the jar (%d templates, %d others)"
+                  % (len(files), templates, len(files) - templates))
         return status
 
     manifest = {"jar": os.path.basename(JAR), "jar_sha256": sha256(open(JAR, "rb").read()),

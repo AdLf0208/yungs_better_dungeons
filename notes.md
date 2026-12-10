@@ -227,9 +227,27 @@ maps it (`RENAMES`) and refuses any name the 26.3 registry lacks and any propert
 or value the 26.3 model-state table does not accept — so the rename and the whole
 palette are checked, not assumed.
 
+## Review fixes (2026-11-18)
+
+The reviewer's source review of PR #1301 (`var/review-all/1301-betterdungeons.md`) left one
+robustness note; it is fixed in **0.2.1** (`84528 B`, sha256 `f065f52799f61ba46b71738abf115d8393d4d7fdf9fa4b1124e3025a5675ce8c`).
+
+- **`src/runtime.rs:1348` — a support leg trusted `MinY` from saved-piece NBT, so a malformed or
+  edited save could make the walk allocate down to the dimension floor before `post_process` clipped
+  the writes.** The walk's floor is now `runtime::leg_floor(saved_min_y)`, clamped to the engine's
+  writable Y range (`WORLD_MIN_Y = -2032` … `WORLD_MAX_Y = 2031`, the bounds a `DimensionSettings`
+  may name), so a leg allocates at most that many blocks whatever the save says. Tests:
+  `runtime::tests::a_leg_floor_is_bounded_by_the_engines_writable_range` and
+  `…::a_malformed_leg_stops_at_the_world_floor_instead_of_allocating` (a `MinY` of `i32::MIN` over
+  a void world yields a bounded column instead of an unbounded allocation).
+
+**In-game leg:** `ports/tools/launcher-game.sh run betterdungeons` → `PASS` + `E2E EXIT:0`, control
+`FAIL: the engine did not place the structure` + `EXIT:1`, recorded in
+`ports/_shared/evidence/betterdungeons-e2e/`.
+
 ## Verification
 
-Skills: superpowers/using-superpowers, brainstorming, writing-plans, test-driven-development, systematic-debugging, verification-before-completion; BeautifulRust/rust-best-practices, rust-port
+Skills: superpowers/using-superpowers, writing-plans, test-driven-development, systematic-debugging, verification-before-completion; BeautifulRust/rust-best-practices
 
 ### Pure logic (26 tests, `cargo test --offline`)
 
@@ -438,3 +456,283 @@ copyright and licence notice (`LICENSE`, `LICENSE-NOTICE.md`). Nothing is
 submitted yet; local-only until the maintainer approves (ARCHITECTURE §8). The
 next version is a new package (`0.2.1`) — the registry refuses a duplicate while
 an older version's PR is open.
+
+**Licence correction (2026-11-25):** the jar is **LGPL-3.0-only**, not
+`LGPL-3.0-or-later`. The SPDX id in `Cargo.toml`, the manifest notice and this
+file are the authority; the brief's `or-later` wording was wrong and is retracted.
+
+## Slice 2 — skeleton_dungeon + zombie_dungeon (0.2.2, held candidate)
+
+**Status: `blocked(in-game-green: launcher-sdk-assets)`.** Every non-game gate is
+green; the green in-game leg never ran, so 0.2.2 is a held candidate and must
+not be published as verified. No registry or PR calls were made.
+
+### Gate (evidence, no code written before it)
+
+| question | result |
+|---|---|
+| jigsaw data route at the pin | **yes** — cached `0b14f8a` engine `worldgen/structure/start.rs:372` maps `yungsapi:yung_jigsaw` to `jigsaw::Draws::Yung`; both jar definitions use that type verbatim |
+| custom processor types | **refused** — `processor.rs:876` returns `DecodeError::Field("structure processor type")` for unknown ids; the carry drops all 84 Java processor uses and keeps the `minecraft:rule` chains, exactly as `betterstrongholds` does |
+| Java-typed structures' `StructureType` | **stamped, not blocked** — `handle:Registrar::register_structure_type`, signature `fn register_structure_type<T: StructureType>(&mut self, _: &str, _: T)`, full hash in `ports/_shared/sdk/0b14f8a/surface.json`; those two are a later *native* slice, not this data slice |
+| 26.3 schema | **passes** — 959 palette entries across 128 templates resolve in `registries.json`/`model-states.json` after one rename (below) |
+
+### Red in-game leg — verbatim, against the previous (0.2.1) game
+
+```
+place betterdungeons:skeleton_dungeon reply: There is no structure with type "betterdungeons:skeleton_dungeon"
+after betterdungeons:skeleton_dungeon: stone_bricks=0 mossy_stone_bricks=0 cave_air=0 spawners=0 chests=0
+FAIL: the engine did not place betterdungeons:skeleton_dungeon: There is no structure with type "betterdungeons:skeleton_dungeon"
+E2E EXIT:1
+```
+
+`ports/_shared/evidence/betterdungeons-e2e/e2e-new-red.log`; the previous game is
+the exported 0.2.1 build at `~/.cache/horizon-e2e/0b14f8a/betterdungeons`, so the
+red is genuinely against the package this slice extends.
+
+### What was carried
+
+`tools/carry_new.py` selects the two families out of the pinned
+`horizon-port-pack check` output (`carry-work/new-carry/carry/`, 317 files total;
+the two families are 169 of them, 242,786 B). The oracle is the tool's own 26.3
+carry, not a hand-written approximation; `tools/carry_new.py --check` re-derives
+every byte and proves the schema.
+
+| family | templates | pools | processor lists | loot tables | other |
+|---|---:|---:|---:|---:|---|
+| `skeleton_dungeon` | 59 | 10 + start pool | 1 | 2 | structure, structure set, biome tag |
+| `zombie_dungeon` | 69 | 17 + start pool | 2 | 3 | structure, structure set, biome tag |
+
+TDD: `python3 tools/carry_new.py --check` **red** before the carry —
+`MISSING: no carry-new-manifest.json (the two families are not carried)`, exit 1
+(`new-structures-red.log`); **green** after — `NEW STRUCTURES CHECK:PASS`, exit 0
+(`new-structures-green.log`). `tools/check_content.py --check` now runs all three
+carry checks and reports `CONTENT CHECK:PASS` (197 carried files, 149 Rust states,
+67 biome ids).
+
+### Upstream defect fixed
+
+The one skeleton stair template (`structure/skeleton_dungeon/stair2/stair2_3.nbt`)
+names `minecraft:chain`, renamed to `minecraft:iron_chain` at 26.3. Slice 1 fixed
+this in its generated Rust tables; a data carry has to patch the NBT itself.
+`carry_new.py` decompresses the gzip NBT, replaces the length-prefixed string
+(`\x00\x0f` → `\x00\x14`) and re-gzips with `mtime=0`. The check refuses any
+carried NBT that still names `minecraft:chain`; a user sees a chain where the
+Java template intended one instead of a dropped block.
+
+### Verification
+
+- `cargo test --offline`: **28 passed, 0 failed** (`sdk-test.log`)
+- `cargo clippy --offline --all-targets -- -D warnings`: 0 warnings
+- `cargo fmt --check`: clean
+- `cargo horizon-mod build`: `betterdungeons.hmod`, **249,094 B**, SHA-256
+  `5fc87ca3963402f842af564d1a4977b9fccdf1c96414b16419d097f2c328846c`, **201 entries**
+- `cargo horizon-mod check`: exit 0 — native-mod,
+  `native-1/0b14f8ac…/e59da909…`, for 26.3
+- `fits --build 0b14f8ac…`: exit 0 — **`0b14f8a  made for`**
+- `fits --build 0a875da91…`: **blocked by the same outage** — `game build
+  0a875da91dbb0fdcb7ba8c42c11341aa229af51a has no signed SDK (release
+  sdk-0a875da91dbb0fdcb7ba8c42c11341aa229af51a): … SHA256SUMS: status code 404`.
+  No local `build-data` cache exists for that build, so no cross-build comparison
+  can be made offline; the first line is the one the package gate accepts.
+- `python3 ports/tools/verify-sdk-package.py betterdungeons` → **1/1** (`package-gate-final.log`)
+- `python3 ports/tools/check-e2e-logs.py betterdungeons-e2e --strict` →
+  `logs=4 ok=4 missing-exit=0 bad-exit=0`
+
+### Blocked game leg — verbatim
+
+`launcher-game.sh build betterdungeons` (the tool's current pin is `0a875da`, so
+it first refuses this port's `0b14f8a` manifest) and the campaign's original
+launcher 0.2.78 building directly at the Nov 18 nightly both reach the same
+campaign-wide outage:
+
+```
+Checking 1 mod
+Getting the mod tools for the Nov 18 update: 0 of 100 MB
+error: The mod tools for the Nov 18 update were refused: missing SDK assets: runtime-x86_64-unknown-linux-gnu.tar.xz
+```
+
+`gate-oldlauncher-build.log`; the direct wrapper refusal is in `gate-build.log`.
+`ARCHITECTURE.md` §0 and `var/autopilot/SDK-OUTAGE.md` confirm the cached runtime
+tarball is a saved HTTP error body and that no valid copy exists on disk; the
+partial offline repair is only for the Nov 20 pin. The fail-capable harness is
+written (`tools/e2e-new.sh`: two places, four block assertions each, an unmodded
+control and `SELFTEST=1`) but its green/control/selftest legs are **unrun**.
+
+### Parity coverage
+
+| family | status | proof |
+|---|---|---|
+| `small_dungeon` | tested | slice 1 in-game `PASS` + `EXIT:0`, control/`SELFTEST` `EXIT:1` |
+| `skeleton_dungeon` | carried — game green **blocked** | 59 templates, 10 pools, 1 rule chain, 2 loot tables; red in-game leg recorded; `carry_new.py --check` green |
+| `zombie_dungeon` | carried — game green **blocked** | 69 templates, 17 pools, 2 rule chains, 3 loot tables; same harness, unrun |
+| `small_nether_dungeon` | tested | slice 3 below: own `StructureType` at `11cd443`, `place structure` → 2082 nether bricks in game, control/`SELFTEST=structure` as required |
+| `spider_dungeon` | not ported | own Java `StructureType` with hand-written pieces and no templates; the next slice (below) |
+| aggregate `better_dungeons` tag, 2 biome modifiers | not ported | gap 2, separate feature |
+| config file / toggles | not ported | gap 3, defaults compiled in |
+
+## Next slice
+
+**Family:** `spider_dungeon` (gap 1's last structure) as the port's **third own
+StructureType** — its definition names `betterdungeons:spider_dungeon`, which no data
+route can express, and its pieces are hand-written Java (`world/structure/
+spider_dungeon/piece/*.java` in the upstream clone) with **no `.nbt` templates** in the
+jar, so this slice generates piece geometry in Rust rather than carrying templates.
+**Exact gap line:** gap 1, "`skeleton_dungeon`, `zombie_dungeon`,
+`small_nether_dungeon` and `spider_dungeon` are not carried … a later slice with its
+own `StructureTypes`." **Why it fits the tier:** `tier data` with a deep native code
+half, exactly slices 1 and 3's shape. **In-game assertion:** after
+`ctl command "place structure betterdungeons:spider_dungeon 0 64 0"`,
+`ctl find-block cobweb 48 | jq .count` must go 0 → ≥ 1 (threshold to be pinned from
+the piece code at dispatch, with the unmodded control answering `There is no structure
+with type "betterdungeons:spider_dungeon"` with 0); gate first on the pieces' block
+palette in the upstream source.
+
+## Slice 3 gate — `small_nether_dungeon` own StructureType (2026-11-25)
+
+**Status: `blocked(in-game-green: launcher-sdk-assets)`.** Gate-only report; no package was
+built or changed, no version bumped, nothing added to `held-for-upstream.txt`, no registry/PR
+call. The delivered 0.2.2 held candidate is untouched. Full evidence:
+`ports/_shared/evidence/betterdungeons/slice3-gate.md`.
+
+- **SDK surface at `0b14f8a` — GREEN.** `surface.json` stamps `StructureType`, `PieceContext`,
+  `StructurePiece`, `StructuresRegistrar`, `register_structure_type`, `find_generation_point`,
+  `load_piece`, `post_process`, `FoundStructure`; `parts/structures.rs:19` quotes
+  `fn register_structure_type<T: StructureType>(&mut self, name: &str, ty: T)`; the
+  `PieceContext` methods slice 1 used are all present. Not the blocker.
+- **Family is in the jar — GREEN.** `worldgen/structure/small_nether_dungeon.json` names
+  `"type": "betterdungeons:small_nether_dungeon"` (mod-owned, not data-expressible); 83
+  templates, 4 pools, 5 processor lists, plus structure set, biome tag and loot table. The
+  brief's 89/12 count is corrected to the artefact's measurement.
+- **Native build route — BLOCKED, verbatim (today's logs):**
+  `launcher-game.sh` — `pins horizon 0b14f8acfd97fa2c750e42795249dcc981178ca4, the launcher's
+  Nightly is 0a875da91dbb0fdcb7ba8c42c11341aa229af51a` + `EXIT:5` (`gate-build.log`).
+  Launcher 0.2.78 at the Nov 18 nightly — `Getting the mod tools for the Nov 18 update: 0 of 100
+  MB` / `error: … missing SDK assets: runtime-x86_64-unknown-linux-gnu.tar.xz` + `EXIT:1`
+  (`gate-oldlauncher-build.log`). No `runtime-*.tar.xz` exists anywhere in the cache; the
+  partial offline repair covers only the Nov 20 (`0a875da`) pin. `SDK-OUTAGE.md` forbids
+  retrying the build, so the fail-capable harness was not shipped and no game proof is claimed.
+
+## Slice 3 implemented — `small_nether_dungeon` at `11cd443` (0.2.3)
+
+Skills: superpowers/using-superpowers, writing-plans, test-driven-development, systematic-debugging, verification-before-completion; BeautifulRust/rust-best-practices
+
+The slice-3 gate's blocker is gone at the campaign pin: Horizon
+`11cd4438f756aa5ed1fb90802dfde0cf7a9e38be` + mixins `e59da909…`. The port was re-cut
+first (`ports/tools/repin-port.sh betterdungeons --bump patch --apply`, dry-run shown,
+evidence `repin-apply.log`): manifest `0.2.2 → 0.2.3`, `[native] horizon` →
+`11cd443…`, SDK staged from `ports/_shared/sdk/11cd443/`.
+
+### Gate (re-run at `11cd443`, before any code)
+
+- **SDK surface — GREEN.** `ports/_shared/sdk/11cd443/crates/horizon-mod-vocab/src/world/structure_type.rs`
+  stamps `StructureType` (`find_generation_point`, `load_piece`, `after_place`),
+  `StructurePiece`, `PieceContext`, `GenerationContext`, `StructureRandom`,
+  `FoundStructure`; `parts/structures.rs:19` quotes
+  `pub fn register_structure_type<T: crate::StructureType>(&mut self, name: &str, ty: T)`;
+  `surface.json` contains `register_structure_type`/`StructureType`.
+- **Placement semantics.** Upstream `SmallNetherDungeonStructure.findGenerationPoint`
+  (clone at `ports/_shared/upstream/betterdungeons`, HEAD `631719b` v6.1.1; behaviour
+  read, no code copied) is the same jigsaw assembly as slice 1 via
+  `YungJigsawManager.assembleJigsawStructure`, with the jar definition's
+  `start_pool`/`start_jigsaw_name`/`size` 10/`start_height` uniform absolute 35..100/
+  `max_distance_from_center` 80 — so slice 1's `runtime::assemble` carries it once
+  `config_supported` accepts the nether definition. Its `enabled` gate is **not**
+  reproduced (compiled-in defaults, the slice-1 precedent; deviations below).
+
+### TDD
+
+RED first (`evidence/betterdungeons/red-nether.log`, 2 failed / 28 filtered):
+`a_small_nether_dungeon_assembles_from_its_start_pool`
+(`unsupported: config (start_pool betterdungeons:small_nether_dungeon, …)`) and
+`a_nether_shell_decorates_its_lava_stairs_and_leg_markers`
+(`UnknownTemplate("…/shells/nether_shell_9x9")`). GREEN after implementation:
+**30 passed** (`unit-green.log`, `repin-11cd443/ladder-check.log`).
+
+### What changed
+
+- **Generator** (`tools/gen_tables.py`): the nether family merges into the same
+  generated tables — 99 templates (16 + 83), 6 pools (2 + start pool + `2x1`/`2x2`/`3x2`),
+  9 processor lists (4 + 5), `pools::NETHER_STRUCTURE`, per-block chest/barrel loot on
+  `Block.loot` (+ `LOOT_TABLES`, replacing the single-table `CHEST_LOOT`/`BARREL_LOOT`
+  constants), wall/fence connection-property rotations (`north`/`south`/`east`/`west`
+  names turn, `up` unchanged), and the nether chains' explicit states (bare
+  `iron_chain` for the property-less rule output). `gen_tables.py --check` green.
+- **Runtime** (`src/runtime.rs`): `config_supported` accepts either carried definition;
+  new processor kinds from the upstream behaviours — `KIND_LAVA_BLOCK` (13: orange wool
+  → lava), `KIND_ENTRANCE_STAIRS` (14: brick stairs → nether bricks plus a
+  nether-brick-stair step at `pos + facing` with the opposite facing),
+  `KIND_NETHER_LEG` (15: orange terracotta → nether bricks with a nether-brick column
+  below), `KIND_NETHER_HEAD` (16: a skull stays only when its draw is ≤ 0.167);
+  `Banner` gains `WitherSkeleton` ("Banner of Decay"), `ZombifiedPiglin`
+  ("Banner of Pork", pink wall banner) and `Blaze` ("Banner of Rage") with the
+  upstream patterns/colours; banner cap 2 and keep-chance 0.1 are the jar's
+  `smallNetherDungeons.bannerMaxCount` default and processor draw.
+- **Glue** (`src/support.rs`): registers the second type
+  `betterdungeons:small_nether_dungeon` (`register_structure_type("small_nether_dungeon", …)`,
+  the jar definition's `type` verbatim); pieces share slice 1's saved-piece shape and
+  loader; each type refuses a config naming the other family's start pool.
+- **Carry** (`tools/carry.py`): 83 nether templates, the structure definition
+  (verbatim — its `type` is the registered id), structure set, biome tag and
+  `chests/common` loot table packaged; the 4 pools and 5 processor lists go to
+  `carry-work/jar/` evidence like slice 1's (custom processor types the engine
+  refuses as data). `carry.py --check`: 124 files (99 templates, 25 others).
+
+### Deviations (recorded, as slice 1 records its own)
+
+- The mod config's `enabled = false` default for small nether dungeons and its
+  toggles (`witherSkeletonsDropWitherSkulls`, `blazesDropBlazeRods`, both default
+  true) are compiled in as on: drops are preserved by doing nothing, but the wither
+  skeleton spawner's netherite armour / stone sword loadout is **not** reproduced.
+- `small_nether_dungeons.json`'s `exclusion_zone` against `minecraft:nether_complexes`
+  is carried in the packaged JSON but not modelled in `pools::NETHER_STRUCTURE`
+  (salt/spacing/separation only, as slice 1).
+- Head removal writes `cave_air` (this port's processor convention); Java writes `air`.
+
+### Verification
+
+Ladder (`tools/check.sh` in one slot lease, evidence `repin-11cd443/ladder-check.log`):
+`cargo test --offline` **30 passed**; `cargo clippy --offline --all-targets -- -D warnings`
+clean; `cargo fmt --check` clean; `cargo horizon-mod build` → package;
+`cargo horizon-mod check` exit 0 (`native-1/11cd4438…/e59da909…`, for 26.3);
+`cargo horizon-mod fits --build 11cd443…` → **`11cd443  made for`** (with
+`HORIZON_SDK_BASE=ports/_shared/sdk/11cd443/channel`; the retired-pin lines are gone);
+`tools/check_content.py --check` → `CONTENT CHECK:PASS` (293 carried files, 219 states).
+Note: the first remote ladder run failed `carry_new.py`'s gzip oracle comparison
+(remote zlib bytes differ from the manifest's) and the stale per-port `target/` from
+the old SDK broke the first local test compile; both were environmental, cleared by
+the per-port target cleanup, and the recorded run is the clean local one.
+
+Package: `betterdungeons.hmod`, **379,865 B**, SHA-256
+`a4db1e495303dbfd868c72b0dc98faa3d61adc1d98e29979c7240d9cfb795fb5` (built twice,
+byte-identical), version `0.2.3`.
+
+In game at `11cd443` (`tools/e2e-nether.sh`, evidence `betterdungeons-e2e/e2e-nether.log`):
+
+| | before | after `place structure betterdungeons:small_nether_dungeon 0 64 0` |
+|---|---:|---:|
+| `nether_bricks` | 0 | **2082** |
+| `nether_brick_stairs` | — | **57** |
+| `spawner` (entity `minecraft:blaze`) | 0 | **1** |
+| `chest` (`betterdungeons:small_nether_dungeon/chests/common`) | 0 | **1** |
+| `orange_wool` (lava markers) | — | **0** |
+
+Control (same Nightly, no package): `There is no structure with type
+"betterdungeons:small_nether_dungeon"`, 0 nether bricks. `SELFTEST=structure`:
+`FAIL: SELFTEST: the nether dungeon is in the box, so the assertion is alive` +
+`E2E EXIT:1` (`e2e-nether-selftest.log`). The small-dungeon leg was re-run at the
+pin as regression: identical counts to slice 1 (20 stone bricks, 4 polished
+andesite, 107 mossy cobblestone, 331 cave air, skeleton spawner), `PASS` +
+`E2E EXIT:0`. Headless legs: no screenshot oracle is claimed.
+`check-e2e-logs.py betterdungeons-e2e --strict` → `logs=6 ok=6`; gate evidence in
+`ports/_shared/evidence/betterdungeons/repin-11cd443/`.
+
+### Coverage after this slice
+
+| family | status | proof |
+|---|---|---|
+| `small_dungeon` | tested | in-game `PASS` + `EXIT:0` at `11cd443` (above), control/`SELFTEST` `EXIT:1` |
+| `skeleton_dungeon`, `zombie_dungeon` | carried — game green still pending | slice 2 record above; the harness exists (`tools/e2e-new.sh`) but its green legs remain unrun |
+| `small_nether_dungeon` | tested | this section: 2082 nether bricks, blaze spawner, common chest, control + `SELFTEST=structure` |
+| `spider_dungeon` | not ported | next slice (above): hand-written pieces, no templates |
+| aggregate `better_dungeons` tag, 2 biome modifiers | not ported | gap 2, separate feature |
+| config file / toggles | not ported | gap 3; slice-3 deviations recorded above |

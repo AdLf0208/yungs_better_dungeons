@@ -62,3 +62,25 @@ the search box stays empty.
 ## Gate
 
 `python3 ports/tools/check-skills.py --notes ports/betterdungeons --strict` → `SKILLS GATE: PASS`.
+
+## Slice 2 — 0.2.2 (held candidate, `blocked(in-game-green: launcher-sdk-assets)`)
+
+| step | result |
+|---|---|
+| `cargo test --offline` | 28 passed, 0 failed (`sdk-test.log`) |
+| `cargo clippy --offline --all-targets -- -D warnings` | 0 warnings |
+| `cargo fmt --check` | clean |
+| `cargo horizon-mod build` | 249,094 B, sha256 `5fc87ca3963402f842af564d1a4977b9fccdf1c96414b16419d097f2c328846c`, 201 entries |
+| `cargo horizon-mod check` | exit 0 — native-mod, `native-1/0b14f8ac…/e59da909…`, 26.3 |
+| `fits --build 0b14f8ac…` | exit 0 — `0b14f8a  made for` |
+| `fits --build 0a875da91…` | blocked — signed SDK release 404 (no local `build-data` cache) |
+| `tools/check_content.py --check` | `CONTENT CHECK:PASS` — 197 carried files, 128 new templates, 959 palette entries valid at 26.3 |
+| `verify-sdk-package.py betterdungeons` | **1/1** (`package-gate-final.log`) |
+| `check-e2e-logs.py betterdungeons-e2e --strict` | `logs=4 ok=4 missing-exit=0 bad-exit=0` |
+
+The red in-game leg against the previous 0.2.1 game is in
+`ports/_shared/evidence/betterdungeons-e2e/e2e-new-red.log`:
+`There is no structure with type "betterdungeons:skeleton_dungeon"` → `E2E EXIT:1`.
+The green/control/selftest legs of `tools/e2e-new.sh` are unrun: both launchers
+reach `missing SDK assets: runtime-x86_64-unknown-linux-gnu.tar.xz` and no valid
+copy exists on disk (`gate-oldlauncher-build.log`). Do not publish 0.2.2 as verified.

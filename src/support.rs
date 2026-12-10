@@ -25,6 +25,10 @@ const MOD_ID: &str = "betterdungeons";
 /// The structure type's id, the `type` a data-pack structure names.
 pub const TYPE_ID: &str = "small_dungeon_type";
 
+/// The nether structure type's id: the jar definition's own `type`, registered
+/// under the mod's namespace (`betterdungeons:small_nether_dungeon`).
+pub const NETHER_TYPE_ID: &str = "small_nether_dungeon";
+
 /// The blocks the templates and the processor chains name, in [`templates::STATES`]
 /// order: requested once at registration, so every state has a key.
 static BLOCKS: OnceLock<Vec<BlockKey>> = OnceLock::new();
@@ -44,6 +48,7 @@ pub fn register(r: &mut dyn Registrar, _cx: &RegistrationContext) {
     }
     let _ = BLOCKS.set(keys);
     r.register_structure_type(TYPE_ID, SmallDungeonType);
+    r.register_structure_type(NETHER_TYPE_ID, SmallNetherDungeonType);
 }
 
 /// The registered type: `yungsapi:yung_jigsaw`'s assembly, as this port's own code.
@@ -53,7 +58,7 @@ pub struct SmallDungeonType;
 impl StructureType for SmallDungeonType {
     /// Assemble the start and its pieces for `context`'s chunk.
     fn find_generation_point(&self, context: &mut dyn GenerationContext) -> Option<FoundStructure> {
-        match generate(context) {
+        match generate(context, &pools::STRUCTURE) {
             Ok(found) => Some(found),
             Err(error) => {
                 *REFUSAL.lock().expect("the refusal slot is not poisoned") = Some(error);
@@ -68,26 +73,64 @@ impl StructureType for SmallDungeonType {
         metadata: &dyn BlockMetadata,
         tag: &Compound,
     ) -> Result<Arc<dyn StructurePiece>, StructureError> {
-        let states = states(metadata)?;
-        let spec = saved_spec(tag).ok_or_else(|| {
-            StructureError("the saved piece has no Template/Rotation/BB".to_owned())
-        })?;
-        Ok(Arc::new(SmallDungeonPiece {
-            spec,
-            states: Arc::new(states),
-        }))
+        load_saved_piece(metadata, tag)
     }
 }
 
-/// The assembly, or the reason it refused.
-fn generate(context: &mut dyn GenerationContext) -> Result<FoundStructure, String> {
+/// The registered nether type: the same jigsaw assembly over the nether
+/// family's carried templates, pools and processor chains.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct SmallNetherDungeonType;
+
+impl StructureType for SmallNetherDungeonType {
+    /// Assemble the nether start and its pieces for `context`'s chunk.
+    fn find_generation_point(&self, context: &mut dyn GenerationContext) -> Option<FoundStructure> {
+        match generate(context, &pools::NETHER_STRUCTURE) {
+            Ok(found) => Some(found),
+            Err(error) => {
+                *REFUSAL.lock().expect("the refusal slot is not poisoned") = Some(error);
+                None
+            }
+        }
+    }
+
+    /// Rebuild one saved nether piece from its tag.
+    fn load_piece(
+        &self,
+        metadata: &dyn BlockMetadata,
+        tag: &Compound,
+    ) -> Result<Arc<dyn StructurePiece>, StructureError> {
+        load_saved_piece(metadata, tag)
+    }
+}
+
+/// Rebuild one saved piece (either family's) from its tag.
+fn load_saved_piece(
+    metadata: &dyn BlockMetadata,
+    tag: &Compound,
+) -> Result<Arc<dyn StructurePiece>, StructureError> {
+    let states = states(metadata)?;
+    let spec = saved_spec(tag)
+        .ok_or_else(|| StructureError("the saved piece has no Template/Rotation/BB".to_owned()))?;
+    Ok(Arc::new(SmallDungeonPiece {
+        spec,
+        states: Arc::new(states),
+    }))
+}
+
+/// The assembly for `def`, or the reason it refused. A config naming another
+/// family's start pool is refused here, so the two types never cross-assemble.
+fn generate(
+    context: &mut dyn GenerationContext,
+    def: &pools::StructureDef,
+) -> Result<FoundStructure, String> {
     let config_tag = context.config();
     let config = decode_config(&config_tag)
         .ok_or_else(|| "the structure's config is not a uniform-start jigsaw".to_owned())?;
-    if !runtime::config_supported(&config) {
+    if config.start_pool != def.start_pool || !runtime::config_supported(&config) {
         return Err(format!(
-            "config not carried: start_pool {}, size {}, start_height {:?}",
-            config.start_pool, config.size, config.start_y
+            "config not carried for {}: start_pool {}, size {}, start_height {:?}",
+            def.id, config.start_pool, config.size, config.start_y
         ));
     }
     let chunk = context.chunk();

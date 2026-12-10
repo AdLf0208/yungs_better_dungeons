@@ -232,6 +232,784 @@ static E_1: &[Element] = &[
         max_count: Some(1),
     },
 ];
+static E_2: &[Element] = &[
+    Element {
+        weight: 1,
+        template: "betterdungeons:small_nether_dungeon/shells/nether_shell_9x9",
+        processors: "betterdungeons:small_nether_dungeon/small_nether_dungeon_skeleton",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:small_nether_dungeon/shells/nether_shell_9x9",
+        processors: "betterdungeons:small_nether_dungeon/small_nether_dungeon_wither_skeleton",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:small_nether_dungeon/shells/nether_shell_9x9",
+        processors: "betterdungeons:small_nether_dungeon/small_nether_dungeon_zombified_piglin",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:small_nether_dungeon/shells/nether_shell_9x9",
+        processors: "betterdungeons:small_nether_dungeon/small_nether_dungeon_blaze",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:small_nether_dungeon/shells/nether_shell_9x11",
+        processors: "betterdungeons:small_nether_dungeon/small_nether_dungeon_skeleton",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:small_nether_dungeon/shells/nether_shell_9x11",
+        processors: "betterdungeons:small_nether_dungeon/small_nether_dungeon_wither_skeleton",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:small_nether_dungeon/shells/nether_shell_9x11",
+        processors: "betterdungeons:small_nether_dungeon/small_nether_dungeon_zombified_piglin",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:small_nether_dungeon/shells/nether_shell_9x11",
+        processors: "betterdungeons:small_nether_dungeon/small_nether_dungeon_blaze",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:small_nether_dungeon/shells/nether_shell_9x13",
+        processors: "betterdungeons:small_nether_dungeon/small_nether_dungeon_skeleton",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:small_nether_dungeon/shells/nether_shell_9x13",
+        processors: "betterdungeons:small_nether_dungeon/small_nether_dungeon_wither_skeleton",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:small_nether_dungeon/shells/nether_shell_9x13",
+        processors: "betterdungeons:small_nether_dungeon/small_nether_dungeon_zombified_piglin",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:small_nether_dungeon/shells/nether_shell_9x13",
+        processors: "betterdungeons:small_nether_dungeon/small_nether_dungeon_blaze",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:small_nether_dungeon/shells/nether_shell_11x9",
+        processors: "betterdungeons:small_nether_dungeon/small_nether_dungeon_skeleton",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:small_nether_dungeon/shells/nether_shell_11x9",
+        processors: "betterdungeons:small_nether_dungeon/small_nether_dungeon_wither_skeleton",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:small_nether_dungeon/shells/nether_shell_11x9",
+        processors: "betterdungeons:small_nether_dungeon/small_nether_dungeon_zombified_piglin",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:small_nether_dungeon/shells/nether_shell_11x9",
+        processors: "betterdungeons:small_nether_dungeon/small_nether_dungeon_blaze",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:small_nether_dungeon/shells/nether_shell_11x11",
+        processors: "betterdungeons:small_nether_dungeon/small_nether_dungeon_skeleton",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:small_nether_dungeon/shells/nether_shell_11x11",
+        processors: "betterdungeons:small_nether_dungeon/small_nether_dungeon_wither_skeleton",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:small_nether_dungeon/shells/nether_shell_11x11",
+        processors: "betterdungeons:small_nether_dungeon/small_nether_dungeon_zombified_piglin",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:small_nether_dungeon/shells/nether_shell_11x11",
+        processors: "betterdungeons:small_nether_dungeon/small_nether_dungeon_blaze",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:small_nether_dungeon/shells/nether_shell_11x13",
+        processors: "betterdungeons:small_nether_dungeon/small_nether_dungeon_skeleton",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:small_nether_dungeon/shells/nether_shell_11x13",
+        processors: "betterdungeons:small_nether_dungeon/small_nether_dungeon_wither_skeleton",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:small_nether_dungeon/shells/nether_shell_11x13",
+        processors: "betterdungeons:small_nether_dungeon/small_nether_dungeon_zombified_piglin",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:small_nether_dungeon/shells/nether_shell_11x13",
+        processors: "betterdungeons:small_nether_dungeon/small_nether_dungeon_blaze",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:small_nether_dungeon/shells/nether_shell_13x9",
+        processors: "betterdungeons:small_nether_dungeon/small_nether_dungeon_skeleton",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:small_nether_dungeon/shells/nether_shell_13x9",
+        processors: "betterdungeons:small_nether_dungeon/small_nether_dungeon_wither_skeleton",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:small_nether_dungeon/shells/nether_shell_13x9",
+        processors: "betterdungeons:small_nether_dungeon/small_nether_dungeon_zombified_piglin",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:small_nether_dungeon/shells/nether_shell_13x9",
+        processors: "betterdungeons:small_nether_dungeon/small_nether_dungeon_blaze",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:small_nether_dungeon/shells/nether_shell_13x11",
+        processors: "betterdungeons:small_nether_dungeon/small_nether_dungeon_skeleton",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:small_nether_dungeon/shells/nether_shell_13x11",
+        processors: "betterdungeons:small_nether_dungeon/small_nether_dungeon_wither_skeleton",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:small_nether_dungeon/shells/nether_shell_13x11",
+        processors: "betterdungeons:small_nether_dungeon/small_nether_dungeon_zombified_piglin",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:small_nether_dungeon/shells/nether_shell_13x11",
+        processors: "betterdungeons:small_nether_dungeon/small_nether_dungeon_blaze",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:small_nether_dungeon/shells/nether_shell_13x13",
+        processors: "betterdungeons:small_nether_dungeon/small_nether_dungeon_skeleton",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:small_nether_dungeon/shells/nether_shell_13x13",
+        processors: "betterdungeons:small_nether_dungeon/small_nether_dungeon_wither_skeleton",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:small_nether_dungeon/shells/nether_shell_13x13",
+        processors: "betterdungeons:small_nether_dungeon/small_nether_dungeon_zombified_piglin",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:small_nether_dungeon/shells/nether_shell_13x13",
+        processors: "betterdungeons:small_nether_dungeon/small_nether_dungeon_blaze",
+        name: None,
+        max_count: None,
+    },
+];
+static E_3: &[Element] = &[
+    Element {
+        weight: 1,
+        template: "betterdungeons:small_nether_dungeon/props/2x1/2x1_0",
+        processors: "betterdungeons:small_nether_dungeon/props",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:small_nether_dungeon/props/2x1/2x1_1",
+        processors: "betterdungeons:small_nether_dungeon/props",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:small_nether_dungeon/props/2x1/2x1_2",
+        processors: "betterdungeons:small_nether_dungeon/props",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:small_nether_dungeon/props/2x1/2x1_3",
+        processors: "betterdungeons:small_nether_dungeon/props",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:small_nether_dungeon/props/2x1/2x1_4",
+        processors: "betterdungeons:small_nether_dungeon/props",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:small_nether_dungeon/props/2x1/2x1_5",
+        processors: "betterdungeons:small_nether_dungeon/props",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:small_nether_dungeon/props/2x1/2x1_6",
+        processors: "betterdungeons:small_nether_dungeon/props",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:small_nether_dungeon/props/2x1/2x1_7",
+        processors: "betterdungeons:small_nether_dungeon/props",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:small_nether_dungeon/props/2x1/2x1_8",
+        processors: "betterdungeons:small_nether_dungeon/props",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:small_nether_dungeon/props/2x1/2x1_11",
+        processors: "betterdungeons:small_nether_dungeon/props",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:small_nether_dungeon/props/2x1/2x1_12",
+        processors: "betterdungeons:small_nether_dungeon/props",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:small_nether_dungeon/props/2x1/2x1_13",
+        processors: "betterdungeons:small_nether_dungeon/props",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:small_nether_dungeon/props/2x1/2x1_14",
+        processors: "betterdungeons:small_nether_dungeon/props",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:small_nether_dungeon/props/2x1/2x1_15",
+        processors: "betterdungeons:small_nether_dungeon/props",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:small_nether_dungeon/props/2x1/2x1_16",
+        processors: "betterdungeons:small_nether_dungeon/props",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:small_nether_dungeon/props/2x1/2x1_17",
+        processors: "betterdungeons:small_nether_dungeon/props",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:small_nether_dungeon/props/2x1/2x1_18",
+        processors: "betterdungeons:small_nether_dungeon/props",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:small_nether_dungeon/props/2x1/2x1_19",
+        processors: "betterdungeons:small_nether_dungeon/props",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 3,
+        template: "betterdungeons:small_nether_dungeon/props/2x1/2x1_20",
+        processors: "betterdungeons:small_nether_dungeon/props",
+        name: Some("chest_prop"),
+        max_count: Some(2),
+    },
+    Element {
+        weight: 3,
+        template: "betterdungeons:small_nether_dungeon/props/2x1/2x1_21",
+        processors: "betterdungeons:small_nether_dungeon/props",
+        name: Some("chest_prop"),
+        max_count: Some(2),
+    },
+];
+static E_4: &[Element] = &[
+    Element {
+        weight: 1,
+        template: "betterdungeons:small_nether_dungeon/props/2x2/2x2_0",
+        processors: "betterdungeons:small_nether_dungeon/props",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:small_nether_dungeon/props/2x2/2x2_1",
+        processors: "betterdungeons:small_nether_dungeon/props",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:small_nether_dungeon/props/2x2/2x2_2",
+        processors: "betterdungeons:small_nether_dungeon/props",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:small_nether_dungeon/props/2x2/2x2_3",
+        processors: "betterdungeons:small_nether_dungeon/props",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:small_nether_dungeon/props/2x2/2x2_4",
+        processors: "betterdungeons:small_nether_dungeon/props",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:small_nether_dungeon/props/2x2/2x2_5",
+        processors: "betterdungeons:small_nether_dungeon/props",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 2,
+        template: "betterdungeons:small_nether_dungeon/props/2x2/2x2_6",
+        processors: "betterdungeons:small_nether_dungeon/props",
+        name: Some("chest_prop"),
+        max_count: Some(2),
+    },
+    Element {
+        weight: 2,
+        template: "betterdungeons:small_nether_dungeon/props/2x2/2x2_7",
+        processors: "betterdungeons:small_nether_dungeon/props",
+        name: Some("chest_prop"),
+        max_count: Some(2),
+    },
+    Element {
+        weight: 2,
+        template: "betterdungeons:small_nether_dungeon/props/2x2/2x2_8",
+        processors: "betterdungeons:small_nether_dungeon/props",
+        name: Some("chest_prop"),
+        max_count: Some(2),
+    },
+    Element {
+        weight: 2,
+        template: "betterdungeons:small_nether_dungeon/props/2x2/2x2_9",
+        processors: "betterdungeons:small_nether_dungeon/props",
+        name: Some("chest_prop"),
+        max_count: Some(2),
+    },
+    Element {
+        weight: 2,
+        template: "betterdungeons:small_nether_dungeon/props/2x2/2x2_10",
+        processors: "betterdungeons:small_nether_dungeon/props",
+        name: Some("chest_prop"),
+        max_count: Some(2),
+    },
+];
+static E_5: &[Element] = &[
+    Element {
+        weight: 1,
+        template: "betterdungeons:small_nether_dungeon/props/3x2/3x2_0",
+        processors: "betterdungeons:small_nether_dungeon/props",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:small_nether_dungeon/props/3x2/3x2_1",
+        processors: "betterdungeons:small_nether_dungeon/props",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:small_nether_dungeon/props/3x2/3x2_2",
+        processors: "betterdungeons:small_nether_dungeon/props",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:small_nether_dungeon/props/3x2/3x2_3",
+        processors: "betterdungeons:small_nether_dungeon/props",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:small_nether_dungeon/props/3x2/3x2_4",
+        processors: "betterdungeons:small_nether_dungeon/props",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:small_nether_dungeon/props/3x2/3x2_5",
+        processors: "betterdungeons:small_nether_dungeon/props",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:small_nether_dungeon/props/3x2/3x2_6",
+        processors: "betterdungeons:small_nether_dungeon/props",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:small_nether_dungeon/props/3x2/3x2_7",
+        processors: "betterdungeons:small_nether_dungeon/props",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:small_nether_dungeon/props/3x2/3x2_8",
+        processors: "betterdungeons:small_nether_dungeon/props",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:small_nether_dungeon/props/3x2/3x2_9",
+        processors: "betterdungeons:small_nether_dungeon/props",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:small_nether_dungeon/props/3x2/3x2_10",
+        processors: "betterdungeons:small_nether_dungeon/props",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:small_nether_dungeon/props/3x2/3x2_11",
+        processors: "betterdungeons:small_nether_dungeon/props",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:small_nether_dungeon/props/3x2/3x2_12",
+        processors: "betterdungeons:small_nether_dungeon/props",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:small_nether_dungeon/props/3x2/3x2_13",
+        processors: "betterdungeons:small_nether_dungeon/props",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:small_nether_dungeon/props/3x2/3x2_14",
+        processors: "betterdungeons:small_nether_dungeon/props",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:small_nether_dungeon/props/3x2/3x2_15",
+        processors: "betterdungeons:small_nether_dungeon/props",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:small_nether_dungeon/props/3x2/3x2_16",
+        processors: "betterdungeons:small_nether_dungeon/props",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:small_nether_dungeon/props/3x2/3x2_17",
+        processors: "betterdungeons:small_nether_dungeon/props",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 3,
+        template: "betterdungeons:small_nether_dungeon/props/3x2/3x2_18",
+        processors: "betterdungeons:small_nether_dungeon/props",
+        name: Some("chest_prop"),
+        max_count: Some(2),
+    },
+    Element {
+        weight: 3,
+        template: "betterdungeons:small_nether_dungeon/props/3x2/3x2_19",
+        processors: "betterdungeons:small_nether_dungeon/props",
+        name: Some("chest_prop"),
+        max_count: Some(2),
+    },
+    Element {
+        weight: 3,
+        template: "betterdungeons:small_nether_dungeon/props/3x2/3x2_20",
+        processors: "betterdungeons:small_nether_dungeon/props",
+        name: Some("chest_prop"),
+        max_count: Some(2),
+    },
+    Element {
+        weight: 3,
+        template: "betterdungeons:small_nether_dungeon/props/3x2/3x2_21",
+        processors: "betterdungeons:small_nether_dungeon/props",
+        name: Some("chest_prop"),
+        max_count: Some(2),
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:small_nether_dungeon/props/3x2/3x2_22",
+        processors: "betterdungeons:small_nether_dungeon/props",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:small_nether_dungeon/props/3x2/3x2_23",
+        processors: "betterdungeons:small_nether_dungeon/props",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:small_nether_dungeon/props/3x2/3x2_24",
+        processors: "betterdungeons:small_nether_dungeon/props",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:small_nether_dungeon/props/3x2/3x2_25",
+        processors: "betterdungeons:small_nether_dungeon/props",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:small_nether_dungeon/props/3x2/3x2_26",
+        processors: "betterdungeons:small_nether_dungeon/props",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:small_nether_dungeon/props/3x2/3x2_27",
+        processors: "betterdungeons:small_nether_dungeon/props",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:small_nether_dungeon/props/3x2/3x2_28",
+        processors: "betterdungeons:small_nether_dungeon/props",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 3,
+        template: "betterdungeons:small_nether_dungeon/props/3x2/3x2_29",
+        processors: "betterdungeons:small_nether_dungeon/props",
+        name: Some("chest_prop"),
+        max_count: Some(2),
+    },
+    Element {
+        weight: 3,
+        template: "betterdungeons:small_nether_dungeon/props/3x2/3x2_30",
+        processors: "betterdungeons:small_nether_dungeon/props",
+        name: Some("chest_prop"),
+        max_count: Some(2),
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:small_nether_dungeon/props/3x2/3x2_31",
+        processors: "betterdungeons:small_nether_dungeon/props",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:small_nether_dungeon/props/3x2/3x2_32",
+        processors: "betterdungeons:small_nether_dungeon/props",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:small_nether_dungeon/props/3x2/3x2_33",
+        processors: "betterdungeons:small_nether_dungeon/props",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:small_nether_dungeon/props/3x2/3x2_34",
+        processors: "betterdungeons:small_nether_dungeon/props",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:small_nether_dungeon/props/3x2/3x2_35",
+        processors: "betterdungeons:small_nether_dungeon/props",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:small_nether_dungeon/props/3x2/3x2_36",
+        processors: "betterdungeons:small_nether_dungeon/props",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:small_nether_dungeon/props/3x2/3x2_37",
+        processors: "betterdungeons:small_nether_dungeon/props",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:small_nether_dungeon/props/3x2/3x2_38",
+        processors: "betterdungeons:small_nether_dungeon/props",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:small_nether_dungeon/props/3x2/3x2_39",
+        processors: "betterdungeons:small_nether_dungeon/props",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:small_nether_dungeon/props/3x2/3x2_40",
+        processors: "betterdungeons:small_nether_dungeon/props",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:small_nether_dungeon/props/3x2/3x2_41",
+        processors: "betterdungeons:small_nether_dungeon/props",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:small_nether_dungeon/props/3x2/3x2_42",
+        processors: "betterdungeons:small_nether_dungeon/props",
+        name: None,
+        max_count: None,
+    },
+];
 /// The carried pools.
 pub static POOLS: &[Pool] = &[
     Pool {
@@ -243,6 +1021,26 @@ pub static POOLS: &[Pool] = &[
         id: "betterdungeons:small_dungeon_loot_piles",
         fallback: "minecraft:empty",
         elements: E_1,
+    },
+    Pool {
+        id: "betterdungeons:small_nether_dungeon",
+        fallback: "minecraft:empty",
+        elements: E_2,
+    },
+    Pool {
+        id: "betterdungeons:small_nether_dungeon/2x1",
+        fallback: "minecraft:empty",
+        elements: E_3,
+    },
+    Pool {
+        id: "betterdungeons:small_nether_dungeon/2x2",
+        fallback: "minecraft:empty",
+        elements: E_4,
+    },
+    Pool {
+        id: "betterdungeons:small_nether_dungeon/3x2",
+        fallback: "minecraft:empty",
+        elements: E_5,
     },
 ];
 
@@ -290,17 +1088,17 @@ static R_0_3: &[Rule] = &[
     },
     Rule {
         input: 16,
-        output: 118,
+        output: 182,
         probability: 0.5f32,
     },
     Rule {
         input: 16,
-        output: 119,
+        output: 183,
         probability: 0.2f32,
     },
     Rule {
         input: 1,
-        output: 117,
+        output: 181,
         probability: 1.0f32,
     },
 ];
@@ -334,17 +1132,17 @@ static R_1_11: &[Rule] = &[
     },
     Rule {
         input: 16,
-        output: 118,
+        output: 182,
         probability: 0.5f32,
     },
     Rule {
         input: 16,
-        output: 119,
+        output: 183,
         probability: 0.2f32,
     },
     Rule {
         input: 1,
-        output: 117,
+        output: 181,
         probability: 1.0f32,
     },
 ];
@@ -418,17 +1216,17 @@ static R_2_11: &[Rule] = &[
     },
     Rule {
         input: 16,
-        output: 118,
+        output: 182,
         probability: 0.5f32,
     },
     Rule {
         input: 16,
-        output: 119,
+        output: 183,
         probability: 0.2f32,
     },
     Rule {
         input: 1,
-        output: 117,
+        output: 181,
         probability: 1.0f32,
     },
 ];
@@ -502,17 +1300,17 @@ static R_3_11: &[Rule] = &[
     },
     Rule {
         input: 16,
-        output: 118,
+        output: 182,
         probability: 0.5f32,
     },
     Rule {
         input: 16,
-        output: 119,
+        output: 183,
         probability: 0.2f32,
     },
     Rule {
         input: 1,
-        output: 117,
+        output: 181,
         probability: 1.0f32,
     },
 ];
@@ -578,6 +1376,306 @@ static S_3: &[Step] = &[
         rules: R_3_11,
     },
 ];
+static R_4_1: &[Rule] = &[
+    Rule {
+        input: 47,
+        output: 180,
+        probability: 0.5f32,
+    },
+    Rule {
+        input: 56,
+        output: 160,
+        probability: 0.5f32,
+    },
+    Rule {
+        input: 56,
+        output: 1,
+        probability: 1.0f32,
+    },
+    Rule {
+        input: 51,
+        output: 177,
+        probability: 1.0f32,
+    },
+    Rule {
+        input: 43,
+        output: 179,
+        probability: 0.25f32,
+    },
+    Rule {
+        input: 43,
+        output: 178,
+        probability: 1.0f32,
+    },
+];
+static S_4: &[Step] = &[
+    Step {
+        kind: KIND_NETHER_HEAD,
+        text: "",
+        rules: &[],
+    },
+    Step {
+        kind: KIND_RULE,
+        text: "",
+        rules: R_4_1,
+    },
+];
+static R_5_6: &[Rule] = &[
+    Rule {
+        input: 47,
+        output: 180,
+        probability: 0.5f32,
+    },
+    Rule {
+        input: 56,
+        output: 160,
+        probability: 0.5f32,
+    },
+    Rule {
+        input: 56,
+        output: 1,
+        probability: 1.0f32,
+    },
+    Rule {
+        input: 43,
+        output: 179,
+        probability: 0.25f32,
+    },
+    Rule {
+        input: 43,
+        output: 178,
+        probability: 1.0f32,
+    },
+];
+static S_5: &[Step] = &[
+    Step {
+        kind: KIND_BANNER,
+        text: "blaze",
+        rules: &[],
+    },
+    Step {
+        kind: KIND_NETHER_HEAD,
+        text: "",
+        rules: &[],
+    },
+    Step {
+        kind: KIND_LAVA_BLOCK,
+        text: "",
+        rules: &[],
+    },
+    Step {
+        kind: KIND_ENTRANCE_STAIRS,
+        text: "",
+        rules: &[],
+    },
+    Step {
+        kind: KIND_NETHER_LEG,
+        text: "",
+        rules: &[],
+    },
+    Step {
+        kind: KIND_SPAWNER,
+        text: "minecraft:blaze",
+        rules: &[],
+    },
+    Step {
+        kind: KIND_RULE,
+        text: "",
+        rules: R_5_6,
+    },
+];
+static R_6_6: &[Rule] = &[
+    Rule {
+        input: 47,
+        output: 180,
+        probability: 0.5f32,
+    },
+    Rule {
+        input: 56,
+        output: 160,
+        probability: 0.5f32,
+    },
+    Rule {
+        input: 56,
+        output: 1,
+        probability: 1.0f32,
+    },
+    Rule {
+        input: 43,
+        output: 179,
+        probability: 0.25f32,
+    },
+    Rule {
+        input: 43,
+        output: 178,
+        probability: 1.0f32,
+    },
+];
+static S_6: &[Step] = &[
+    Step {
+        kind: KIND_BANNER,
+        text: "skeleton",
+        rules: &[],
+    },
+    Step {
+        kind: KIND_NETHER_HEAD,
+        text: "",
+        rules: &[],
+    },
+    Step {
+        kind: KIND_LAVA_BLOCK,
+        text: "",
+        rules: &[],
+    },
+    Step {
+        kind: KIND_ENTRANCE_STAIRS,
+        text: "",
+        rules: &[],
+    },
+    Step {
+        kind: KIND_NETHER_LEG,
+        text: "",
+        rules: &[],
+    },
+    Step {
+        kind: KIND_SPAWNER,
+        text: "minecraft:skeleton",
+        rules: &[],
+    },
+    Step {
+        kind: KIND_RULE,
+        text: "",
+        rules: R_6_6,
+    },
+];
+static R_7_6: &[Rule] = &[
+    Rule {
+        input: 47,
+        output: 180,
+        probability: 0.5f32,
+    },
+    Rule {
+        input: 56,
+        output: 160,
+        probability: 0.5f32,
+    },
+    Rule {
+        input: 56,
+        output: 1,
+        probability: 1.0f32,
+    },
+    Rule {
+        input: 43,
+        output: 179,
+        probability: 0.25f32,
+    },
+    Rule {
+        input: 43,
+        output: 178,
+        probability: 1.0f32,
+    },
+];
+static S_7: &[Step] = &[
+    Step {
+        kind: KIND_BANNER,
+        text: "wither_skeleton",
+        rules: &[],
+    },
+    Step {
+        kind: KIND_NETHER_HEAD,
+        text: "",
+        rules: &[],
+    },
+    Step {
+        kind: KIND_LAVA_BLOCK,
+        text: "",
+        rules: &[],
+    },
+    Step {
+        kind: KIND_ENTRANCE_STAIRS,
+        text: "",
+        rules: &[],
+    },
+    Step {
+        kind: KIND_NETHER_LEG,
+        text: "",
+        rules: &[],
+    },
+    Step {
+        kind: KIND_SPAWNER,
+        text: "minecraft:wither_skeleton",
+        rules: &[],
+    },
+    Step {
+        kind: KIND_RULE,
+        text: "",
+        rules: R_7_6,
+    },
+];
+static R_8_6: &[Rule] = &[
+    Rule {
+        input: 47,
+        output: 180,
+        probability: 0.5f32,
+    },
+    Rule {
+        input: 56,
+        output: 160,
+        probability: 0.5f32,
+    },
+    Rule {
+        input: 56,
+        output: 1,
+        probability: 1.0f32,
+    },
+    Rule {
+        input: 43,
+        output: 179,
+        probability: 0.25f32,
+    },
+    Rule {
+        input: 43,
+        output: 178,
+        probability: 1.0f32,
+    },
+];
+static S_8: &[Step] = &[
+    Step {
+        kind: KIND_BANNER,
+        text: "zombified_piglin",
+        rules: &[],
+    },
+    Step {
+        kind: KIND_NETHER_HEAD,
+        text: "",
+        rules: &[],
+    },
+    Step {
+        kind: KIND_LAVA_BLOCK,
+        text: "",
+        rules: &[],
+    },
+    Step {
+        kind: KIND_ENTRANCE_STAIRS,
+        text: "",
+        rules: &[],
+    },
+    Step {
+        kind: KIND_NETHER_LEG,
+        text: "",
+        rules: &[],
+    },
+    Step {
+        kind: KIND_SPAWNER,
+        text: "minecraft:zombified_piglin",
+        rules: &[],
+    },
+    Step {
+        kind: KIND_RULE,
+        text: "",
+        rules: R_8_6,
+    },
+];
 /// The carried processor lists.
 pub static PROCESSOR_LISTS: &[ProcList] = &[
     ProcList {
@@ -595,6 +1693,26 @@ pub static PROCESSOR_LISTS: &[ProcList] = &[
     ProcList {
         id: "betterdungeons:small_dungeon/small_dungeon_zombie",
         steps: S_3,
+    },
+    ProcList {
+        id: "betterdungeons:small_nether_dungeon/props",
+        steps: S_4,
+    },
+    ProcList {
+        id: "betterdungeons:small_nether_dungeon/small_nether_dungeon_blaze",
+        steps: S_5,
+    },
+    ProcList {
+        id: "betterdungeons:small_nether_dungeon/small_nether_dungeon_skeleton",
+        steps: S_6,
+    },
+    ProcList {
+        id: "betterdungeons:small_nether_dungeon/small_nether_dungeon_wither_skeleton",
+        steps: S_7,
+    },
+    ProcList {
+        id: "betterdungeons:small_nether_dungeon/small_nether_dungeon_zombified_piglin",
+        steps: S_8,
     },
 ];
 
@@ -629,6 +1747,14 @@ pub const KIND_CEILING: u8 = 10;
 pub const KIND_ORE: u8 = 11;
 /// `RULE`.
 pub const KIND_RULE: u8 = 12;
+/// `LAVA_BLOCK`.
+pub const KIND_LAVA_BLOCK: u8 = 13;
+/// `ENTRANCE_STAIRS`.
+pub const KIND_ENTRANCE_STAIRS: u8 = 14;
+/// `NETHER_LEG`.
+pub const KIND_NETHER_LEG: u8 = 15;
+/// `NETHER_HEAD`.
+pub const KIND_NETHER_HEAD: u8 = 16;
 
 /// The structure definition as the jar carries it. `/betterdungeons status` reports
 /// it, and `find_generation_point` compares a pack's own config against it.
@@ -664,7 +1790,7 @@ pub struct StructureDef {
     pub separation: i32,
 }
 
-/// The jar's `small_dungeon` definition.
+/// The jar's `betterdungeons:small_dungeon` definition.
 pub static STRUCTURE: StructureDef = StructureDef {
     id: "betterdungeons:small_dungeon",
     worldgen_type: "yungsapi:yung_jigsaw",
@@ -680,4 +1806,21 @@ pub static STRUCTURE: StructureDef = StructureDef {
     salt: 34239823,
     spacing: 10,
     separation: 6,
+};
+/// The jar's `betterdungeons:small_nether_dungeon` definition.
+pub static NETHER_STRUCTURE: StructureDef = StructureDef {
+    id: "betterdungeons:small_nether_dungeon",
+    worldgen_type: "betterdungeons:small_nether_dungeon",
+    start_pool: "betterdungeons:small_nether_dungeon",
+    start_jigsaw: Some("betterdungeons:small_nether_dungeon_anchor"),
+    size: 10,
+    start_y: (35, 100),
+    max_distance: 80,
+    use_expansion_hack: false,
+    step: "underground_structures",
+    biomes: "#betterdungeons:has_structure/small_nether_dungeon",
+    liquid_settings: "ignore_waterlogging",
+    salt: 998767517,
+    spacing: 16,
+    separation: 10,
 };

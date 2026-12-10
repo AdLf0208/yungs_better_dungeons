@@ -33,7 +33,10 @@ step env CARGO_INCREMENTAL=0 cargo horizon-mod build
 # see the bytes this run produced, not a previous run's.
 step cp target/horizon-mod/betterdungeons.hmod ./betterdungeons.hmod
 step cargo horizon-mod check betterdungeons.hmod
-step cargo horizon-mod fits betterdungeons.hmod
+# The fits line, with the explicit build: the package's own pin is the
+# `made for` line. (The retired 0b14f8a/0a875da cross-build lines are gone with
+# those pins' 404 assets; the campaign pin is 11cd443 since 2026-12-09.)
+step cargo horizon-mod fits betterdungeons.hmod --build 11cd4438f756aa5ed1fb90802dfde0cf7a9e38be
 step python3 tools/check_content.py --check
 echo "== package"
 stat -c '%s bytes  %n' betterdungeons.hmod || status=1

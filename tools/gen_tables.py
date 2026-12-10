@@ -52,12 +52,24 @@ JAR = os.environ.get(
 RES = os.environ.get("HORIZON_RES", "/home/adlf/Desktop/horizon/.local/horizon-client/26.3")
 
 TEMPLATE_ROOT = "data/betterdungeons/structure/small_dungeon/"
+NETHER_TEMPLATE_ROOT = "data/betterdungeons/structure/small_nether_dungeon/"
+# (template root, expected count) per family carried into the generated tables.
+TEMPLATE_ROOTS = [(TEMPLATE_ROOT, 16), (NETHER_TEMPLATE_ROOT, 83)]
 SHELL_POOL = "data/betterdungeons/worldgen/template_pool/small_dungeon.json"
 LOOT_POOL = "data/betterdungeons/worldgen/template_pool/small_dungeon_loot_piles.json"
+NETHER_POOLS = [
+    "data/betterdungeons/worldgen/template_pool/small_nether_dungeon.json",
+    "data/betterdungeons/worldgen/template_pool/small_nether_dungeon/2x1.json",
+    "data/betterdungeons/worldgen/template_pool/small_nether_dungeon/2x2.json",
+    "data/betterdungeons/worldgen/template_pool/small_nether_dungeon/3x2.json",
+]
 PROC_ROOT = "data/betterdungeons/worldgen/processor_list/"
 SMALL_PROC = PROC_ROOT + "small_dungeon/"
+NETHER_PROC = PROC_ROOT + "small_nether_dungeon/"
 STRUCTURE = "data/betterdungeons/worldgen/structure/small_dungeon.json"
+NETHER_STRUCTURE = "data/betterdungeons/worldgen/structure/small_nether_dungeon.json"
 SET = "data/betterdungeons/worldgen/structure_set/small_dungeons.json"
+NETHER_SET = "data/betterdungeons/worldgen/structure_set/small_nether_dungeons.json"
 
 # 1.21.1 -> 26.3 block ids the carried palette needs. Each is proved by the 26.3
 # registry: the target exists there and the source does not.
@@ -82,11 +94,17 @@ PROCESSORS = {
     "betterdungeons:small_dungeon_leg_processor": ("LEG", None),
     "betterdungeons:small_dungeon_ceiling_processor": ("CEILING", None),
     "betterdungeons:small_dungeon_ore_processor": ("ORE", None),
+    "betterdungeons:small_nether_dungeon_banner_processor": ("BANNER", "dungeon_type"),
+    "betterdungeons:small_nether_dungeon_head_processor": ("NETHER_HEAD", None),
+    "betterdungeons:small_nether_dungeon_lava_block_processor": ("LAVA_BLOCK", None),
+    "betterdungeons:small_nether_dungeon_entrance_stairs_processor": ("ENTRANCE_STAIRS", None),
+    "betterdungeons:small_nether_dungeon_leg_processor": ("NETHER_LEG", None),
+    "betterdungeons:small_nether_dungeon_mob_spawner_processor": ("SPAWNER", "spawner_mob"),
     "minecraft:rule": ("RULE", None),
 }
 KINDS = ["BANNER", "SPAWNER", "CANDLE", "HEAD", "NETHER_BLOCK", "CHEST",
          "CEILING_PROP", "CEILING_LAMP", "COBBLESTONE", "LEG", "CEILING", "ORE",
-         "RULE"]
+         "RULE", "LAVA_BLOCK", "ENTRANCE_STAIRS", "NETHER_LEG", "NETHER_HEAD"]
 
 FACING = ["north", "east", "south", "west"]
 CLOCKWISE = {"north": "east", "east": "south", "south": "west", "west": "north"}
@@ -146,8 +164,16 @@ def rotate_state(name, props, turns):
     """
     out = {}
     for key, value in props.items():
-        if key == "facing":
-            out[key] = rotate_facing(value, turns)
+        if key == "facing" or key in ("north", "south", "east", "west"):
+            # `facing` holds a direction; the wall/fence connection properties
+            # are named by direction and hold a boolean, so the name turns.
+            if key == "facing":
+                out[key] = rotate_facing(value, turns)
+            else:
+                turned = key
+                for _ in range(turns % 4):
+                    turned = CLOCKWISE[turned]
+                out[turned] = value
         elif key == "axis":
             out[key] = ({"x": "z", "z": "x"}.get(value, value)
                         if turns % 2 else value)
@@ -171,7 +197,7 @@ def rotate_state(name, props, turns):
             out[key] = value
         elif key in ("half", "waterlogged", "lit", "open", "powered", "has_record",
                      "hanging", "candles", "pickles", "stage", "level", "age",
-                     "distance"):
+                     "distance", "up"):
             out[key] = value
         else:
             raise SystemExit("%s{%s=%s}: property %r has no rotation rule"
@@ -205,14 +231,20 @@ class States:
 def read_jar():
     with zipfile.ZipFile(JAR) as z:
         names = z.namelist()
-        templates = sorted(n for n in names
-                           if n.startswith(TEMPLATE_ROOT) and n.endswith(".nbt"))
-        if len(templates) != 16:
-            raise SystemExit("expected 16 small_dungeon templates, found %d"
-                             % len(templates))
-        wanted = (SHELL_POOL, LOOT_POOL, STRUCTURE, SET) + tuple(
+        templates = []
+        for root, expected in TEMPLATE_ROOTS:
+            found = sorted(n for n in names
+                           if n.startswith(root) and n.endswith(".nbt"))
+            if len(found) != expected:
+                raise SystemExit("expected %d templates under %s, found %d"
+                                 % (expected, root, len(found)))
+            templates.extend(found)
+        templates.sort()
+        wanted = tuple([SHELL_POOL, LOOT_POOL, STRUCTURE, SET,
+                        NETHER_STRUCTURE, NETHER_SET] + NETHER_POOLS) + tuple(
             sorted(n for n in names
-                   if n.startswith(SMALL_PROC) and n.endswith(".json")))
+                   if (n.startswith(SMALL_PROC) or n.startswith(NETHER_PROC))
+                   and n.endswith(".json")))
         jsons = {path: json.loads(z.read(path).decode("utf-8")) for path in wanted}
         trees = {}
         for path in templates:
@@ -278,6 +310,8 @@ def register_states(trees, blocks, schemas, states):
                 states.get("minecraft:" + colour,
                            {"candles": count, "lit": lit, "waterlogged": "false"})
     states.get("minecraft:iron_chain", {"axis": "y", "waterlogged": "false"})
+    # The nether rule chain's chain output carries no properties in the jar.
+    states.get("minecraft:iron_chain", {})
     for pickles in ("1", "2", "3", "4"):
         for waterlogged in ("false", "true"):
             states.get("minecraft:sea_pickle",
@@ -285,6 +319,26 @@ def register_states(trees, blocks, schemas, states):
     for facing in FACING:
         states.get("minecraft:black_wall_banner", {"facing": facing})
         states.get("minecraft:red_wall_banner", {"facing": facing})
+        states.get("minecraft:pink_wall_banner", {"facing": facing})
+    # The nether chains' own states: the rule inputs/outputs, the lava block,
+    # the entrance-stairs step (every brick-stairs palette shape, at every
+    # facing, so the opposite-facing step always resolves), and the leg marker's
+    # replacement.
+    for name in ("minecraft:lava", "minecraft:obsidian", "minecraft:crying_obsidian",
+                 "minecraft:nether_quartz_ore", "minecraft:nether_bricks",
+                 "minecraft:orange_wool", "minecraft:gray_stained_glass",
+                 "minecraft:purple_terracotta", "minecraft:orange_terracotta"):
+        if name not in blocks or name not in schemas:
+            raise SystemExit("nether processor state %s is not in the 26.3 registry" % name)
+        states.get(name, {}, 0)
+    for path, root in sorted(trees.items()):
+        for entry in root.get("palette") or []:
+            if entry["Name"] != "minecraft:brick_stairs":
+                continue
+            props = dict(entry.get("Properties") or {})
+            for facing in FACING:
+                states.get("minecraft:nether_brick_stairs",
+                           {**props, "facing": facing}, 0)
     for name in ("minecraft:air", "minecraft:cave_air", "minecraft:cobblestone",
                  "minecraft:mossy_cobblestone", "minecraft:mossy_stone_bricks",
                  "minecraft:cracked_stone_bricks", "minecraft:stone_bricks",
@@ -341,6 +395,8 @@ def emit_templates(trees, states):
         "    pub state: u16,\n"
         "    /// A `PAYLOAD_*` value: the block entity the template carries.\n"
         "    pub payload: u8,\n"
+        "    /// The loot table a chest or barrel block entity carries, `\"\"` otherwise.\n"
+        "    pub loot: &'static str,\n"
         "}\n\n"
         "/// A jigsaw connector a template carries.\n"
         "#[derive(Clone, Copy, Debug)]\n"
@@ -408,15 +464,16 @@ def emit_templates(trees, states):
                 payload_id = PAYLOADS.index(pid) + 1
             else:
                 raise SystemExit("%s: block entity %s has no payload" % (path, pid))
+            table = ""
             if pid in ("minecraft:chest", "minecraft:barrel"):
                 table = payload.get("LootTable")
                 if table is None:
                     raise SystemExit("%s: a %s without a LootTable" % (path, pid))
-                loot.setdefault(pid, {}).setdefault(table, 0)
-                loot[pid][table] += 1
+                loot.setdefault(table, 0)
+                loot[table] += 1
             block_lines.append(
-                "    Block { pos: [%d, %d, %d], state: %d, payload: %d },"
-                % (pos[0], pos[1], pos[2], state, payload_id))
+                "    Block { pos: [%d, %d, %d], state: %d, payload: %d, loot: %s },"
+                % (pos[0], pos[1], pos[2], state, payload_id, json.dumps(table)))
         out.write("/// `%s`\n" % tid)
         out.write("static B_%s: &[Block] = &[\n%s\n];\n"
                   % (const, "\n".join(block_lines)))
@@ -443,14 +500,11 @@ def emit_templates(trees, states):
     for index, name in enumerate(PAYLOADS, start=1):
         out.write("/// `%s`.\npub const PAYLOAD_%s: u8 = %d;\n"
                   % (name, sanitize(name), index))
-    for name, suffix in (("minecraft:chest", "CHEST"), ("minecraft:barrel", "BARREL")):
-        tables = loot.get(name, {})
-        if len(tables) != 1:
-            raise SystemExit("%s: expected one loot table across the templates, found %s"
-                             % (name, sorted(tables)))
-        table = next(iter(tables))
-        out.write("\n/// The loot table every `%s` in the carried templates asks for.\n"
-                  "pub const %s_LOOT: &str = %s;\n" % (name, suffix, json.dumps(table)))
+    out.write("\n/// Every loot table a carried chest or barrel asks for, in sorted order.\n")
+    out.write("pub static LOOT_TABLES: &[&str] = &[\n")
+    for table in sorted(loot):
+        out.write("    %s,\n" % json.dumps(table))
+    out.write("];\n")
     return out.getvalue()
 
 
@@ -492,7 +546,8 @@ def emit_pools(jsons, states):
     # carries (vanilla's `StructureTemplatePool` codec has no `name`: it is a
     # leftover from older datapack editors, and the loot-pile file's value even
     # disagrees with its own id — see notes.md).
-    pools = [(pool_id(path), jsons[path]) for path in (SHELL_POOL, LOOT_POOL)]
+    pools = [(pool_id(path), jsons[path])
+             for path in ([SHELL_POOL, LOOT_POOL] + NETHER_POOLS)]
     for index, (pool_name, pool) in enumerate(pools):
         out.write("static E_%d: &[Element] = &[\n" % index)
         for entry in pool["elements"]:
@@ -564,7 +619,9 @@ def emit_pools(jsons, states):
         "}\n\n"
     )
     lists = []
-    for index, path in enumerate(sorted(p for p in jsons if p.startswith(SMALL_PROC))):
+    for index, path in enumerate(sorted(
+            p for p in jsons
+            if p.startswith(SMALL_PROC) or p.startswith(NETHER_PROC))):
         data = jsons[path]
         rules_names = {}
         for step_index, step in enumerate(data["processors"]):
@@ -622,8 +679,6 @@ def emit_pools(jsons, states):
         out.write("/// `%s`.\npub const KIND_%s: u8 = %d;\n" % (suffix, suffix, index))
     out.write("\n")
 
-    structure = jsons[STRUCTURE]
-    placement = jsons[SET]["placement"]
     out.write(
         "/// The structure definition as the jar carries it. `/betterdungeons status` reports\n"
         "/// it, and `find_generation_point` compares a pack's own config against it.\n"
@@ -653,27 +708,35 @@ def emit_pools(jsons, states):
                             "opt": "Option<&'static str>",
                             "range": "(i32, i32)"}[kind]))
     out.write("}\n\n")
-    out.write("/// The jar's `small_dungeon` definition.\n")
-    out.write("pub static STRUCTURE: StructureDef = StructureDef {\n")
-    low = structure["start_height"]["min_inclusive"]["absolute"]
-    high = structure["start_height"]["max_inclusive"]["absolute"]
-    out.write('    id: "betterdungeons:small_dungeon",\n')
-    out.write("    worldgen_type: %s,\n" % json.dumps(structure["type"]))
-    out.write("    start_pool: %s,\n" % json.dumps(structure["start_pool"]))
-    out.write("    start_jigsaw: %s,\n" % opt(structure.get("start_jigsaw_name")))
-    out.write("    size: %d,\n" % structure["size"])
-    out.write("    start_y: (%d, %d),\n" % (low, high))
-    out.write("    max_distance: %d,\n" % structure["max_distance_from_center"])
-    out.write("    use_expansion_hack: %s,\n"
-              % str(bool(structure.get("use_expansion_hack", False))).lower())
-    out.write("    step: %s,\n" % json.dumps(structure["step"]))
-    out.write("    biomes: %s,\n" % json.dumps(structure["biomes"]))
-    out.write("    liquid_settings: %s,\n"
-              % json.dumps(structure.get("liquid_settings", "apply_waterlogging")))
-    out.write("    salt: %d,\n" % placement["salt"])
-    out.write("    spacing: %d,\n" % placement["spacing"])
-    out.write("    separation: %d,\n" % placement["separation"])
-    out.write("};\n")
+
+    def emit_structure(const, struct_path, set_path, ident):
+        structure = jsons[struct_path]
+        placement = jsons[set_path]["placement"]
+        low = structure["start_height"]["min_inclusive"]["absolute"]
+        high = structure["start_height"]["max_inclusive"]["absolute"]
+        out.write("/// The jar's `%s` definition.\n" % ident)
+        out.write("pub static %s: StructureDef = StructureDef {\n" % const)
+        out.write("    id: %s,\n" % json.dumps(ident))
+        out.write("    worldgen_type: %s,\n" % json.dumps(structure["type"]))
+        out.write("    start_pool: %s,\n" % json.dumps(structure["start_pool"]))
+        out.write("    start_jigsaw: %s,\n" % opt(structure.get("start_jigsaw_name")))
+        out.write("    size: %d,\n" % structure["size"])
+        out.write("    start_y: (%d, %d),\n" % (low, high))
+        out.write("    max_distance: %d,\n" % structure["max_distance_from_center"])
+        out.write("    use_expansion_hack: %s,\n"
+                  % str(bool(structure.get("use_expansion_hack", False))).lower())
+        out.write("    step: %s,\n" % json.dumps(structure["step"]))
+        out.write("    biomes: %s,\n" % json.dumps(structure["biomes"]))
+        out.write("    liquid_settings: %s,\n"
+                  % json.dumps(structure.get("liquid_settings", "apply_waterlogging")))
+        out.write("    salt: %d,\n" % placement["salt"])
+        out.write("    spacing: %d,\n" % placement["spacing"])
+        out.write("    separation: %d,\n" % placement["separation"])
+        out.write("};\n")
+
+    emit_structure("STRUCTURE", STRUCTURE, SET, "betterdungeons:small_dungeon")
+    emit_structure("NETHER_STRUCTURE", NETHER_STRUCTURE, NETHER_SET,
+                   "betterdungeons:small_nether_dungeon")
     return out.getvalue()
 
 

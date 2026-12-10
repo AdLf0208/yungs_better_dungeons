@@ -1,8 +1,9 @@
-//! `betterdungeons` — YUNG's Better Dungeons for Horizon, slice 1: the small dungeon.
+//! `betterdungeons` — YUNG's Better Dungeons for Horizon: the small dungeon and the
+//! small nether dungeon, each assembled by this port's own structure type.
 //!
 //! | Moment | What the port does |
 //! |---|---|
-//! | [`Mod::register`] | registers the structure type `betterdungeons:small_dungeon_type` and requests the blocks its templates name |
+//! | [`Mod::register`] | registers the structure types `betterdungeons:small_dungeon_type` and `betterdungeons:small_nether_dungeon`, and requests the blocks its templates name |
 //! | [`Mod::register_commands`] | declares `/betterdungeons status` |
 //! | [`Mod::run_mod_command`] | answers it from [`runtime`] |
 //!

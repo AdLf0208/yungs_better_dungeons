@@ -270,7 +270,11 @@ pub struct Config {
 /// templates, pools and caps describe, so anything else is refused instead of
 /// approximated. `/betterdungeons status` prints this answer.
 pub fn config_supported(config: &Config) -> bool {
-    let carried = &pools::STRUCTURE;
+    config_matches(config, &pools::STRUCTURE) || config_matches(config, &pools::NETHER_STRUCTURE)
+}
+
+/// Whether `config` is the carried definition `carried`, field for field.
+fn config_matches(config: &Config, carried: &pools::StructureDef) -> bool {
     config.start_pool == carried.start_pool
         && config.start_jigsaw.as_deref() == carried.start_jigsaw
         && config.size == carried.size
@@ -779,6 +783,12 @@ pub enum Banner {
     Zombie,
     /// The spider dungeon's "Haunted Banner".
     Spider,
+    /// The nether dungeon's wither skeleton "Banner of Decay".
+    WitherSkeleton,
+    /// The nether dungeon's zombified piglin "Banner of Pork".
+    ZombifiedPiglin,
+    /// The nether dungeon's blaze "Banner of Rage".
+    Blaze,
 }
 
 impl Banner {
@@ -815,6 +825,46 @@ impl Banner {
                 ("minecraft:stripe_bottom", "gray"),
                 ("minecraft:gradient", "black"),
             ],
+            // CURLY_BORDER black, STRIPE_CENTER black, STRIPE_BOTTOM red,
+            // CREEPER black, STRIPE_TOP black, GRADIENT_UP black.
+            Self::WitherSkeleton => &[
+                ("minecraft:curly_border", "black"),
+                ("minecraft:stripe_center", "black"),
+                ("minecraft:stripe_bottom", "red"),
+                ("minecraft:creeper", "black"),
+                ("minecraft:stripe_top", "black"),
+                ("minecraft:gradient_up", "black"),
+            ],
+            // STRIPE_LEFT green, TRIANGLES_TOP black, TRIANGLES_TOP pink,
+            // STRIPE_CENTER pink, HALF_VERTICAL_MIRROR light_gray,
+            // DIAGONAL_RIGHT green, CREEPER white, HALF_HORIZONTAL_MIRROR pink,
+            // RHOMBUS_MIDDLE pink, PIGLIN black, GRADIENT_UP pink,
+            // STRIPE_BOTTOM black.
+            Self::ZombifiedPiglin => &[
+                ("minecraft:stripe_left", "green"),
+                ("minecraft:triangles_top", "black"),
+                ("minecraft:triangles_top", "pink"),
+                ("minecraft:stripe_center", "pink"),
+                ("minecraft:half_vertical_mirror", "light_gray"),
+                ("minecraft:diagonal_right", "green"),
+                ("minecraft:creeper", "white"),
+                ("minecraft:half_horizontal_mirror", "pink"),
+                ("minecraft:rhombus_middle", "pink"),
+                ("minecraft:piglin", "black"),
+                ("minecraft:gradient_up", "pink"),
+                ("minecraft:stripe_bottom", "black"),
+            ],
+            // STRIPE_SMALL yellow, TRIANGLE_TOP red (twice), FLOWER orange,
+            // SKULL yellow, CURLY_BORDER red, GRADIENT_UP black.
+            Self::Blaze => &[
+                ("minecraft:stripe_small", "yellow"),
+                ("minecraft:triangle_top", "red"),
+                ("minecraft:triangle_top", "red"),
+                ("minecraft:flower", "orange"),
+                ("minecraft:skull", "yellow"),
+                ("minecraft:curly_border", "red"),
+                ("minecraft:gradient_up", "black"),
+            ],
         }
     }
 
@@ -822,6 +872,7 @@ impl Banner {
     pub fn block(self) -> &'static str {
         match self {
             Self::Skeleton => "minecraft:black_wall_banner",
+            Self::ZombifiedPiglin => "minecraft:pink_wall_banner",
             _ => "minecraft:red_wall_banner",
         }
     }
@@ -832,6 +883,9 @@ impl Banner {
             Self::Skeleton => "betterdungeons.small_dungeon.banner.skeleton",
             Self::Zombie => "betterdungeons.small_dungeon.banner.zombie",
             Self::Spider => "betterdungeons.small_dungeon.banner.spider",
+            Self::WitherSkeleton => "betterdungeons.nether_dungeon.banner.decay",
+            Self::ZombifiedPiglin => "betterdungeons.nether_dungeon.banner.pork",
+            Self::Blaze => "betterdungeons.nether_dungeon.banner.rage",
         }
     }
 
@@ -841,6 +895,9 @@ impl Banner {
             Self::Skeleton => "Vengeful Banner",
             Self::Zombie => "Foul Banner",
             Self::Spider => "Haunted Banner",
+            Self::WitherSkeleton => "Banner of Decay",
+            Self::ZombifiedPiglin => "Banner of Pork",
+            Self::Blaze => "Banner of Rage",
         }
     }
 
@@ -850,6 +907,9 @@ impl Banner {
             Self::Skeleton => "dark_gray",
             Self::Zombie => "dark_green",
             Self::Spider => "dark_red",
+            Self::WitherSkeleton => "dark_purple",
+            Self::ZombifiedPiglin => "light_purple",
+            Self::Blaze => "gold",
         }
     }
 
@@ -859,6 +919,9 @@ impl Banner {
             "skeleton" => Self::Skeleton,
             "zombie" => Self::Zombie,
             "spider" => Self::Spider,
+            "wither_skeleton" => Self::WitherSkeleton,
+            "zombified_piglin" => Self::ZombifiedPiglin,
+            "blaze" => Self::Blaze,
             _ => return None,
         })
     }
@@ -1023,8 +1086,8 @@ enum Applied {
 fn payload_of(block: Block, state: u16) -> Payload {
     use templates::*;
     match block.payload {
-        PAYLOAD_MINECRAFT_CHEST => Payload::Chest(CHEST_LOOT),
-        PAYLOAD_MINECRAFT_BARREL => Payload::Barrel(BARREL_LOOT),
+        PAYLOAD_MINECRAFT_CHEST => Payload::Chest(block.loot),
+        PAYLOAD_MINECRAFT_BARREL => Payload::Barrel(block.loot),
         PAYLOAD_MINECRAFT_BANNER => Payload::Banner(banner_of(state)),
         PAYLOAD_MINECRAFT_MOB_SPAWNER => Payload::Spawner("minecraft:pig"),
         PAYLOAD_MINECRAFT_SKULL => Payload::Skull,
@@ -1035,11 +1098,10 @@ fn payload_of(block: Block, state: u16) -> Payload {
 }
 
 fn banner_of(state: u16) -> Banner {
-    let name = templates::STATES[state as usize].name;
-    if name == "minecraft:black_wall_banner" {
-        Banner::Skeleton
-    } else {
-        Banner::Zombie
+    match templates::STATES[state as usize].name {
+        "minecraft:black_wall_banner" => Banner::Skeleton,
+        "minecraft:pink_wall_banner" => Banner::ZombifiedPiglin,
+        _ => Banner::Zombie,
     }
 }
 
@@ -1265,6 +1327,81 @@ fn apply(
             }
             Applied::Keep
         }
+        pools::KIND_LAVA_BLOCK => {
+            // The orange wool marker becomes lava (`SmallNetherDungeonLavaBlockProcessor`).
+            if name == "minecraft:orange_wool" {
+                if let Some(lava) = state_named("minecraft:lava") {
+                    *state = lava;
+                }
+                *payload = Payload::None;
+            }
+            Applied::Keep
+        }
+        pools::KIND_ENTRANCE_STAIRS => {
+            // The brick-stairs marker becomes nether bricks, and a nether brick
+            // stair with the opposite facing steps in front of it
+            // (`SmallNetherDungeonEntranceStairsProcessor`).
+            if name != "minecraft:brick_stairs" {
+                return Applied::Keep;
+            }
+            let current = templates::STATES[*state as usize];
+            let facing = current
+                .props
+                .iter()
+                .find(|(key, _)| *key == "facing")
+                .map(|(_, value)| *value)
+                .unwrap_or("north");
+            let dir = Dir::from_name(facing).unwrap_or(Dir::North);
+            let step = dir.step();
+            let step_pos = [pos[0] + step[0], pos[1] + step[1], pos[2] + step[2]];
+            let opposite = match dir.opposite() {
+                Dir::North => "north",
+                Dir::East => "east",
+                Dir::South => "south",
+                Dir::West => "west",
+                Dir::Up => "up",
+                Dir::Down => "down",
+            };
+            let props: Vec<(&str, &str)> = current
+                .props
+                .iter()
+                .map(|(key, value)| {
+                    if *key == "facing" {
+                        (*key, opposite)
+                    } else {
+                        (*key, *value)
+                    }
+                })
+                .collect();
+            let mut extra = Vec::new();
+            if let Some(step_state) = cuboid("minecraft:nether_brick_stairs", &props) {
+                extra.push(Placed {
+                    pos: step_pos,
+                    state: step_state,
+                    payload: Payload::None,
+                });
+            }
+            if let Some(bricks) = state_named("minecraft:nether_bricks") {
+                *state = bricks;
+            }
+            *payload = Payload::None;
+            Applied::Legs(extra)
+        }
+        pools::KIND_NETHER_LEG => nether_leg(piece, pos, name, state, payload, world),
+        pools::KIND_NETHER_HEAD => {
+            // A skull stays only about one time in six
+            // (`SmallNetherDungeonHeadProcessor` keeps it when the draw is at
+            // most 0.167), unlike the small dungeon's heads, which always stay.
+            if !name.ends_with("_skull") && !name.ends_with("_head") {
+                return Applied::Keep;
+            }
+            let mut stream = Stream::new(piece, pos, 8);
+            if !settings::ENABLE_HEADS || stream.float() > 0.167 {
+                *state = state_named("minecraft:cave_air").unwrap_or(*state);
+                *payload = Payload::None;
+            }
+            Applied::Keep
+        }
         _ => Applied::Keep,
     }
 }
@@ -1329,6 +1466,26 @@ fn ceiling_prop(
     Applied::Keep
 }
 
+/// The lowest block Y the engine can hold: a dimension's `min_y` may be `-2032` at the lowest
+/// (`DimensionSettings`), and nothing writable lies under it. A saved piece's `MinY` is untrusted
+/// world data, so the leg walk stops no lower than this.
+pub const WORLD_MIN_Y: i32 = -2032;
+
+/// The highest block Y the engine can hold: a dimension's build height reaches no higher than
+/// `2031` (`DimensionSettings`), so a saved floor above it is clamped down to it.
+pub const WORLD_MAX_Y: i32 = 2031;
+
+/// A support leg's floor: the piece's saved minimum, bounded by the engine's writable Y range.
+///
+/// The leg walk allocates one block per step from the column top down to this floor, and the
+/// saved `MinY` comes from world data a malformed or edited save controls. Clamping here bounds
+/// the walk — and the allocation — to the range the engine can actually write, before any block
+/// is produced.
+#[must_use]
+pub fn leg_floor(saved_min_y: i32) -> i32 {
+    saved_min_y.clamp(WORLD_MIN_Y, WORLD_MAX_Y)
+}
+
 fn leg(
     piece: &Piece,
     pos: [i32; 3],
@@ -1344,8 +1501,9 @@ fn leg(
     *payload = Payload::None;
     let mut blocks = Vec::new();
     let mut stream = Stream::new(piece, pos, 7);
+    let floor = leg_floor(piece.min_y);
     let mut y = pos[1] - 1;
-    while y > piece.min_y {
+    while y > floor {
         let Some(block) = world.block([pos[0], y, pos[2]]) else {
             break;
         };
@@ -1361,6 +1519,48 @@ fn leg(
             blocks.push(Placed {
                 pos: [pos[0], y, pos[2]],
                 state,
+                payload: Payload::None,
+            });
+        }
+        y -= 1;
+    }
+    Applied::Legs(blocks)
+}
+
+/// The nether dungeon's support leg: the orange terracotta marker becomes
+/// nether bricks and the column below it is nether bricks too
+/// (`SmallNetherDungeonLegProcessor`), where the small dungeon's leg is the
+/// random stone-brick column of [`leg`].
+fn nether_leg(
+    piece: &Piece,
+    pos: [i32; 3],
+    name: &str,
+    state: &mut u16,
+    payload: &mut Payload,
+    world: &mut dyn World,
+) -> Applied {
+    if name != "minecraft:orange_terracotta" {
+        return Applied::Keep;
+    }
+    let bricks = state_named("minecraft:nether_bricks");
+    if let Some(bricks) = bricks {
+        *state = bricks;
+    }
+    *payload = Payload::None;
+    let mut blocks = Vec::new();
+    let floor = leg_floor(piece.min_y);
+    let mut y = pos[1] - 1;
+    while y > floor {
+        let Some(block) = world.block([pos[0], y, pos[2]]) else {
+            break;
+        };
+        if !block.air && !is_fluid(&block.name) {
+            break;
+        }
+        if let Some(bricks) = bricks {
+            blocks.push(Placed {
+                pos: [pos[0], y, pos[2]],
+                state: bricks,
                 payload: Payload::None,
             });
         }
@@ -1425,12 +1625,13 @@ fn plan_counts(pieces: &mut [Piece]) -> Result<(), Error> {
 pub fn status_lines() -> Vec<std::string::String> {
     let mut lines = Vec::new();
     let structure = &pools::STRUCTURE;
+    let nether = &pools::NETHER_STRUCTURE;
     lines.push(format!(
-        "betterdungeons: slice 1, structure {} ({})",
-        structure.id, structure.worldgen_type
+        "betterdungeons: structures {} ({}), {} ({})",
+        structure.id, structure.worldgen_type, nether.id, nether.worldgen_type
     ));
     lines.push(
-        "  type: betterdungeons:small_dungeon_type, registered through register_structure_type"
+        "  types: betterdungeons:small_dungeon_type, betterdungeons:small_nether_dungeon, registered through register_structure_type"
             .to_owned(),
     );
     lines.push(format!(
@@ -1440,51 +1641,73 @@ pub fn status_lines() -> Vec<std::string::String> {
         pools::PROCESSOR_LISTS.len(),
         templates::STATES.len()
     ));
-    lines.push(format!(
-        "  config: start_pool {}, start_jigsaw {}, size {}, start_height {:?}, \
-         max_distance {}, step {}, biomes {}",
-        structure.start_pool,
-        structure.start_jigsaw.unwrap_or("(none)"),
-        structure.size,
-        structure.start_y,
-        structure.max_distance,
-        structure.step,
-        structure.biomes
-    ));
-    lines.push(format!(
-        "  set: salt {}, spacing {}, separation {}",
-        structure.salt, structure.spacing, structure.separation
-    ));
+    for (label, def) in [
+        ("small_dungeon", structure),
+        ("small_nether_dungeon", nether),
+    ] {
+        lines.push(format!(
+            "  config ({label}): start_pool {}, start_jigsaw {}, size {}, start_height {:?}, \
+             max_distance {}, step {}, biomes {}",
+            def.start_pool,
+            def.start_jigsaw.unwrap_or("(none)"),
+            def.size,
+            def.start_y,
+            def.max_distance,
+            def.step,
+            def.biomes
+        ));
+        lines.push(format!(
+            "  set ({label}): salt {}, spacing {}, separation {}",
+            def.salt, def.spacing, def.separation
+        ));
+    }
     lines.push(format!(
         "  settings: banners <= {}, chests {}..={}",
         settings::BANNER_MAX_COUNT,
         settings::CHEST_MIN_COUNT,
         settings::CHEST_MAX_COUNT
     ));
-    match sample_assembly() {
-        Ok(assembly) => {
-            lines.push(format!(
-                "  sample: chunk (2, 3), seed 20261105 -> {} pieces at {}",
-                assembly.pieces.len(),
-                format_pos(assembly.position)
-            ));
-            for (index, piece) in assembly.pieces.iter().enumerate() {
+    for (label, sample) in [
+        ("sample", sample_assembly()),
+        ("sample nether", sample_nether_assembly()),
+    ] {
+        match sample {
+            Ok(assembly) => {
                 lines.push(format!(
-                    "    #{} {} depth {} rotation {} at {} {}x{}x{}",
-                    index,
-                    piece.template,
-                    piece.depth,
-                    rotation_name(piece.rotation),
-                    format_pos(piece.position),
-                    piece.size[0],
-                    piece.size[1],
-                    piece.size[2]
+                    "  {label}: chunk (2, 3), seed 20261105 -> {} pieces at {}",
+                    assembly.pieces.len(),
+                    format_pos(assembly.position)
                 ));
+                for (index, piece) in assembly.pieces.iter().enumerate() {
+                    lines.push(format!(
+                        "    #{} {} depth {} rotation {} at {} {}x{}x{}",
+                        index,
+                        piece.template,
+                        piece.depth,
+                        rotation_name(piece.rotation),
+                        format_pos(piece.position),
+                        piece.size[0],
+                        piece.size[1],
+                        piece.size[2]
+                    ));
+                }
             }
+            Err(error) => lines.push(format!("  {label}: refused: {error}")),
         }
-        Err(error) => lines.push(format!("  sample: refused: {error}")),
     }
     lines
+}
+
+/// A carried definition as a [`Config`].
+fn config_of(def: &pools::StructureDef) -> Config {
+    Config {
+        start_pool: def.start_pool.to_owned(),
+        start_jigsaw: def.start_jigsaw.map(str::to_owned),
+        size: def.size,
+        start_y: def.start_y,
+        max_distance: def.max_distance,
+        use_expansion_hack: def.use_expansion_hack,
+    }
 }
 
 /// The readout's own assembly, from a seed rather than a game.
@@ -1493,14 +1716,18 @@ pub fn status_lines() -> Vec<std::string::String> {
 ///
 /// Whatever [`assemble`] refuses.
 pub fn sample_assembly() -> Result<Assembly, Error> {
-    let config = Config {
-        start_pool: pools::STRUCTURE.start_pool.to_owned(),
-        start_jigsaw: pools::STRUCTURE.start_jigsaw.map(str::to_owned),
-        size: pools::STRUCTURE.size,
-        start_y: pools::STRUCTURE.start_y,
-        max_distance: pools::STRUCTURE.max_distance,
-        use_expansion_hack: pools::STRUCTURE.use_expansion_hack,
-    };
+    let config = config_of(&pools::STRUCTURE);
+    let mut rng = SplitMix::new(SAMPLE_SEED);
+    assemble(&config, SAMPLE_CHUNK, SAMPLE_SEED, -64, 319, &mut rng)
+}
+
+/// The readout's own nether assembly, from a seed rather than a game.
+///
+/// # Errors
+///
+/// Whatever [`assemble`] refuses.
+pub fn sample_nether_assembly() -> Result<Assembly, Error> {
+    let config = config_of(&pools::NETHER_STRUCTURE);
     let mut rng = SplitMix::new(SAMPLE_SEED);
     assemble(&config, SAMPLE_CHUNK, SAMPLE_SEED, -64, 319, &mut rng)
 }
@@ -1579,6 +1806,10 @@ mod tests {
             pools::KIND_CEILING,
             pools::KIND_ORE,
             pools::KIND_RULE,
+            pools::KIND_LAVA_BLOCK,
+            pools::KIND_ENTRANCE_STAIRS,
+            pools::KIND_NETHER_LEG,
+            pools::KIND_NETHER_HEAD,
         ];
         for list in pools::PROCESSOR_LISTS {
             for step in list.steps {
@@ -1998,6 +2229,83 @@ mod tests {
     }
 
     #[test]
+    fn a_leg_floor_is_bounded_by_the_engines_writable_range() {
+        // The saved piece's MinY is untrusted: a malformed or edited save can name a value far
+        // below the world, and the leg walk allocates one block per step on the way down.
+        assert_eq!(leg_floor(-64), -64, "a normal floor is kept");
+        assert_eq!(leg_floor(0), 0);
+        assert_eq!(
+            leg_floor(i32::MIN),
+            WORLD_MIN_Y,
+            "a saved floor below the world is clamped to the lowest block the engine can hold"
+        );
+        assert_eq!(leg_floor(-2_000_000_000), WORLD_MIN_Y);
+        assert_eq!(
+            leg_floor(i32::MAX),
+            WORLD_MAX_Y,
+            "and above it is clamped up"
+        );
+        // Whatever the save says, the walk a leg can perform is bounded.
+        const { assert!(WORLD_MAX_Y - WORLD_MIN_Y < 5000) };
+    }
+
+    #[test]
+    fn a_malformed_leg_stops_at_the_world_floor_instead_of_allocating() {
+        struct Void;
+        impl World for Void {
+            fn block(&mut self, _pos: [i32; 3]) -> Option<BlockInfo> {
+                // Unloaded/void reads are air all the way down, so nothing stops the walk but
+                // the floor.
+                Some(BlockInfo {
+                    name: "minecraft:air".to_owned(),
+                    air: true,
+                    solid: false,
+                })
+            }
+        }
+        let piece = Piece {
+            template: "betterdungeons:small_dungeon/shells/small_shell_5x5",
+            processors: "betterdungeons:small_dungeon/small_dungeon_zombie",
+            rotation: Rotation::None,
+            position: [0, 0, 0],
+            size: [7, 7, 7],
+            depth: 0,
+            seed: 1,
+            chests_before: 0,
+            banners_before: 0,
+            min_y: i32::MIN,
+        };
+        let Some(glass) = cuboid("minecraft:yellow_stained_glass", &[]) else {
+            return;
+        };
+        let mut state = glass;
+        let mut payload = Payload::None;
+        let mut counts = Counts::default();
+        let step = pools::PROCESSOR_LISTS
+            .iter()
+            .flat_map(|list| list.steps)
+            .find(|step| step.kind == pools::KIND_LEG)
+            .expect("the leg processor");
+        let applied = apply(
+            step,
+            &piece,
+            [3, 30, 3],
+            &mut state,
+            &mut payload,
+            &mut counts,
+            &mut Void,
+        );
+        match applied {
+            Applied::Legs(blocks) => assert!(
+                blocks.len() <= usize::try_from(30 - WORLD_MIN_Y).unwrap_or(usize::MAX),
+                "the walk is bounded by the world floor, not the saved MinY: {} blocks",
+                blocks.len()
+            ),
+            _ => panic!("the leg processor must place the column"),
+        }
+    }
+
+    #[test]
     fn a_support_leg_reaches_the_floor_and_stops_in_stone() {
         struct Column {
             air_below: i32,
@@ -2110,17 +2418,153 @@ mod tests {
         );
     }
 
+    /// The jar's `small_nether_dungeon` definition, as a pack would carry it.
+    fn nether_config() -> Config {
+        Config {
+            start_pool: "betterdungeons:small_nether_dungeon".to_owned(),
+            start_jigsaw: Some("betterdungeons:small_nether_dungeon_anchor".to_owned()),
+            size: 10,
+            start_y: (35, 100),
+            max_distance: 80,
+            use_expansion_hack: false,
+        }
+    }
+
+    #[test]
+    fn a_small_nether_dungeon_assembles_from_its_start_pool() {
+        for seed in 0..32 {
+            let assembly = assemble(
+                &nether_config(),
+                [2, 3],
+                seed,
+                -64,
+                319,
+                &mut SplitMix::new(seed),
+            )
+            .unwrap_or_else(|error| {
+                panic!("seed {seed}: the nether config must assemble: {error}")
+            });
+            let start = &assembly.pieces[0];
+            assert!(
+                start.template.contains("/shells/nether_shell_"),
+                "seed {seed}: the start is a nether shell, was {}",
+                start.template
+            );
+            assert!(assembly.pieces.len() >= 2, "seed {seed}: at least one prop");
+            for piece in &assembly.pieces[1..] {
+                assert!(
+                    piece.template.contains("/props/"),
+                    "seed {seed}: {} is not a prop",
+                    piece.template
+                );
+                assert_eq!(piece.depth, 1, "seed {seed}: props sit at depth 1");
+            }
+            // The anchor sits on the chunk corner at the drawn height (35..=100).
+            let template = start.template().expect("a template");
+            let anchor = template
+                .jigsaws
+                .iter()
+                .find(|jigsaw| jigsaw.name == "betterdungeons:small_nether_dungeon_anchor")
+                .expect("the anchor");
+            let local = start.rotation.pos(anchor.pos, template.size);
+            let world = [
+                start.position[0] + i32::from(local[0]),
+                start.position[1] + i32::from(local[1]),
+                start.position[2] + i32::from(local[2]),
+            ];
+            assert_eq!(world[0], 2 * 16, "seed {seed}: the anchor's x");
+            assert_eq!(world[2], 3 * 16, "seed {seed}: the anchor's z");
+            assert!(
+                (35..=100).contains(&world[1]),
+                "seed {seed}: the anchor's y {} is in the configured range",
+                world[1]
+            );
+        }
+    }
+
+    #[test]
+    fn a_nether_shell_decorates_its_lava_stairs_and_leg_markers() {
+        // One shell through its blaze chain: the orange wool becomes lava, the
+        // brick stairs become nether bricks with a nether brick stair step in
+        // front of them, and the orange terracotta leg marker becomes nether
+        // bricks. None of the three markers may survive decoration.
+        let piece = Piece {
+            template: "betterdungeons:small_nether_dungeon/shells/nether_shell_9x9",
+            processors: "betterdungeons:small_nether_dungeon/small_nether_dungeon_blaze",
+            rotation: Rotation::None,
+            position: [0, 0, 0],
+            size: [9, 13, 9],
+            depth: 0,
+            seed: 1,
+            chests_before: 0,
+            banners_before: 0,
+            min_y: -64,
+        };
+        let template = piece.template().expect("the nether shell template");
+        let markers: Vec<&str> = template
+            .blocks
+            .iter()
+            .map(|block| templates::STATES[block.state as usize].name)
+            .filter(|name| {
+                matches!(
+                    *name,
+                    "minecraft:orange_wool"
+                        | "minecraft:brick_stairs"
+                        | "minecraft:orange_terracotta"
+                )
+            })
+            .collect();
+        assert!(!markers.is_empty(), "the shell carries the three markers");
+        let (blocks, _) = decorate(&piece, &mut NoWorld).expect("decorated");
+        for block in &blocks {
+            let name = templates::STATES[block.state as usize].name;
+            assert!(
+                !matches!(
+                    name,
+                    "minecraft:orange_wool"
+                        | "minecraft:brick_stairs"
+                        | "minecraft:orange_terracotta"
+                ),
+                "{} survived decoration at {:?}",
+                name,
+                block.pos
+            );
+        }
+        let names: Vec<&str> = blocks
+            .iter()
+            .map(|block| templates::STATES[block.state as usize].name)
+            .collect();
+        assert!(
+            names.contains(&"minecraft:nether_bricks"),
+            "the stairs and leg markers become nether bricks"
+        );
+        assert!(
+            names.contains(&"minecraft:nether_brick_stairs"),
+            "the entrance stairs processor steps a nether brick stair in front of the marker"
+        );
+    }
+
     #[test]
     fn the_readout_names_the_registered_type_and_a_piece_count() {
         let lines = status_lines();
         let text = lines.join("\n");
         assert!(text.contains("betterdungeons:small_dungeon"), "{text}");
         assert!(text.contains("betterdungeons:small_dungeon_type"), "{text}");
-        assert!(text.contains("16 templates"), "{text}");
-        assert!(text.contains("2 pools"), "{text}");
-        assert!(text.contains("4 processor lists"), "{text}");
+        assert!(
+            text.contains("betterdungeons:small_nether_dungeon"),
+            "{text}"
+        );
+        assert!(text.contains("99 templates"), "{text}");
+        assert!(text.contains("6 pools"), "{text}");
+        assert!(text.contains("9 processor lists"), "{text}");
         let pieces = sample_assembly().expect("the sample assembly").pieces.len();
         assert_eq!(pieces, 5, "one shell plus four loot piles");
         assert!(text.contains(&format!("-> {pieces} pieces")), "{text}");
+        let nether = sample_nether_assembly()
+            .expect("the nether sample assembly")
+            .pieces
+            .len();
+        assert!(nether >= 2, "one nether shell plus its props: {nether}");
+        assert!(text.contains(&format!("-> {nether} pieces")), "{text}");
     }
 }
