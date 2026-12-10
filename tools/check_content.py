@@ -94,7 +94,7 @@ def check_registry() -> bool:
 
     biomes = set(os.listdir(os.path.join(RES, "data/minecraft/worldgen/biome")))
     biomes = {"minecraft:" + name[:-5] for name in biomes}
-    for tag_name in ("small_dungeon", "small_nether_dungeon"):
+    for tag_name in ("small_dungeon", "small_nether_dungeon", "spider_dungeon"):
         with open(os.path.join(PORT, "data/betterdungeons/tags/worldgen/biome/has_structure/"
                                      f"{tag_name}.json")) as f:
             tag = json.load(f)
@@ -145,6 +145,27 @@ def check_shape() -> bool:
         status = False
     if nether_packaged.get("type") != "betterdungeons:small_nether_dungeon":
         print("  the nether definition's type is %r" % nether_packaged.get("type"))
+        status = False
+
+    # The spider definition names this port's third registered type verbatim,
+    # so the packaged file must equal the jar's exactly, and the egg-room
+    # loot table the pieces name must be packaged.
+    spider_path = ("data/betterdungeons/worldgen/structure/"
+                   "spider_dungeon.json")
+    with zipfile.ZipFile(JAR) as jar:
+        spider_original = json.loads(jar.read(spider_path))
+    spider_packaged = json.load(open(os.path.join(PORT, spider_path)))
+    if spider_packaged != spider_original:
+        print("  the spider definition differs from the jar's: %r != %r"
+              % (spider_packaged, spider_original))
+        status = False
+    if spider_packaged.get("type") != "betterdungeons:spider_dungeon":
+        print("  the spider definition's type is %r" % spider_packaged.get("type"))
+        status = False
+    egg_loot = ("data/betterdungeons/loot_table/spider_dungeon/chests/"
+                "egg_room.json")
+    if not os.path.exists(os.path.join(PORT, egg_loot)):
+        print("  the egg-room loot table is asked for and not packaged")
         status = False
 
     manifest = json.load(open(os.path.join(PORT, "carry-manifest.json")))["files"]

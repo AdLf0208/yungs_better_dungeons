@@ -945,6 +945,12 @@ pub struct Placed {
 pub trait World {
     /// The block at `pos`, or `None` where the caller cannot see it.
     fn block(&mut self, pos: [i32; 3]) -> Option<BlockInfo>;
+    /// The `WORLD_SURFACE_WG` height at (`x`, `z`), where the caller can
+    /// answer it: the spider pieces never carve above the surface their
+    /// column reports. `None` reads as "no surface known", no clamp.
+    fn surface(&mut self, _x: i32, _z: i32) -> Option<i32> {
+        None
+    }
 }
 
 /// The block facts a processor asks for.
@@ -1631,9 +1637,17 @@ pub fn status_lines() -> Vec<std::string::String> {
         structure.id, structure.worldgen_type, nether.id, nether.worldgen_type
     ));
     lines.push(
-        "  types: betterdungeons:small_dungeon_type, betterdungeons:small_nether_dungeon, registered through register_structure_type"
+        "  types: betterdungeons:small_dungeon_type, betterdungeons:small_nether_dungeon, betterdungeons:spider_dungeon, registered through register_structure_type"
             .to_owned(),
     );
+    let spider_pieces = crate::spider::sample_pieces();
+    lines.push(format!(
+        "  spider: betterdungeons:spider_dungeon (procedural pieces, start_height {:?}) sample: seed {} -> {} pieces at (8, {}, 8)",
+        crate::spider::START_Y,
+        20_261_105,
+        spider_pieces.len(),
+        crate::spider::START_Y.0,
+    ));
     lines.push(format!(
         "  carried: {} templates, {} pools, {} processor lists, {} states",
         templates::TEMPLATES.len(),

@@ -47,16 +47,22 @@ TEMPLATE_ROOTS = [
 VERBATIM = [
     "data/betterdungeons/loot_table/small_dungeon/chests/loot_piles.json",
     "data/betterdungeons/loot_table/small_nether_dungeon/chests/common.json",
+    "data/betterdungeons/loot_table/spider_dungeon/chests/egg_room.json",
     "data/betterdungeons/tags/worldgen/biome/has_structure/small_dungeon.json",
     "data/betterdungeons/tags/worldgen/biome/has_structure/small_nether_dungeon.json",
+    "data/betterdungeons/tags/worldgen/biome/has_structure/spider_dungeon.json",
     "data/betterdungeons/worldgen/structure_set/small_dungeons.json",
     "data/betterdungeons/worldgen/structure_set/small_nether_dungeons.json",
+    "data/betterdungeons/worldgen/structure_set/spider_dungeons.json",
     "assets/betterdungeons/lang/en_us.json",
 ]
 STRUCTURE = "data/betterdungeons/worldgen/structure/small_dungeon.json"
 # The nether definition names this port's registered type verbatim, so it is
 # carried byte for byte; only the small dungeon's `type` is rewritten.
 NETHER_STRUCTURE = "data/betterdungeons/worldgen/structure/small_nether_dungeon.json"
+# The spider definition likewise names this port's third registered type
+# verbatim; its pieces are procedural Rust, so it carries no templates.
+SPIDER_STRUCTURE = "data/betterdungeons/worldgen/structure/spider_dungeon.json"
 EVIDENCE = [
     "data/betterdungeons/worldgen/template_pool/small_dungeon.json",
     "data/betterdungeons/worldgen/template_pool/small_dungeon_loot_piles.json",
@@ -109,6 +115,8 @@ def plan():
         out[STRUCTURE] = (rewrite_structure(z.read(STRUCTURE)), STRUCTURE,
                           "type rewritten to %s" % CARRIED_TYPE)
         out[NETHER_STRUCTURE] = (z.read(NETHER_STRUCTURE), NETHER_STRUCTURE,
+                                 "verbatim (type is the registered id)")
+        out[SPIDER_STRUCTURE] = (z.read(SPIDER_STRUCTURE), SPIDER_STRUCTURE,
                                  "verbatim (type is the registered id)")
         out[LICENCE_TARGET] = (z.read(LICENCE), LICENCE, "verbatim")
         for name in EVIDENCE:

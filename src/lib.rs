@@ -1,9 +1,10 @@
 //! `betterdungeons` — YUNG's Better Dungeons for Horizon: the small dungeon and the
-//! small nether dungeon, each assembled by this port's own structure type.
+//! small nether dungeon, each assembled by this port's own structure type, and the
+//! spider dungeon, whose tunnels, nest and egg rooms are generated procedurally.
 //!
 //! | Moment | What the port does |
 //! |---|---|
-//! | [`Mod::register`] | registers the structure types `betterdungeons:small_dungeon_type` and `betterdungeons:small_nether_dungeon`, and requests the blocks its templates name |
+//! | [`Mod::register`] | registers the structure types `betterdungeons:small_dungeon_type`, `betterdungeons:small_nether_dungeon` and `betterdungeons:spider_dungeon`, and requests the blocks its templates and pieces name |
 //! | [`Mod::register_commands`] | declares `/betterdungeons status` |
 //! | [`Mod::run_mod_command`] | answers it from [`runtime`] |
 //!
@@ -17,6 +18,7 @@
 //! `tools/gen_tables.py`.
 pub mod pools;
 pub mod runtime;
+pub mod spider;
 pub mod support;
 pub mod templates;
 

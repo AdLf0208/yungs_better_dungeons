@@ -736,3 +736,173 @@ andesite, 107 mossy cobblestone, 331 cave air, skeleton spawner), `PASS` +
 | `spider_dungeon` | not ported | next slice (above): hand-written pieces, no templates |
 | aggregate `better_dungeons` tag, 2 biome modifiers | not ported | gap 2, separate feature |
 | config file / toggles | not ported | gap 3; slice-3 deviations recorded above |
+
+## Slice 4 — `spider_dungeon` third own StructureType (0.2.4)
+
+Skills: superpowers/using-superpowers, writing-plans, test-driven-development, systematic-debugging, verification-before-completion; BeautifulRust/rust-best-practices, rust-port
+
+Pin: Horizon `11cd4438f756aa5ed1fb90802dfde0cf7a9e38be` + mixins
+`e59da9094f0c2fdda6c627fe9eff22dec6a906f0`. This closes gap 1's last structure:
+the jar's `spider_dungeon` definition names `betterdungeons:spider_dungeon`, a
+mod-owned Java type no data route can express, and its pieces are hand-written
+Java with no `.nbt` templates — so this slice generates the geometry in Rust.
+
+### Piece code read first, and the threshold pinned from it
+
+Read from the jar (5.1.4 classes, same `COBWEB_SELECTOR`/`COBWEB` symbols) and
+the upstream clone (`SpiderDungeonStructure`, `SpiderDungeonPiece`,
+`SpiderDungeonBigTunnelPiece`, `SpiderDungeonSmallTunnelPiece`,
+`SpiderDungeonNestPiece`, `SpiderDungeonEggRoomPiece`; behaviour read, no code
+copied):
+
+- `SpiderDungeonStructure.findGenerationPoint`: start at the chunk's middle
+  block, `start_height` uniform absolute 70..=71 from the definition; the first
+  piece is a big tunnel.
+- Big tunnel: `LENGTH` 30 ellipsoid steps, radii 2→2.5 lerp, pitch drawn
+  `clamp(-π·u, -2.6, -0.6)` with the (-2.2, -1.0) band remapped to -2.2; at
+  depth 0 it chains a second big tunnel, then 3 guaranteed small tunnels, a
+  fourth at 50% (else a second extra big tunnel at depth 0), and a nest at its
+  end.
+- Small tunnel: 30 steps, radii x/z 1→1.5, y 2; an egg room at its end at 80%.
+- Nest: radii x/z 6..10, y 4..6; carve to cave air, cobblestone shell at +1.2
+  radii (80% draw on air cells), a wool column up its centre, wool cocoon
+  sphere r=2 @0.5 into air, five guaranteed wool cells, a **cobweb sphere r=3
+  @0.5 into air**, and a cave spider spawner at centre+1.
+- Egg room: radii 2..3 each; wool sphere r=2 @0.5 (all cells), six guaranteed
+  wool cells around the chest position, a **cobweb sphere r=2 @0.4 into air**,
+  then a chest at 60% (`spider_dungeon/chests/egg_room`) else a spider spawner.
+- `decorateCave`: every carved cell draws 15%; beside an occluding neighbour
+  and not blacklisted it becomes cobweb. Blacklist: diamond block, white wool,
+  spawner, chest, six leaf kinds, short/tall grass. Nothing carves above the
+  column's `WORLD_SURFACE_WG` height.
+
+**Threshold derivation.** The nest cobweb sphere's integer candidates
+(x²+y²+z² < 9) number **93**; at chance 0.5 into carved air, less the cells
+the wool sphere and guaranteed wool took, the expectation is ~37 cobwebs from
+the first nest alone, before rim cobwebs and any egg room in range. The e2e
+asserts **≥ 10** — a floor far under that nest-only expectation, and above
+anything a stray mineshaft web could fake after the harness clears the box.
+
+### TDD
+
+RED first (`ports/_shared/evidence/betterdungeons/spider/red.log`: 7 failed /
+2 vacuous-passed of 9, against empty stubs) — graph shape, pitch band,
+determinism, nest spawner + cobweb floor, egg-room guaranteed wool and
+chest/spawner branch, start-height gate. GREEN after implementation: **41
+passed** (30 slice-1/3 + 9 spider + 2 support round-trips). One test bound was
+corrected against the code during green: the first tunnel's shell range
+legitimately reaches y=72, one cell past its top radius.
+
+### What changed
+
+- **New pure module `src/spider.rs`**: the `addChildren` graph (pitch draw and
+  remap, yaw walk with decaying modifier, chained big tunnel, 3+1 small
+  tunnels/nest, 80% egg rooms), ellipsoid carve + cobblestone shell with the
+  jar's blacklist, surface clamp, air/fluid/solid shell tests through an
+  in-piece overlay (a sphere sees the air the carve just made, as the jar's
+  sequential writes do), wool/cobweb spheres with the jar's chances,
+  guaranteed wool, nest cave-spider spawner, egg-room 60% chest / spider
+  spawner, and `decorateCave`'s 15% rim cobwebs. `runtime::World` gains a
+  default `surface()` method; the glue answers it with
+  `height(WorldSurfaceWg)`.
+- **Glue `src/support.rs`**: registers `betterdungeons:spider_dungeon` through
+  the stamped `register_structure_type`; requests the six spider block keys
+  (adding `cobweb` and `white_wool`, which no template names); gates the
+  config on the carried `start_height` uniform 70..=71 and refuses anything
+  else; pieces save kind/start/end/pitch/yaw list/radii/depth/seed beside the
+  engine's `BB` and load back through `load_piece`; chest and spawner payloads
+  reuse slice 1's NBT shapes (`spider::EGG_LOOT`, `minecraft:spider` /
+  `minecraft:cave_spider`).
+- **Carry (`tools/carry.py`)**: the spider structure definition (verbatim — its
+  `type` is the registered id), structure set (salt 596523129, spacing 44,
+  separation 22), biome tag and egg-room loot table packaged; 128 files total
+  (99 templates, 29 others). `tools/check_content.py` gains the spider shape
+  and biome-tag checks. `gen_tables.py` is untouched: this family has no
+  templates or pools to generate.
+- **Readout**: `/betterdungeons status` names all three types and prints the
+  spider sample (28 pieces for seed 20261105 at (8, 70, 8)).
+
+### Deviations (recorded, as slices 1 and 3 record theirs)
+
+- Whole-piece generation clipped per chunk, instead of the jar's per-chunk
+  carving mask and per-chunk decoration stream: the jar restarts both per
+  chunk; this port computes one placement list per piece. Distribution is the
+  jar's, the exact per-chunk draw order is not (the slice-1 precedent).
+- `canOcclude` is answered by `solid_render`; the fluid test is by block name
+  (`minecraft:water` / `minecraft:lava`); `Mth.sin` is `f32::sin`.
+- The decoration stream is this port's `SplitMix` seeded from the structure
+  seed and piece start, where the jar reseeds a `LegacyRandomSource` per
+  piece. Cobweb counts therefore vary slightly with world-read timing across
+  legs (515 and 494 measured) while the shell/wool counts held identical.
+- `DEBUG_MODE` diamond markers are not reproduced (the jar's default is off).
+- `spawn_overrides` (spider/cave-spider packs) are carried in the packaged
+  definition but not modelled, as slice 1 records for its own definition; the
+  mod config's toggles stay compiled in (gap 3).
+
+### Verification
+
+Ladder (`tools/check.sh`, one build-slot lease, remote; evidence
+`spider/ladder-remote-check.log`): `cargo test` **41 passed**; clippy
+`-D warnings` clean; `cargo fmt --check` clean; `cargo horizon-mod build`;
+`check` exit 0 (`native-1/11cd4438…/e59da909…`, for 26.3); `fits` →
+**`11cd443  made for`** (`HORIZON_SDK_BASE=…/sdk/11cd443/channel`). The remote
+run's `check_content.py` failed only on slice 2's known remote-zlib oracle
+drift (`stair2_3.nbt`, the slice-3 environmental note); the same check locally
+is `CONTENT CHECK:PASS` (297 carried files, 219 states;
+`spider/content-local.log`). Package built twice, byte-identical.
+
+Package: `betterdungeons.hmod`, **393,152 B**, SHA-256
+`b972a24376b12ea791d0b2db1ffeb9f124f378126ee34e4cf16a480fb21c49f7`, version
+`0.2.4`. Not published (dispatch ruling); LGPL-3.0-only makes it publishable
+with this source when a maintainer stages it.
+
+In game at `11cd443` (`tools/e2e-spider.sh`, evidence
+`betterdungeons-e2e/e2e-spider.log`; launcher build `spider/launcher-build.log`):
+
+| | before | after `place structure betterdungeons:spider_dungeon 0 64 0` |
+|---|---:|---:|
+| `cobweb` | 0 | **515** (≥ 10 pinned above) |
+| `cobblestone` | — | **4314** |
+| `spawner` | — | **7** |
+| `white_wool` | — | **224** |
+
+The nearest cobweb at `1 57 10` reads back through `ctl block` as
+`{"block":"minecraft:cobweb",...}`. Control (same Nightly, no package):
+`There is no structure with type "betterdungeons:spider_dungeon"`, 0 cobwebs
+after the same clearing pass. `SELFTEST=structure`: **FAIL + E2E EXIT:1**
+(`e2e-spider-selftest.log`, 494 cobwebs in that draw). Regressions at the pin:
+slice-1 leg identical counts (20/4/107/331, skeleton spawner, 2 chests),
+`PASS` + `E2E EXIT:0`; slice-3 leg identical (2082 nether bricks, blaze
+spawner), `PASS` + `E2E EXIT:0`. Headless legs: no screenshot oracle is
+claimed. Pre-existing cobwebs were 0 in both spider legs; the harness clears
+them one found block at a time so the baseline stays literal if a mineshaft
+is ever in the box.
+
+### Coverage after this slice
+
+| family | status | proof |
+|---|---|---|
+| `small_dungeon` | tested | slice-1 leg re-run at `11cd443` on 0.2.4: `PASS` + `EXIT:0`, control/`SELFTEST` `EXIT:1` |
+| `skeleton_dungeon`, `zombie_dungeon` | carried — game green still pending | slice 2 record; harness `tools/e2e-new.sh` written, green legs unrun (next slice) |
+| `small_nether_dungeon` | tested | slice-3 leg re-run on 0.2.4: 2082 nether bricks, `PASS` + `EXIT:0` |
+| `spider_dungeon` | tested | this section: cobweb 0 → 515 (≥10 pinned from the r=3 sphere's 93 candidates), `ctl block` readback, control refusal, `SELFTEST=structure` `EXIT:1` |
+| aggregate `better_dungeons` tag, 2 biome modifiers | not ported | gap 2, separate feature |
+| config file / toggles | not ported | gap 3; defaults compiled in, slice deviations above |
+
+## Next slice
+
+**Family:** the `skeleton_dungeon` + `zombie_dungeon` in-game green legs
+(slice 2's carried data on the engine's `yungsapi:yung_jigsaw` route), closing
+the last "carried — game green still pending" rows above. **Exact gap line:**
+slice 2's coverage rows "`skeleton_dungeon` | carried — game green **blocked**"
+and "`zombie_dungeon` | carried — game green **blocked**", still pending in
+the coverage table above. **Why it fits the tier:** `tier data` with the deep
+native half already built; the harness (`tools/e2e-new.sh`) exists and only
+its green legs are unrun, and the pin that blocked them (`0b14f8a` SDK assets)
+is superseded by `11cd443`. **In-game assertion:** after
+`ctl command "place structure betterdungeons:skeleton_dungeon 0 64 0"` (and
+the zombie probe at 200 0), `ctl find-block stone_bricks 48 | jq .count` goes
+0 → ≥ 8 with `mossy_stone_bricks` ≥ 1, `cave_air` ≥ 8, `spawner` ≥ 1 and
+`chest` ≥ 1 (the harness's own thresholds), while the unmodded control answers
+`There is no structure with type "betterdungeons:skeleton_dungeon"` with 0
+stone bricks and `SELFTEST=1` inverts to `FAIL`/`EXIT:1`.
