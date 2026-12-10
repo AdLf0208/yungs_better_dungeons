@@ -371,11 +371,13 @@ generation, not only through `/place`.
    spider_dungeon}.json`), with hand-written pieces
    (`Common/…/world/structure/spider_dungeon/piece/*.java`) — a later slice with
    its own `StructureType`s.
-2. **The two `remove_*_feature_in` biome modifiers**
-   (`forge|neoforge/biome_modifier/vanilla_dungeon_removal.json`, driven by
-   `ConfigurationSectionVanillaRemoval`) are not carried: they remove vanilla
-   dungeons by tag, which is a separate feature (and a biome-modifier decision the
-   engine's `BiomeModifiersRegistrar` would express).
+2. **Gap 2 carried in slice 7 (below), with one part blocked.** The aggregate
+   `better_dungeons` structure tag and the `vanilla_dungeon_removal` biome
+   modifier are implemented. The jar's two `remove_*_feature_in` files are
+   `yungsapi`-namespaced structure tags (`remove_basalt_columns_feature_in`,
+   `remove_delta_feature_in`), not modifiers in this jar: their consumer is
+   the unported yungsapi library, so they stand
+   `blocked(yungsapi namespace not owned; consumer modifier absent)`.
 3. **The config file** — defaults compiled in (`src/runtime.rs`,
    `mod settings`); no config screen, no `enableHeads=false` /
    `enableNetherBlocks=false` / `enableOreProps=false` path to toggle them at run
@@ -1113,22 +1115,150 @@ in the owned evidence dir was removed, slice-4 precedent).
 | aggregate `better_dungeons` tag, 2 biome modifiers | not ported | gap 2, separate feature |
 | config file / toggles | not ported | gap 3; defaults compiled in |
 
+## Slice 7 — gap 2: aggregate tag + `vanilla_dungeon_removal` biome modifier (0.2.6)
+
+Skills: superpowers/using-superpowers, writing-plans, test-driven-development, systematic-debugging, verification-before-completion; BeautifulRust/rust-best-practices
+
+Pin: Horizon `11cd4438f756aa5ed1fb90802dfde0cf7a9e38be` + mixins
+`e59da9094f0c2fdda6c627fe9eff22dec6a906f0`. Package **0.2.6**:
+`betterdungeons.hmod` 527,775 B, SHA-256
+`1915559e3f8e8667187e881a54fc33fc42f5156e95d75e7f8f576738433604db` (changed
+from 0.2.5's 524,880 B / `3875a490…`, so the patch bump stands). LGPL-3.0-only:
+publishable yes with this source; nothing published by this slice
+(orchestrator appends to PR #1926).
+
+### Gate first — measured, not assumed
+
+| part | jar (5.1.4, verified by reading entries) | pin surface at `11cd443` | verdict |
+|---|---|---|---|
+| aggregate tag | `data/betterdungeons/tags/worldgen/structure/better_dungeons.json`: `replace:false`, values `[small_dungeon, spider_dungeon, skeleton_dungeon, zombie_dungeon, small_nether_dungeon]` (all `betterdungeons:`) | content-root worldgen tag merge (`tags/worldgen/` files load, slice-1 biome tags precedent) | **implemented** (verbatim carry) |
+| `vanilla_dungeon_removal` | ONE modifier shipped in two loader copies: `forge/biome_modifier/vanilla_dungeon_removal.json` (`forge:remove_features`) and `neoforge/biome_modifier/vanilla_dungeon_removal.json` (`neoforge:remove_features`), identical bodies: biomes `#betterdungeons:has_structure/small_dungeon`, features `[minecraft:monster_room, minecraft:monster_room_deep]`, step `underground_structures` (driven upstream by `ConfigurationSectionVanillaRemoval`) | **stamped**: `method:BiomeModifiersRegistrar::declare_biome_modifier` in `surface.json`; `world/biome_modifier.rs:113` `RemoveFeatures { features, steps }`; engine consumes declarations in `vanillagen.rs` (`biome_modifiers_over_packs(..., &declared)`) and data files in `mod_content_biomes.rs` (folders `/neoforge/biome_modifier/`, `/forge/biome_modifier/`) | **implemented, both routes** (below) |
+| `remove_basalt_columns_feature_in`, `remove_delta_feature_in` | `data/yungsapi/tags/worldgen/structure/*.json`, each `values:[betterdungeons:small_nether_dungeon]` — structure **tags in the yungsapi namespace**, not biome modifiers in this jar | no consumer: the modifiers that read them live in the unported yungsapi library jar; a content mod also may not own the `yungsapi` namespace | `blocked(yungsapi namespace not owned; consumer modifier absent)` — not guessed into direct feature removals |
+
+The brief's "two `remove_*_feature_in` biome modifiers" is corrected by the
+artefact: there is one removal modifier (two loader copies of one file) and
+two yungsapi tags. `blocked(PieceContext::set_block outside chunk_box)` for
+`ZombieMainStairsProcessor` re-checked at this pin: still absent
+(`structure_type.rs` drops `set_block` outside `chunk_box`), unchanged.
+
+### TDD red → green
+
+Red (`evidence/betterdungeons/gap2/red.log`, slot exit 101): the two new
+tests failed to compile — `vanilla_removal` unresolved (11 errors), the
+feature missing, not a typo. Green: **52 unit tests passed** (50 + 2):
+`the_aggregate_tag_names_exactly_the_five_carried_structures` (exact jar
+order; every id is a carried structure def or the spider id) and
+`vanilla_dungeon_removal_removes_only_the_vanilla_monster_rooms` (exact id,
+biome selector, both features, step; `removes()` false for another step and
+for `minecraft:ore_dirt`; readout names both).
+
+### What changed
+
+- **Pure spec** (`src/runtime.rs`, `vanilla_removal` module): `ID`,
+  `BIOMES`, `FEATURES`, `STEPS`, `AGGREGATE_TAG`, `AGGREGATE_STRUCTURES` and
+  `removes(feature, step)`; `status_lines` gains one `gap2:` line.
+- **Glue** (`src/support.rs`): `register` declares the modifier through
+  `declare_biome_modifier` (`RemoveFeatures` on
+  `#betterdungeons:has_structure/small_dungeon` biomes) and refuses the mods
+  on error (`cx.refuse`), so a refused declaration cannot silently leave
+  vanilla monster rooms generating.
+- **Carry** (`tools/carry.py` VERBATIM +2): the aggregate tag and the
+  **neoforge copy** of `vanilla_dungeon_removal.json`, both verbatim from
+  the jar (130 files; `carry.py --check` green). The forge copy is the same
+  modifier for the other loader; 26.3 reads the neoforge folder, so it is
+  carried as jar evidence, not duplicated (duplicating one removal would
+  still be idempotent, but the second copy buys nothing).
+- **Both routes ship** (the `actuallyadditions` precedent): the code
+  declaration is consumed by the vanillagen chain over a world's data
+  packs; the data file is what the content root applies into its built
+  biome bundle. Measured in game (below), the bundle reflects only the
+  data file, so neither alone was left to carry the claim.
+
+### Measured in game at `11cd443` on 0.2.6 (`tools/e2e-gap2.sh`)
+
+A harness parser bug was found and fixed on the way: 26.3 biome `features`
+is a list of step lists, so a flat-string parser read a vacuous 0/0. The
+parser now collects strings recursively. With the correct parser the
+code-declaration-only package still showed plains `monster_room=1,
+monster_room_deep=1` in the built bundle — the measurement that put the
+data file in the package. Final leg (evidence
+`betterdungeons-e2e/e2e-gap2.log`):
+
+| probe | parsed result |
+|---|---|
+| `/betterdungeons status` | names `vanilla_dungeon_removal` + `betterdungeons:better_dungeons` |
+| own structure (`place structure betterdungeons:small_dungeon`, slice-1 box) | stone_bricks 0 → **20** |
+| built content-root bundle `worldgen/biomes.json`, `minecraft:plains` features (modded) | `monster_room=0`, `monster_room_deep=0` |
+| control oracle: prepared 26.3 `plains.json` (no content root is built without mods) | `monster_room=1`, `monster_room_deep=1` — differential holds |
+| content warnings mentioning the modifier | none (a skipped modifier warns) |
+| control game | `Unknown or incomplete command`; `There is no structure with type "betterdungeons:small_dungeon"`; 0 stone bricks |
+
+`SELFTEST=1`: `FAIL: SELFTEST: monster_room is removed in plains, so the
+assertion is alive` + `E2E EXIT:1` (`e2e-gap2-selftest.log`). Regressions on
+0.2.6, same run: slice-1 `PASS` + `EXIT:0` (20/4/107/331, skeleton spawner,
+2 chests); slice-3 nether `PASS` + `EXIT:0` (2082 nether bricks); slice-5/6
+`e2e-new` `PASS` + `EXIT:0` (skeleton 615 stone bricks, spawner
+`minecraft:skeleton`; zombie mossy delta +2869, spawner
+`minecraft:zombie`); spider `PASS` + `EXIT:0` (494 cobwebs). Headless legs:
+no screenshot oracle is claimed.
+
+**Limits, stated honestly.** `horizon-ctl` has no per-biome feature-list
+query and no chunk-generation census, so the removal is proved on the
+generator's applied biome table (the built content-root bundle, which is
+what generation reads) plus the absence of skip warnings — not by scanning
+generated chunks for vanilla monster rooms, which would also be
+probabilistic (rooms are sparse per chunk) and would need the own-dungeon
+signatures excluded. `plains` stands for the whole
+`#betterdungeons:has_structure/small_dungeon` selector: the modifier
+resolves the tag at apply time, and plains reaches it as an explicit tag
+value.
+
+### Verification
+
+Ladder (`tools/check.sh` via `build-slot.sh`, remote;
+`gap2/ladder2.log`): unit **52 passed**; clippy `-D warnings` clean;
+`cargo fmt --check` clean; `cargo horizon-mod build`; `check` exit 0;
+`fits` → **`11cd443  made for`**; package rebuilt byte-identical to the sha
+above. The remote run's content check fails only on the known remote-zlib
+oracle drift (`stair2_3.nbt`, slices 2–6 note) so `CHECK_EXIT:1` remotely;
+locally `CONTENT CHECK:PASS` (299 carried files, 376 states;
+`gap2/content-local.log`, exit 0) — local PASS is the evidence, per brief.
+
+### Coverage after this slice
+
+| family | status | proof |
+|---|---|---|
+| `small_dungeon` | tested | slice-1 leg re-run on 0.2.6: 20/4/107/331, `PASS` + `EXIT:0` |
+| `skeleton_dungeon` | tested | `e2e-new` re-run on 0.2.6: 615 stone bricks, `minecraft:skeleton` spawner, `PASS` + `EXIT:0` |
+| `zombie_dungeon` | tested | `e2e-new` re-run on 0.2.6: mossy delta +2869, `minecraft:zombie` spawner, `PASS` + `EXIT:0` |
+| `small_nether_dungeon` | tested | slice-3 leg re-run on 0.2.6: 2082 nether bricks, `PASS` + `EXIT:0` |
+| `spider_dungeon` | tested | spider leg re-run on 0.2.6: 494 cobwebs, `PASS` + `EXIT:0` |
+| skeleton/zombie Java processors | tested, one part blocked | slice 6; `blocked(PieceContext::set_block outside chunk_box)` re-checked this pin, still absent |
+| aggregate `better_dungeons` tag | tested | verbatim carry; exact-membership unit test; readout names it in game |
+| `vanilla_dungeon_removal` biome modifier | tested | both routes; built bundle plains 0/0 vs vanilla oracle 1/1; no skip warnings; `SELFTEST=1` `EXIT:1` |
+| `remove_basalt_columns_feature_in` / `remove_delta_feature_in` tags | blocked | `blocked(yungsapi namespace not owned; consumer modifier absent)` — gate table above |
+| config file / toggles | not ported | gap 3; defaults compiled in — next slice below |
+
 ## Next slice
 
-**Family:** gap 2 — the aggregate `better_dungeons` structure tag and the
-two `remove_*_feature_in` biome modifiers (`forge|neoforge/biome_modifier/vanilla_dungeon_removal.json`).
-**Exact gap line:** notes gap 2 above ("a biome-modifier decision the
-engine's `BiomeModifiersRegistrar` would express") and every slice's coverage
-row "aggregate `better_dungeons` tag, 2 biome modifiers | not ported".
-**Why it fits the tier:** `tier data` worldgen surface (registrars shipped at
-the pin, ARCHITECTURE §8); all five structures now generate through own
-types, so the tag/modifier is the last data-only piece. Gate first on the
-stamped `BiomeModifiersRegistrar` surface at the pin; absent part →
-`blocked(<symbol>)`. **In-game assertion:** in a world generated with the
-package, a vanilla dungeon feature is removed in tagged biomes while a
-`betterdungeons` structure still places adjacent to it — concretely:
-`place structure betterdungeons:small_dungeon` succeeds, the biome tag/modifier
-set is read back from the generated data, the unmodded control still refuses
-the structure, and `SELFTEST=1` inverts to `FAIL`/`EXIT:1`. (Re-check
+**Family:** gap 3 — the mod config file and its toggles (`general.enableHeads`,
+`enableNetherBlocks`, `enableOreProps`, `bannerMaxCount`, `chestMinCount`,
+`chestMaxCount`, and the per-family `enabled` flags), compiled in today as
+`runtime::settings`.
+**Exact gap line:** notes gap 3 ("defaults compiled in (`src/runtime.rs`,
+`mod settings`); no config screen, no `enableHeads=false` / … path to toggle
+them at run time").
+**Why it fits the tier:** `tier data` with the deep native half; the toggles
+gate processor decisions the runtime already makes (`settings::ENABLE_HEADS`
+etc.), so the slice is a config surface plus threading those constants
+through `decorate`, not new mechanics. Gate first on the pin's config
+surface (`surface.json` config registrar/handle); absent part →
+`blocked(<symbol>)`.
+**In-game assertion:** with heads disabled through the slice's config
+surface, `place structure betterdungeons:small_dungeon 0 64 0` followed by
+`ctl find-block skull 48 | jq .count` reads **0** (the slice-1 templates'
+skull payloads suppressed), while the default-on control reads **≥1** and
+`/betterdungeons status` names the toggle values; unmodded control refuses
+the structure, `SELFTEST=1` inverts to `FAIL`/`EXIT:1`. (Re-check
 `blocked(PieceContext::set_block outside chunk_box)` for
 `ZombieMainStairsProcessor` at every new pin before other work.)

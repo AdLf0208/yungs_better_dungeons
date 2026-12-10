@@ -1002,6 +1002,47 @@ pub mod settings {
     pub const ENABLE_ORE_PROPS: bool = true;
 }
 
+/// Gap 2, from the jar's own data files (5.1.4): the aggregate structure tag
+/// `betterdungeons:better_dungeons` and the `vanilla_dungeon_removal` biome
+/// modifier (`neoforge/biome_modifier/vanilla_dungeon_removal.json`, with an
+/// identical `forge:` copy for the other loader). The pure specification
+/// lives here; `support` declares it through the stamped
+/// `BiomeModifiersRegistrar`.
+pub mod vanilla_removal {
+    /// The biome modifier's id (`vanilla_dungeon_removal.json`), in this
+    /// mod's namespace when declared.
+    pub const ID: &str = "vanilla_dungeon_removal";
+
+    /// The biomes the modifier applies to: the tag of biomes the small
+    /// dungeon generates in, exactly as the jar file selects them.
+    pub const BIOMES: &str = "#betterdungeons:has_structure/small_dungeon";
+
+    /// The placed features removed: vanilla's two monster-room features.
+    pub const FEATURES: [&str; 2] = ["minecraft:monster_room", "minecraft:monster_room_deep"];
+
+    /// The generation step they are taken out of.
+    pub const STEPS: [&str; 1] = ["underground_structures"];
+
+    /// The aggregate structure tag's id.
+    pub const AGGREGATE_TAG: &str = "betterdungeons:better_dungeons";
+
+    /// The aggregate tag's values, in the jar file's order: every structure
+    /// this port carries.
+    pub const AGGREGATE_STRUCTURES: [&str; 5] = [
+        "betterdungeons:small_dungeon",
+        "betterdungeons:spider_dungeon",
+        "betterdungeons:skeleton_dungeon",
+        "betterdungeons:zombie_dungeon",
+        "betterdungeons:small_nether_dungeon",
+    ];
+
+    /// Whether `feature` at generation `step` is one of the removals.
+    #[must_use]
+    pub fn removes(feature: &str, step: &str) -> bool {
+        FEATURES.contains(&feature) && STEPS.contains(&step)
+    }
+}
+
 /// The chests and banners kept so far in a structure.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Counts {
@@ -2047,6 +2088,15 @@ pub fn status_lines() -> Vec<std::string::String> {
         settings::BANNER_MAX_COUNT,
         settings::CHEST_MIN_COUNT,
         settings::CHEST_MAX_COUNT
+    ));
+    lines.push(format!(
+        "  gap2: aggregate tag {} ({} structures), biome modifier {} removes {} from {} in {}",
+        vanilla_removal::AGGREGATE_TAG,
+        vanilla_removal::AGGREGATE_STRUCTURES.len(),
+        vanilla_removal::ID,
+        vanilla_removal::FEATURES.join(", "),
+        vanilla_removal::BIOMES,
+        vanilla_removal::STEPS.join(", ")
     ));
     for (label, sample) in [
         ("sample", sample_assembly()),
@@ -3205,5 +3255,64 @@ mod tests {
             .len();
         assert!(nether >= 2, "one nether shell plus its props: {nether}");
         assert!(text.contains(&format!("-> {nether} pieces")), "{text}");
+    }
+
+    #[test]
+    fn the_aggregate_tag_names_exactly_the_five_carried_structures() {
+        // `data/betterdungeons/tags/worldgen/structure/better_dungeons.json`
+        // in the jar, in file order.
+        assert_eq!(
+            vanilla_removal::AGGREGATE_STRUCTURES,
+            [
+                "betterdungeons:small_dungeon",
+                "betterdungeons:spider_dungeon",
+                "betterdungeons:skeleton_dungeon",
+                "betterdungeons:zombie_dungeon",
+                "betterdungeons:small_nether_dungeon",
+            ]
+        );
+        for def in [
+            pools::STRUCTURE,
+            pools::NETHER_STRUCTURE,
+            pools::SKELETON_STRUCTURE,
+            pools::ZOMBIE_STRUCTURE,
+        ] {
+            assert!(
+                vanilla_removal::AGGREGATE_STRUCTURES.contains(&def.id),
+                "{} is a carried structure the tag must name",
+                def.id
+            );
+        }
+        assert!(vanilla_removal::AGGREGATE_STRUCTURES
+            .contains(&crate::spider::STRUCTURE_ID));
+    }
+
+    #[test]
+    fn vanilla_dungeon_removal_removes_only_the_vanilla_monster_rooms() {
+        // The jar's `neoforge/biome_modifier/vanilla_dungeon_removal.json`:
+        // biomes `#betterdungeons:has_structure/small_dungeon`, features
+        // `minecraft:monster_room` + `minecraft:monster_room_deep`, step
+        // `underground_structures`.
+        assert_eq!(vanilla_removal::ID, "vanilla_dungeon_removal");
+        assert_eq!(
+            vanilla_removal::BIOMES,
+            "#betterdungeons:has_structure/small_dungeon"
+        );
+        assert_eq!(
+            vanilla_removal::FEATURES,
+            ["minecraft:monster_room", "minecraft:monster_room_deep"]
+        );
+        assert_eq!(vanilla_removal::STEPS, ["underground_structures"]);
+        for feature in vanilla_removal::FEATURES {
+            assert!(vanilla_removal::removes(feature, "underground_structures"));
+            assert!(!vanilla_removal::removes(feature, "surface_structures"));
+        }
+        assert!(!vanilla_removal::removes(
+            "minecraft:ore_dirt",
+            "underground_structures"
+        ));
+        let text = status_lines().join("\n");
+        assert!(text.contains("vanilla_dungeon_removal"), "{text}");
+        assert!(text.contains("betterdungeons:better_dungeons"), "{text}");
     }
 }

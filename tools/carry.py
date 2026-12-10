@@ -51,6 +51,8 @@ VERBATIM = [
     "data/betterdungeons/tags/worldgen/biome/has_structure/small_dungeon.json",
     "data/betterdungeons/tags/worldgen/biome/has_structure/small_nether_dungeon.json",
     "data/betterdungeons/tags/worldgen/biome/has_structure/spider_dungeon.json",
+    "data/betterdungeons/tags/worldgen/structure/better_dungeons.json",
+    "data/betterdungeons/neoforge/biome_modifier/vanilla_dungeon_removal.json",
     "data/betterdungeons/worldgen/structure_set/small_dungeons.json",
     "data/betterdungeons/worldgen/structure_set/small_nether_dungeons.json",
     "data/betterdungeons/worldgen/structure_set/spider_dungeons.json",

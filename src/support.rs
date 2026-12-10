@@ -13,10 +13,10 @@ use crate::runtime::{self, Payload, Piece, Rng, Rotation};
 use crate::spider;
 use crate::templates;
 use mod_api::{
-    self, BlockKey, BlockMetadata, BlockState, BoundingBox, Command, Compound, Flow,
-    FoundStructure, GenerationContext, HeightmapType, PieceContext, Registrar, RegistrationContext,
-    RunModCommandEvent, ServerHost, StateConstraint, StructureError, StructurePiece,
-    StructureRandom, StructureType, Tag, Text,
+    self, BiomeModifier, BiomeModifierOperation, BlockKey, BlockMetadata, BlockState, BoundingBox,
+    Command, Compound, Flow, FoundStructure, GenerationContext, HeightmapType, PieceContext,
+    Registrar, RegistrationContext, RunModCommandEvent, ServerHost, StateConstraint,
+    StructureError, StructurePiece, StructureRandom, StructureType, Tag, Text,
 };
 use std::sync::{Arc, Mutex, OnceLock};
 
@@ -54,7 +54,7 @@ static SPIDER_KEYS: OnceLock<Vec<BlockKey>> = OnceLock::new();
 static REFUSAL: Mutex<Option<String>> = Mutex::new(None);
 
 /// Register the structure type and request the blocks it places, once at startup.
-pub fn register(r: &mut dyn Registrar, _cx: &RegistrationContext) {
+pub fn register(r: &mut dyn Registrar, cx: &RegistrationContext) {
     let mut keys = Vec::with_capacity(templates::STATES.len());
     let mut seen = std::collections::BTreeMap::new();
     for state in templates::STATES {
@@ -74,6 +74,30 @@ pub fn register(r: &mut dyn Registrar, _cx: &RegistrationContext) {
     r.register_structure_type(SPIDER_TYPE_ID, SpiderDungeonType);
     r.register_structure_type(SKELETON_TYPE_ID, SkeletonDungeonType);
     r.register_structure_type(ZOMBIE_TYPE_ID, ZombieDungeonType);
+    // Gap 2: the jar's `vanilla_dungeon_removal` biome modifier, declared in
+    // code on the stamped `BiomeModifiersRegistrar` surface (the same
+    // operation the jar's data file carries). A refusal stops the mods,
+    // naming this one, rather than leaving vanilla monster rooms generating
+    // beside the replaced dungeons.
+    let removal = BiomeModifier {
+        biomes: vec![runtime::vanilla_removal::BIOMES.to_owned()],
+        operation: BiomeModifierOperation::RemoveFeatures {
+            features: runtime::vanilla_removal::FEATURES
+                .iter()
+                .map(|feature| (*feature).to_owned())
+                .collect(),
+            steps: runtime::vanilla_removal::STEPS
+                .iter()
+                .map(|step| (*step).to_owned())
+                .collect(),
+        },
+    };
+    if let Err(error) = r.declare_biome_modifier(runtime::vanilla_removal::ID, removal) {
+        cx.refuse(&format!(
+            "biome modifier {}: {error:?}",
+            runtime::vanilla_removal::ID
+        ));
+    }
 }
 
 /// The registered type: `yungsapi:yung_jigsaw`'s assembly, as this port's own code.
