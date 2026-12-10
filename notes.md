@@ -883,26 +883,252 @@ is ever in the box.
 | family | status | proof |
 |---|---|---|
 | `small_dungeon` | tested | slice-1 leg re-run at `11cd443` on 0.2.4: `PASS` + `EXIT:0`, control/`SELFTEST` `EXIT:1` |
-| `skeleton_dungeon`, `zombie_dungeon` | carried — game green still pending | slice 2 record; harness `tools/e2e-new.sh` written, green legs unrun (next slice) |
+| `skeleton_dungeon` | tested | slice 5 below: depth counts 1253 stone bricks, 460 mossy, 8 spawners, 12 chests, control/`SELFTEST` `EXIT:1` |
+| `zombie_dungeon` | tested | slice 5 below: mossy delta +4207, 22 spawners, 29 chests, control/`SELFTEST` `EXIT:1` |
 | `small_nether_dungeon` | tested | slice-3 leg re-run on 0.2.4: 2082 nether bricks, `PASS` + `EXIT:0` |
 | `spider_dungeon` | tested | this section: cobweb 0 → 515 (≥10 pinned from the r=3 sphere's 93 candidates), `ctl block` readback, control refusal, `SELFTEST=structure` `EXIT:1` |
 | aggregate `better_dungeons` tag, 2 biome modifiers | not ported | gap 2, separate feature |
 | config file / toggles | not ported | gap 3; defaults compiled in, slice deviations above |
 
+## Slice 5 — skeleton/zombie in-game legs at `11cd443` (evidence only, package unchanged)
+
+Skills: superpowers/using-superpowers, writing-plans, test-driven-development, systematic-debugging, verification-before-completion; BeautifulRust/rust-best-practices
+
+Pin: Horizon `11cd4438f756aa5ed1fb90802dfde0cf7a9e38be` + mixins
+`e59da9094f0c2fdda6c627fe9eff22dec6a906f0`. This slice proves slice 2's carried
+data-route structures in game via the existing `tools/e2e-new.sh`. **No port
+bytes changed**: the ladder rebuilt `betterdungeons.hmod` byte-identical
+(393,152 B, SHA-256 `b972a24376b12ea791d0b2db1ffeb9f124f378126ee34e4cf16a480fb21c49f7`,
+version 0.2.4 unchanged, no bump — an evidence-only slice; the proof is the
+deliverable). LGPL-3.0-only: publishable with this source; nothing published
+by this slice (the orchestrator appends to PR #1926).
+
+### Thresholds pinned per structure (from the delivered package, not copied)
+
+Both start pools have exactly one element (weight 1), so the start template's
+palette is guaranteed on every generation
+(`evidence/betterdungeons/skeleton-zombie/thresholds.log`):
+
+| | skeleton (`skeleton_shell` 31×13×31) | zombie (`zombie_start` 25×8×17) |
+|---|---|---|
+| stone_bricks in start | 436 (rules weather ~50% away) | **0 — and 0 in all 69 family templates** |
+| mossy signature | mossy_stone_bricks ≥ 1 (0.2 rule on 436) | mossy_cobblestone **delta** ≥ 50 (425 in start; rules convert 35–65%; delta because the (200,0) site has 266 natural mossy-cobble terrain blocks, measured) |
+| cobblestone | — | ≥ 50 absolute (295 in start + conversions; measured 10,605) |
+| smooth_stone | — | ≥ 8 (161 in start, no rule touches it) |
+| cave_air | ≥ 8 (8,194 air → cave_air rule) | ≥ 8 (1,542 air → cave_air rule) |
+| spawner / chest | ≥ 1 / ≥ 1 (not in the shell; every `stair1` template carries a spawner and the chain reaches chests) | ≥ 1 / ≥ 1 (exactly 1 of each in the start piece itself) |
+
+### Harness defects found and fixed in `tools/e2e-new.sh` (the port needed none)
+
+1. **Counting from the surface misses the skeleton dungeon entirely.** The
+   engine places a `/place structure` start at its sampled `start_height`
+   (pin engine `start.rs`: `generate` uses `[chunk.x*16, height, chunk.z*16]`),
+   not at the `/place` y. Skeleton draws uniform absolute −50..−30 (measured
+   anchor ≈ −46, shell floor −49); zombie draws 50..51. `find-block` searches
+   a 3D radius around the player, so from y=64 the skeleton shell counts 0
+   (measured first run: `place` replied `Generated structure` with every
+   count 0 — the slice-1 trap "the command's message is not the proof").
+   The leg now game-`tp`s the player to the anchor depth after the place and
+   asserts it arrived (`player.position[1] < 0`); `ctl tp` does not stick
+   underground (measured: player stays at y=61), the game `tp` does.
+2. **Zombie before-count.** The (200,0) site has natural mossy cobblestone
+   (266 measured before the place), so the zombie signature is a
+   before→after delta instead of an absolute 0-baseline (and the skeleton
+   stone_bricks ≥8 assertion from the slice-4 next-slice text would be false
+   for zombie: its family has zero stone bricks).
+3. Defaults moved from the retired `0b14f8a` cache to the `11cd443` export,
+   and `SELFTEST=1` now writes `e2e-new-selftest.log` instead of overwriting
+   the green leg's log. The unmodded control now also refuses zombie
+   explicitly (reply + 0 mossy cobblestone).
+
+### Measured in game at `11cd443` (`tools/e2e-new.sh`, evidence `betterdungeons-e2e/e2e-new.log`)
+
+| | before | after `place structure … 0 64 0` / `200 64 0` |
+|---|---:|---|
+| skeleton `stone_bricks` | 0 | **1253** (≥8) |
+| skeleton `mossy_stone_bricks` | — | **460** (≥1) |
+| skeleton `cave_air` (from depth; includes natural cave air in the radius) | — | **27337** (≥8) |
+| skeleton `spawner` / `chest` | — | **8 / 12** (≥1), nearest chest loot `"betterdungeons:skeleton_dungeon/chests/common"` |
+| zombie `mossy_cobblestone` | 266 | **4473** (delta **+4207**, ≥50) |
+| zombie `cobblestone` / `smooth_stone` | — | **10605 / 1734** (≥50 / ≥8) |
+| zombie `cave_air` | — | **12826** (≥8) |
+| zombie `spawner` / `chest` | — | **22 / 29** (≥1), nearest chest loot `"betterdungeons:zombie_dungeon/chests/common"` |
+
+Control (same Nightly, no package): `There is no structure with type
+"betterdungeons:skeleton_dungeon"` with 0 stone bricks, and the same refusal
+for `zombie_dungeon` with 0 mossy cobblestone. `SELFTEST=1`:
+`FAIL: SELFTEST: betterdungeons:skeleton_dungeon is in the box (stone_bricks delta=1253)` +
+`E2E EXIT:1` (`e2e-new-selftest.log`). Regressions at the pin on the same
+package: slice-1 leg identical counts (20/4/107/331, skeleton spawner, 2
+chests) `PASS` + `E2E EXIT:0`; slice-3 leg identical (2082 nether bricks,
+blaze spawner) `PASS` + `E2E EXIT:0`; spider leg `PASS` + `E2E EXIT:0` (494
+cobwebs this draw). Headless legs: no screenshot oracle is claimed.
+
+Spawner readbacks measured the slice-2 known deviation in game: both
+structures' nearest spawners carry `{entity: {id: "minecraft:pig"}}` — the
+template placeholder the dropped Java spawner processors replaced (slice 2
+records the dropped custom processors; the next slice below). The skeleton
+`cave_air` count from depth includes natural cave air in the 48-radius, so
+the load-bearing signature there is stone_bricks/mossy_stone_bricks (0 in
+terrain, measured before-count 0).
+
+### Verification
+
+Ladder (`tools/check.sh` via `build-slot.sh`, remote; evidence
+`skeleton-zombie/ladder.log`): `cargo test` **41 passed**; clippy
+`-D warnings` clean; `cargo fmt --check` clean; `cargo horizon-mod build`;
+`check` exit 0 (`native-1/11cd4438…/e59da909…`, for 26.3); `fits` →
+**`11cd443  made for`**; package rebuilt byte-identical (sha above). The
+remote `check_content.py` failed only on slice 2's known remote-zlib oracle
+drift (`stair2_3.nbt`, the slice-4 environmental note); locally it is
+`CONTENT CHECK:PASS` (297 carried files, 219 states;
+`skeleton-zombie/content-local.log`). Game rebuilt by
+`launcher-game.sh build` → `native-11cd443-11cba5bd6f6e` (same tag as
+slice 4, deterministic from the unchanged package).
+
+### Coverage after this slice
+
+| family | status | proof |
+|---|---|---|
+| `small_dungeon` | tested | slice-1 leg re-run at `11cd443` on 0.2.4: `PASS` + `EXIT:0` |
+| `skeleton_dungeon` | tested | this section: 1253 stone bricks from depth, family chest loot, control refusal, `SELFTEST=1` `EXIT:1` |
+| `zombie_dungeon` | tested | this section: mossy delta +4207, family chest loot, control refusal, `SELFTEST=1` `EXIT:1` |
+| `small_nether_dungeon` | tested | slice-3 leg re-run on 0.2.4: 2082 nether bricks, `PASS` + `EXIT:0` |
+| `spider_dungeon` | tested | slice-4 leg re-run on 0.2.4: 494 cobwebs, `PASS` + `EXIT:0` |
+| aggregate `better_dungeons` tag, 2 biome modifiers | not ported | gap 2, separate feature |
+| config file / toggles | not ported | gap 3; defaults compiled in |
+| skeleton/zombie Java processors (spawner species, glass markers, caps) | not ported (carried data route) | slice 2 record; measured pig-placeholder spawners this slice — next slice below |
+
+## Slice 6 — skeleton/zombie processor fidelity: fourth and fifth own `StructureType`s (0.2.5)
+
+Skills: superpowers/using-superpowers, writing-plans, test-driven-development, systematic-debugging, verification-before-completion; BeautifulRust/rust-best-practices
+
+Pin: Horizon `11cd4438f756aa5ed1fb90802dfde0cf7a9e38be` + mixins
+`e59da9094f0c2fdda6c627fe9eff22dec6a906f0`. Class `content`, tier `data` with
+the deep native half (slices 1/3/4 precedent). LGPL-3.0-only. Package
+**0.2.5**: `betterdungeons.hmod` 524,880 B, SHA-256
+`3875a490221eec288165d9e45227f2f47970589f9bd32cd21ed40da3811dfbf1` (rebuilt
+byte-identical by the final ladder). Publishable yes (LGPL-3.0-only with
+source); nothing published by this slice (orchestrator appends to PR #1926).
+
+Upstream read (behaviour only, no code copied): clone
+`ports/_shared/upstream/betterdungeons` at `631719bfeca523773c01e10016b3361567c44a25`,
+`Common/src/main/java/com/yungnickyoung/minecraft/betterdungeons/world/processor/`.
+
+### Processor inventory (jar processor lists → pin surface)
+
+Skeleton list `worldgen/processor_list/skeleton_dungeon/skeleton_dungeon.json`
+(7 processors) and zombie lists `zombie_dungeon.json` (11) +
+`zombie_dungeon_cubby.json` (8). Each part: expressible in the port's
+`runtime::decorate` chain over the `World` trait, or `blocked(<symbol>)`.
+
+| processor (jar id) | upstream file:line | port |
+|---|---|---|
+| `skeleton_mob_spawner_processor` | `skeleton_dungeon/SkeletonMobSpawnerProcessor.java:30`, `:41-51` (SpawnData `minecraft:skeleton`, range 18, maxNearby 8, maxSpawnDelay 650) | `KIND_SKELETON_SPAWNER` (`runtime.rs:1432`); glue NBT in `support.rs` keeps those tuned ranges |
+| `zombie_mob_spawner_processor` | `zombie_dungeon/ZombieMobSpawnerProcessor.java:30`, `:41-49` (SpawnData `minecraft:zombie`, maxNearby 8) | `KIND_ZOMBIE_SPAWNER` (`runtime.rs:1440`) |
+| `zombie_tombstone_spawner_processor` | `zombie_dungeon/ZombieTombstoneSpawnerProcessor.java:30`, `:41` black glass → `:44` skeleton + iron-sword hand item | `KIND_TOMBSTONE_SPAWNER` (`runtime.rs:1448`) |
+| `skeleton_dungeon_ruined_stone_bricks_processor` | `skeleton_dungeon/RuinedStoneBrickProcessor.java:26`, `:44` yellow glass | `KIND_RUINED_BRICKS` (`runtime.rs:1460`) |
+| `skeleton_dungeon_leg_processor` | `skeleton_dungeon/SkeletonDungeonLegProcessor.java:28`, `:42` blue glass, `:56` chunk `setBlockState` cobble selector | `KIND_SKELETON_LEG` (`runtime.rs:1461`) |
+| `zombie_dungeon_leg_processor` | `zombie_dungeon/ZombieDungeonLegProcessor.java:31` (`ISafeWorldModifier`), `:45` magenta glass, `:67` chunk `setBlockState` | `KIND_ZOMBIE_LEG` (`runtime.rs:1520`) |
+| `zombie_dungeon_flower_pot_processor` | `zombie_dungeon/ZombieDungeonFlowerPotProcessor.java:20` | `KIND_FLOWER_POT` (`runtime.rs:1462`) |
+| `zombie_dungeon_stair_processor` | `zombie_dungeon/ZombieDungeonStairProcessor.java:24` | `KIND_ZOMBIE_STAIR` (`runtime.rs:1486`) |
+| `zombie_dungeon_cubby_processor` | `zombie_dungeon/ZombieDungeonCubbyProcessor.java:27` | `KIND_CUBBY` (`runtime.rs:1487`) |
+| `zombie_rot_processor` | `zombie_dungeon/ZombieRotProcessor.java:20` | `KIND_ROT` (`runtime.rs:1488`) |
+| `zombie_main_stairs_processor` | `zombie_dungeon/ZombieMainStairsProcessor.java:33` (`ISafeWorldModifier`), `:55` warped-stairs marker, writes a surface staircase **outside the piece** | `blocked(PieceContext::set_block outside chunk_box)` — pin `structure_type.rs:292-307` (`chunk_box` at `:292`, `set_block` dropped silently outside it at `:305-307`). Marker becomes cave air, the same fallback Java takes when the surface is unreachable (`ZombieMainStairsProcessor.java:72`); recorded deviation, `runtime.rs:1505-1519` |
+| `head_processor` | `processor/HeadProcessor.java:19` | `KIND_HEAD` (slices 1/3 reuse) |
+| `nether_block_processor` | `processor/NetherBlockProcessor.java:20` | `KIND_NETHER_BLOCK` (slices 1/3 reuse) |
+| `candle_processor` | `processor/CandleProcessor.java:24` | `KIND_CANDLE` (selector semantics per yungsapi `BlockStateRandomizer`: cumulative entries in add order, leftover to the default) |
+| `minecraft:rule` | jar processor-list JSON | `KIND_RULE` (carried chains, slice 2) |
+
+Glue: `support.rs:75-76` registers `betterdungeons:skeleton_dungeon` and
+`betterdungeons:zombie_dungeon` cloning the slice-1/3 shape; packaged
+structure definitions name the registered types (only `type` rewritten, via
+`tools/carry_new.py`). `tools/gen_tables.py` remains the only jar→Rust
+bridge and aborts on anything it cannot carry (new roots: skeleton 59
+templates, zombie 69; 11 + 18 pools; `brewing_stand`/`campfire` payloads;
+jigsaw `final_state` properties; spawner-final connectors).
+
+### TDD red → green
+
+Red (`evidence/betterdungeons/processors/red.log`): 41 passed, **7 failed** —
+`skeleton_spawners_carry_skeletons_not_the_pig_placeholder`,
+`zombie_spawners_carry_zombies_not_the_pig_placeholder`,
+`a_skeleton_dungeon_assembles_from_its_start_pool`,
+`a_zombie_dungeon_assembles_from_its_start_pool`,
+`the_skeleton_markers_do_not_survive_decoration`,
+`the_zombie_markers_do_not_survive_decoration`,
+`a_tombstone_pieces_black_glass_becomes_a_spawner`.
+Green: **50 unit tests passed** (final ladder, below).
+
+### Measured in game at `11cd443` on delivered 0.2.5 bytes (`tools/e2e-new.sh`)
+
+- skeleton: stone_bricks **615** (≥8 slice-5 threshold), mossy_stone_bricks
+  **498** (≥1), spawners **5**, chests **4**, nearest chest loot
+  `"betterdungeons:skeleton_dungeon/chests/common"`. Nearest spawner readback
+  verbatim: `11, -41, -12 has the following block data: {entity: {id: "minecraft:skeleton"}}` — pig gone.
+- zombie: mossy_cobblestone 29 → **2898** (delta **+2869** ≥50), cobblestone
+  **6687** (≥50), smooth_stone **1551** (≥8), spawners **21**, chests **18**,
+  nearest chest loot `"betterdungeons:zombie_dungeon/chests/common"`.
+  Nearest spawner verbatim: `192, 47, 0 has the following block data: {entity: {id: "minecraft:zombie"}}`.
+- Control (same Nightly, no package): `There is no structure with type
+  "betterdungeons:skeleton_dungeon"` + 0 stone bricks; same refusal for
+  `zombie_dungeon` + 0 mossy cobblestone.
+- `SELFTEST=1`: `FAIL: SELFTEST: betterdungeons:skeleton_dungeon is in the
+  box (stone_bricks delta=615), so the assertion is alive` + `E2E EXIT:1`.
+- Regressions on 0.2.5, identical counts: slice-1 small `PASS` + `EXIT:0`
+  (20/4/107/331, skeleton spawner, 2 chests, its `SELFTEST` `EXIT:1`);
+  slice-3 nether `PASS` + `EXIT:0` (2082 nether bricks, `EXIT:1` selftest);
+  spider `PASS` + `EXIT:0` (494 cobwebs; selftest re-run this slice:
+  `FAIL` + `EXIT:1`, 494 cobwebs). Headless legs: no screenshot oracle claimed.
+- Canonical logs land in `ports/_shared/evidence/betterdungeons-e2e/`
+  (`e2e-new.log`, `e2e-new-selftest.log`, `e2e-launcher.log`,
+  `e2e-launcher-selftest.log`, `e2e-nether.log`, `e2e-nether-selftest.log`,
+  `e2e-spider.log`, `e2e-spider-selftest.log`); raw slot captures are kept in
+  `ports/_shared/evidence/betterdungeons/processors/`.
+
+### Verification
+
+Final ladder (`tools/check.sh` via `build-slot.sh`, remote;
+`processors/ladder-final.log`): unit **50 passed**; clippy `-D warnings`
+clean; `cargo fmt --check` clean; `cargo horizon-mod build`; `check` exit 0;
+`fits` → **`11cd443  made for`**; package rebuilt byte-identical (sha above).
+The remote run's content check fails only on the known remote-zlib oracle
+drift (`stair2_3.nbt`, slices 2–5 note) so `CHECK_EXIT:1` remotely; locally
+`CONTENT CHECK:PASS` (`processors/content-local.log`, exit 0) — local PASS
+is the evidence, per brief. Gates: `check-slice.py betterdungeons --strict`
+exit 0; `check-e2e-logs.py betterdungeons --strict` exit 0 and
+`betterdungeons-e2e --strict` exit 0 (one pre-existing 0-byte stale slot log
+in the owned evidence dir was removed, slice-4 precedent).
+
+### Coverage after this slice
+
+| family | status | proof |
+|---|---|---|
+| `small_dungeon` | tested | slice-1 leg re-run on 0.2.5: identical 20/4/107/331, `PASS` + `EXIT:0`, selftest `EXIT:1` |
+| `skeleton_dungeon` | tested | this section: 615 stone bricks, nearest spawner `minecraft:skeleton` (pig gone), control refusal, `SELFTEST=1` `EXIT:1` |
+| `zombie_dungeon` | tested | this section: mossy delta +2869, nearest spawner `minecraft:zombie`, control refusal, `SELFTEST=1` `EXIT:1` |
+| `small_nether_dungeon` | tested | slice-3 leg re-run on 0.2.5: 2082 nether bricks, `PASS` + `EXIT:0` |
+| `spider_dungeon` | tested | slice-4 leg re-run on 0.2.5: 494 cobwebs, `PASS` + `EXIT:0`, selftest `EXIT:1` |
+| skeleton/zombie Java processors | tested, one part blocked | inventory table above; `zombie_main_stairs_processor` = `blocked(PieceContext::set_block outside chunk_box)`, marker → cave air (Java fallback) |
+| aggregate `better_dungeons` tag, 2 biome modifiers | not ported | gap 2, separate feature |
+| config file / toggles | not ported | gap 3; defaults compiled in |
+
 ## Next slice
 
-**Family:** the `skeleton_dungeon` + `zombie_dungeon` in-game green legs
-(slice 2's carried data on the engine's `yungsapi:yung_jigsaw` route), closing
-the last "carried — game green still pending" rows above. **Exact gap line:**
-slice 2's coverage rows "`skeleton_dungeon` | carried — game green **blocked**"
-and "`zombie_dungeon` | carried — game green **blocked**", still pending in
-the coverage table above. **Why it fits the tier:** `tier data` with the deep
-native half already built; the harness (`tools/e2e-new.sh`) exists and only
-its green legs are unrun, and the pin that blocked them (`0b14f8a` SDK assets)
-is superseded by `11cd443`. **In-game assertion:** after
-`ctl command "place structure betterdungeons:skeleton_dungeon 0 64 0"` (and
-the zombie probe at 200 0), `ctl find-block stone_bricks 48 | jq .count` goes
-0 → ≥ 8 with `mossy_stone_bricks` ≥ 1, `cave_air` ≥ 8, `spawner` ≥ 1 and
-`chest` ≥ 1 (the harness's own thresholds), while the unmodded control answers
-`There is no structure with type "betterdungeons:skeleton_dungeon"` with 0
-stone bricks and `SELFTEST=1` inverts to `FAIL`/`EXIT:1`.
+**Family:** gap 2 — the aggregate `better_dungeons` structure tag and the
+two `remove_*_feature_in` biome modifiers (`forge|neoforge/biome_modifier/vanilla_dungeon_removal.json`).
+**Exact gap line:** notes gap 2 above ("a biome-modifier decision the
+engine's `BiomeModifiersRegistrar` would express") and every slice's coverage
+row "aggregate `better_dungeons` tag, 2 biome modifiers | not ported".
+**Why it fits the tier:** `tier data` worldgen surface (registrars shipped at
+the pin, ARCHITECTURE §8); all five structures now generate through own
+types, so the tag/modifier is the last data-only piece. Gate first on the
+stamped `BiomeModifiersRegistrar` surface at the pin; absent part →
+`blocked(<symbol>)`. **In-game assertion:** in a world generated with the
+package, a vanilla dungeon feature is removed in tagged biomes while a
+`betterdungeons` structure still places adjacent to it — concretely:
+`place structure betterdungeons:small_dungeon` succeeds, the biome tag/modifier
+set is read back from the generated data, the unmodded control still refuses
+the structure, and `SELFTEST=1` inverts to `FAIL`/`EXIT:1`. (Re-check
+`blocked(PieceContext::set_block outside chunk_box)` for
+`ZombieMainStairsProcessor` at every new pin before other work.)

@@ -53,8 +53,11 @@ RES = os.environ.get("HORIZON_RES", "/home/adlf/Desktop/horizon/.local/horizon-c
 
 TEMPLATE_ROOT = "data/betterdungeons/structure/small_dungeon/"
 NETHER_TEMPLATE_ROOT = "data/betterdungeons/structure/small_nether_dungeon/"
+SKELETON_TEMPLATE_ROOT = "data/betterdungeons/structure/skeleton_dungeon/"
+ZOMBIE_TEMPLATE_ROOT = "data/betterdungeons/structure/zombie_dungeon/"
 # (template root, expected count) per family carried into the generated tables.
-TEMPLATE_ROOTS = [(TEMPLATE_ROOT, 16), (NETHER_TEMPLATE_ROOT, 83)]
+TEMPLATE_ROOTS = [(TEMPLATE_ROOT, 16), (NETHER_TEMPLATE_ROOT, 83),
+                  (SKELETON_TEMPLATE_ROOT, 59), (ZOMBIE_TEMPLATE_ROOT, 69)]
 SHELL_POOL = "data/betterdungeons/worldgen/template_pool/small_dungeon.json"
 LOOT_POOL = "data/betterdungeons/worldgen/template_pool/small_dungeon_loot_piles.json"
 NETHER_POOLS = [
@@ -63,22 +66,48 @@ NETHER_POOLS = [
     "data/betterdungeons/worldgen/template_pool/small_nether_dungeon/2x2.json",
     "data/betterdungeons/worldgen/template_pool/small_nether_dungeon/3x2.json",
 ]
+# Slice 6: the skeleton/zombie pools. Their files are discovered from the jar
+# in `read_jar` (start pool first, then the rest sorted), so a pool the jar
+# adds is carried or the generation aborts on its elements' templates.
+POOL_ROOT = "data/betterdungeons/worldgen/template_pool/"
+SKELETON_POOL_START = POOL_ROOT + "skeleton_dungeon.json"
+ZOMBIE_POOL_START = POOL_ROOT + "zombie_dungeon.json"
 PROC_ROOT = "data/betterdungeons/worldgen/processor_list/"
 SMALL_PROC = PROC_ROOT + "small_dungeon/"
 NETHER_PROC = PROC_ROOT + "small_nether_dungeon/"
+SKELETON_PROC = PROC_ROOT + "skeleton_dungeon/"
+ZOMBIE_PROC = PROC_ROOT + "zombie_dungeon/"
+PROC_ROOTS = (SMALL_PROC, NETHER_PROC, SKELETON_PROC, ZOMBIE_PROC)
 STRUCTURE = "data/betterdungeons/worldgen/structure/small_dungeon.json"
 NETHER_STRUCTURE = "data/betterdungeons/worldgen/structure/small_nether_dungeon.json"
+SKELETON_STRUCTURE = "data/betterdungeons/worldgen/structure/skeleton_dungeon.json"
+ZOMBIE_STRUCTURE = "data/betterdungeons/worldgen/structure/zombie_dungeon.json"
 SET = "data/betterdungeons/worldgen/structure_set/small_dungeons.json"
 NETHER_SET = "data/betterdungeons/worldgen/structure_set/small_nether_dungeons.json"
+SKELETON_SET = "data/betterdungeons/worldgen/structure_set/skeleton_dungeons.json"
+ZOMBIE_SET = "data/betterdungeons/worldgen/structure_set/zombie_dungeons.json"
 
 # 1.21.1 -> 26.3 block ids the carried palette needs. Each is proved by the 26.3
 # registry: the target exists there and the source does not.
 RENAMES = {"minecraft:chain": "minecraft:iron_chain"}
 
-# The block entities the templates carry, in `PAYLOAD_*` order.
+# Upstream defect (slice 6): the big-stairs terminator pool names
+# `betterdungeons:zombie_dungeon/big_stairs_crumbled_0`, but the template
+# lives under `big_stairs/` — the only pool location in the jar that names no
+# carried template. The element's own `name` is the template's file name, so
+# the intended target is unambiguous; the port carries the existing template
+# (notes.md, "Upstream defects fixed").
+LOCATION_ALIASES = {
+    "betterdungeons:zombie_dungeon/big_stairs_crumbled_0":
+        "betterdungeons:zombie_dungeon/big_stairs/big_stairs_crumbled_0",
+}
+
+# The block entities the templates carry, in `PAYLOAD_*` order. The last two
+# arrive with the slice-6 families and are appended, so the carried indices of
+# the slice-1 payloads do not move.
 PAYLOADS = ["minecraft:chest", "minecraft:barrel", "minecraft:banner",
             "minecraft:mob_spawner", "minecraft:skull", "minecraft:jukebox",
-            "minecraft:furnace"]
+            "minecraft:furnace", "minecraft:brewing_stand", "minecraft:campfire"]
 
 # The processor types this port implements: JSON `processor_type` -> (KIND, parameter field).
 PROCESSORS = {
@@ -100,11 +129,29 @@ PROCESSORS = {
     "betterdungeons:small_nether_dungeon_entrance_stairs_processor": ("ENTRANCE_STAIRS", None),
     "betterdungeons:small_nether_dungeon_leg_processor": ("NETHER_LEG", None),
     "betterdungeons:small_nether_dungeon_mob_spawner_processor": ("SPAWNER", "spawner_mob"),
+    # Slice 6: the skeleton_dungeon and zombie_dungeon processor lists. The
+    # spawner kinds hardcode their mob in the Java (`SkeletonMobSpawnerProcessor`
+    # puts "minecraft:skeleton", `ZombieMobSpawnerProcessor` "minecraft:zombie"),
+    # so they carry no parameter field.
+    "betterdungeons:skeleton_mob_spawner_processor": ("SKELETON_SPAWNER", None),
+    "betterdungeons:skeleton_dungeon_ruined_stone_bricks_processor": ("RUINED_BRICKS", None),
+    "betterdungeons:skeleton_dungeon_leg_processor": ("SKELETON_LEG", None),
+    "betterdungeons:zombie_mob_spawner_processor": ("ZOMBIE_SPAWNER", None),
+    "betterdungeons:zombie_tombstone_spawner_processor": ("TOMBSTONE_SPAWNER", None),
+    "betterdungeons:zombie_dungeon_flower_pot_processor": ("FLOWER_POT", None),
+    "betterdungeons:zombie_dungeon_stair_processor": ("ZOMBIE_STAIR", None),
+    "betterdungeons:zombie_dungeon_cubby_processor": ("CUBBY", None),
+    "betterdungeons:zombie_rot_processor": ("ROT", None),
+    "betterdungeons:zombie_main_stairs_processor": ("MAIN_STAIRS", None),
+    "betterdungeons:zombie_dungeon_leg_processor": ("ZOMBIE_LEG", None),
     "minecraft:rule": ("RULE", None),
 }
 KINDS = ["BANNER", "SPAWNER", "CANDLE", "HEAD", "NETHER_BLOCK", "CHEST",
          "CEILING_PROP", "CEILING_LAMP", "COBBLESTONE", "LEG", "CEILING", "ORE",
-         "RULE", "LAVA_BLOCK", "ENTRANCE_STAIRS", "NETHER_LEG", "NETHER_HEAD"]
+         "RULE", "LAVA_BLOCK", "ENTRANCE_STAIRS", "NETHER_LEG", "NETHER_HEAD",
+         "SKELETON_SPAWNER", "RUINED_BRICKS", "SKELETON_LEG", "ZOMBIE_SPAWNER",
+         "TOMBSTONE_SPAWNER", "FLOWER_POT", "ZOMBIE_STAIR", "CUBBY", "ROT",
+         "MAIN_STAIRS", "ZOMBIE_LEG"]
 
 FACING = ["north", "east", "south", "west"]
 CLOCKWISE = {"north": "east", "east": "south", "south": "west", "west": "north"}
@@ -197,7 +244,8 @@ def rotate_state(name, props, turns):
             out[key] = value
         elif key in ("half", "waterlogged", "lit", "open", "powered", "has_record",
                      "hanging", "candles", "pickles", "stage", "level", "age",
-                     "distance", "up"):
+                     "distance", "up", "power", "hinge", "signal_fire",
+                     "has_bottle_0", "has_bottle_1", "has_bottle_2"):
             out[key] = value
         else:
             raise SystemExit("%s{%s=%s}: property %r has no rotation rule"
@@ -240,10 +288,21 @@ def read_jar():
                                  % (expected, root, len(found)))
             templates.extend(found)
         templates.sort()
+        # The slice-6 pools: every pool file the jar ships for the two
+        # families, its start pool first so the pool order reads like the
+        # nether family's.
+        new_pools = []
+        for start in (SKELETON_POOL_START, ZOMBIE_POOL_START):
+            family = [n for n in names
+                      if n.startswith(POOL_ROOT + start[len(POOL_ROOT):-len(".json")])
+                      and n.endswith(".json")]
+            new_pools += sorted(family, key=lambda n: (n != start, n))
         wanted = tuple([SHELL_POOL, LOOT_POOL, STRUCTURE, SET,
-                        NETHER_STRUCTURE, NETHER_SET] + NETHER_POOLS) + tuple(
+                        NETHER_STRUCTURE, NETHER_SET,
+                        SKELETON_STRUCTURE, SKELETON_SET,
+                        ZOMBIE_STRUCTURE, ZOMBIE_SET] + NETHER_POOLS + new_pools) + tuple(
             sorted(n for n in names
-                   if (n.startswith(SMALL_PROC) or n.startswith(NETHER_PROC))
+                   if any(n.startswith(root) for root in PROC_ROOTS)
                    and n.endswith(".json")))
         jsons = {path: json.loads(z.read(path).decode("utf-8")) for path in wanted}
         trees = {}
@@ -256,7 +315,7 @@ def read_jar():
             finally:
                 os.unlink(tmp_name)
             trees[path] = root
-    return jsons, trees
+    return jsons, trees, new_pools
 
 
 # ---------------------------------------------------------------------- emitting
@@ -348,6 +407,63 @@ def register_states(trees, blocks, schemas, states):
         if name not in blocks or name not in schemas:
             raise SystemExit("processor state %s is not in the 26.3 registry" % name)
         states.get(name, {}, 0)
+    # Slice 6: the skeleton/zombie chains' own states. The stained-glass leg
+    # and tombstone markers, the ruined-brick slab outputs (always the top
+    # half, as the Java selectors build them), the zombie leg's smooth stone
+    # and slab, the flower-pot selector's pots, and the stair/cubby selectors'
+    # slabs (bottom, or top when the stair it replaces is a top half).
+    for name in ("minecraft:yellow_stained_glass", "minecraft:blue_stained_glass",
+                 "minecraft:magenta_stained_glass", "minecraft:black_stained_glass",
+                 "minecraft:cyan_terracotta", "minecraft:smooth_stone",
+                 "minecraft:polished_andesite", "minecraft:flower_pot",
+                 "minecraft:potted_cornflower", "minecraft:potted_brown_mushroom",
+                 "minecraft:potted_red_mushroom", "minecraft:potted_dead_bush",
+                 "minecraft:potted_poppy"):
+        if name not in blocks or name not in schemas:
+            raise SystemExit("slice-6 processor state %s is not in the 26.3 registry" % name)
+        states.get(name, {}, 0)
+    for slab in ("stone_brick_slab", "mossy_stone_brick_slab"):
+        states.get("minecraft:" + slab, {"type": "top", "waterlogged": "false"}, 0)
+    for slab in ("smooth_stone_slab", "cobblestone_slab", "mossy_cobblestone_slab"):
+        for slab_type in ("bottom", "top"):
+            states.get("minecraft:" + slab,
+                       {"type": slab_type, "waterlogged": "false"}, 0)
+    # The stair selectors keep the replaced stair's facing/half/shape, so the
+    # mossy twin of every carried cobblestone-stairs palette state is explicit.
+    for path, root in sorted(trees.items()):
+        for entry in root.get("palette") or []:
+            if entry["Name"] != "minecraft:cobblestone_stairs":
+                continue
+            props = dict(entry.get("Properties") or {})
+            states.get("minecraft:mossy_cobblestone_stairs", props, 0)
+
+
+def parse_final_state(raw):
+    """A jigsaw `final_state` string -> (name, properties, spawner mob).
+
+    Slice 1's templates set every connector's final state to air, so the
+    generator kept only the name before `[`. The slice-6 templates also use
+    stated finals (`minecraft:stone_bricks`, a stair with its facing) and two
+    carry a spawner whose saved NBT names its mob; both parts are load-bearing
+    there, so the properties are kept and the mob is read out of the NBT text.
+    """
+    name = raw.split("[", 1)[0].split("{", 1)[0]
+    props = {}
+    bracket = raw.find("[")
+    brace = raw.find("{")
+    if bracket >= 0 and (brace < 0 or bracket < brace):
+        inside = raw[bracket + 1:raw.find("]", bracket)]
+        for pair in inside.split(","):
+            key, _, value = pair.partition("=")
+            if key:
+                props[key] = value
+    mob = ""
+    if name == "minecraft:spawner" and "{" in raw:
+        match = re.search(r'SpawnData:\{id:"([^"]+)"\}', raw)
+        if match is None:
+            raise SystemExit("spawner final_state %r names no SpawnData mob" % raw)
+        mob = match.group(1)
+    return RENAMES.get(name, name), props, mob
 
 
 def emit_templates(trees, states):
@@ -414,6 +530,8 @@ def emit_templates(trees, states):
         "    pub target: &'static str,\n"
         "    /// The state the connector block becomes once placed.\n"
         "    pub final_state: u16,\n"
+        "    /// The mob a spawner `final_state` carries in its saved NBT, `\"\"` otherwise.\n"
+        "    pub final_mob: &'static str,\n"
         "}\n\n"
         "/// One carried template.\n"
         "#[derive(Clone, Copy, Debug)]\n"
@@ -448,15 +566,16 @@ def emit_templates(trees, states):
                 props = palette[block["state"]].get("Properties") or {}
                 if "orientation" not in props:
                     raise SystemExit("%s: a jigsaw block without an orientation" % path)
-                final = entry.get("final_state", "minecraft:air").split("[")[0]
-                final = RENAMES.get(final, final)
+                final_name, final_props, final_mob = parse_final_state(
+                    entry.get("final_state", "minecraft:air"))
                 jigsaw_lines.append(
                     "    Jigsaw { pos: [%d, %d, %d], state: %d, pool: %s, name: %s, "
-                    "target: %s, final_state: %d },"
+                    "target: %s, final_state: %d, final_mob: %s },"
                     % (pos[0], pos[1], pos[2], state,
                        json.dumps(entry.get("pool")), json.dumps(entry.get("name")),
                        json.dumps(entry.get("target", entry.get("name"))),
-                       states.get(final, {}, 0)))
+                       states.get(final_name, final_props, 0),
+                       json.dumps(final_mob)))
                 continue
             if pid is None:
                 payload_id = 0
@@ -508,7 +627,7 @@ def emit_templates(trees, states):
     return out.getvalue()
 
 
-def emit_pools(jsons, states):
+def emit_pools(jsons, trees, new_pools, states):
     out = io.StringIO()
     out.write(
         "//! The carried `small_dungeon` pools, processor chains and structure definition.\n//!\n"
@@ -547,7 +666,7 @@ def emit_pools(jsons, states):
     # leftover from older datapack editors, and the loot-pile file's value even
     # disagrees with its own id — see notes.md).
     pools = [(pool_id(path), jsons[path])
-             for path in ([SHELL_POOL, LOOT_POOL] + NETHER_POOLS)]
+             for path in ([SHELL_POOL, LOOT_POOL] + NETHER_POOLS + new_pools)]
     for index, (pool_name, pool) in enumerate(pools):
         out.write("static E_%d: &[Element] = &[\n" % index)
         for entry in pool["elements"]:
@@ -556,7 +675,7 @@ def emit_pools(jsons, states):
             if kind not in ("minecraft:single_pool_element", "yungsapi:yung_single_element"):
                 raise SystemExit("pool %s: element type %s is not carried"
                                  % (pool_name, kind))
-            location = element["location"]
+            location = LOCATION_ALIASES.get(element["location"], element["location"])
             if not location.startswith("betterdungeons:"):
                 raise SystemExit("pool %s: template %s is outside the mod"
                                  % (pool_name, location))
@@ -621,7 +740,7 @@ def emit_pools(jsons, states):
     lists = []
     for index, path in enumerate(sorted(
             p for p in jsons
-            if p.startswith(SMALL_PROC) or p.startswith(NETHER_PROC))):
+            if any(p.startswith(root) for root in PROC_ROOTS))):
         data = jsons[path]
         rules_names = {}
         for step_index, step in enumerate(data["processors"]):
@@ -737,6 +856,10 @@ def emit_pools(jsons, states):
     emit_structure("STRUCTURE", STRUCTURE, SET, "betterdungeons:small_dungeon")
     emit_structure("NETHER_STRUCTURE", NETHER_STRUCTURE, NETHER_SET,
                    "betterdungeons:small_nether_dungeon")
+    emit_structure("SKELETON_STRUCTURE", SKELETON_STRUCTURE, SKELETON_SET,
+                   "betterdungeons:skeleton_dungeon")
+    emit_structure("ZOMBIE_STRUCTURE", ZOMBIE_STRUCTURE, ZOMBIE_SET,
+                   "betterdungeons:zombie_dungeon")
     return out.getvalue()
 
 
@@ -747,7 +870,7 @@ def generate():
     states = States()
     blocks = registry_blocks()
     schemas = state_schemas()
-    jsons, trees = read_jar()
+    jsons, trees, new_pools = read_jar()
     register_states(trees, blocks, schemas, states)
     # The template pass registers any state it names that `register_states` did
     # not (a palette entry's own spelling), so the rotations are resolved only
@@ -756,7 +879,7 @@ def generate():
     states.resolve()
     outputs = {
         "src/templates.rs": emit_templates(trees, states),
-        "src/pools.rs": emit_pools(jsons, states),
+        "src/pools.rs": emit_pools(jsons, trees, new_pools, states),
     }
     if len(states.rot) != len(states.entries):
         raise SystemExit("%d states but %d rotation rows" % (len(states.entries), len(states.rot)))

@@ -1,5 +1,5 @@
 {
-  "type": "yungsapi:yung_jigsaw",
+  "type": "betterdungeons:zombie_dungeon",
   "biomes": "#betterdungeons:has_structure/zombie_dungeon",
   "step": "underground_structures",
   "start_pool": "betterdungeons:zombie_dungeon",

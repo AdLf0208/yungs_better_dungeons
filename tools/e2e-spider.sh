@@ -37,10 +37,10 @@ trap 'echo "FAILED at line $LINENO: $BASH_COMMAND" >&2' ERR
 CLONE=${CLONE:-/home/adlf/Desktop/all_the_mods_10_rust_rewrite}
 PORT=$CLONE/ports/betterdungeons
 EVIDENCE=${EVIDENCE:-$CLONE/ports/_shared/evidence/betterdungeons-e2e}
-CTL=${CTL:-/home/adlf/.cache/horizon-e2e/0b14f8a/betterdungeons/horizon-ctl}
-GAME=${GAME:-/home/adlf/.cache/horizon-e2e/0b14f8a/betterdungeons/horizon-client}
-CONTROL_GAME=${CONTROL_GAME:-/home/adlf/.cache/horizon-e2e/0b14f8a/control/horizon-client}
-RES=${RES:-${HORIZON_RES:-/home/adlf/.cache/horizon-e2e/root/data/horizon-launcher/versions/nightly-2026-11-18-0b14f8a/.local/horizon-client/26.3}}
+CTL=${CTL:-/home/adlf/.cache/horizon-e2e/11cd443/betterdungeons/horizon-ctl}
+GAME=${GAME:-/home/adlf/.cache/horizon-e2e/11cd443/betterdungeons/horizon-client}
+CONTROL_GAME=${CONTROL_GAME:-/home/adlf/.cache/horizon-e2e/11cd443/control/horizon-client}
+RES=${RES:-${HORIZON_RES:-/home/adlf/.cache/horizon-e2e/root/data/horizon-launcher/versions/nightly-2026-12-06-11cd443/.local/horizon-client/26.3}}
 SELFTEST=${SELFTEST:-0}
 LEG=${LEG:-spider}
 [ "$GAME" = "$CONTROL_GAME" ] && LEG=${LEG_OVERRIDE:-spider-control}
@@ -154,7 +154,7 @@ STATUS=$(ctl command "betterdungeons status" | jq -r '.chat | join("\n")')
 echo "$STATUS"
 echo "$STATUS" | grep -q 'types: betterdungeons:small_dungeon_type, betterdungeons:small_nether_dungeon, betterdungeons:spider_dungeon' \
     || fail "the readout does not name all three registered structure types"
-echo "$STATUS" | grep -q '99 templates, 6 pools, 9 processor lists' \
+echo "$STATUS" | grep -q '227 templates, 33 pools, 12 processor lists' \
     || fail "the readout does not report what the package carries"
 echo "$STATUS" | grep -q 'last refusal' \
     && fail "the generator recorded a refusal: $STATUS"

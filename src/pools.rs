@@ -1010,6 +1010,1089 @@ static E_5: &[Element] = &[
         max_count: None,
     },
 ];
+static E_6: &[Element] = &[Element {
+    weight: 1,
+    template: "betterdungeons:skeleton_dungeon/skeleton_shell",
+    processors: "betterdungeons:skeleton_dungeon/skeleton_dungeon",
+    name: None,
+    max_count: None,
+}];
+static E_7: &[Element] = &[
+    Element {
+        weight: 1,
+        template: "betterdungeons:skeleton_dungeon/2x3/2x3_0",
+        processors: "betterdungeons:skeleton_dungeon/skeleton_dungeon",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:skeleton_dungeon/2x3/2x3_1",
+        processors: "betterdungeons:skeleton_dungeon/skeleton_dungeon",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:skeleton_dungeon/2x3/2x3_2",
+        processors: "betterdungeons:skeleton_dungeon/skeleton_dungeon",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:skeleton_dungeon/2x3/2x3_3",
+        processors: "betterdungeons:skeleton_dungeon/skeleton_dungeon",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:skeleton_dungeon/2x3/2x3_4",
+        processors: "betterdungeons:skeleton_dungeon/skeleton_dungeon",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:skeleton_dungeon/2x3/2x3_5",
+        processors: "betterdungeons:skeleton_dungeon/skeleton_dungeon",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:skeleton_dungeon/2x3/2x3_6",
+        processors: "betterdungeons:skeleton_dungeon/skeleton_dungeon",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:skeleton_dungeon/2x3/2x3_7",
+        processors: "betterdungeons:skeleton_dungeon/skeleton_dungeon",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:skeleton_dungeon/2x3/2x3_8",
+        processors: "betterdungeons:skeleton_dungeon/skeleton_dungeon",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:skeleton_dungeon/2x3/2x3_9",
+        processors: "betterdungeons:skeleton_dungeon/skeleton_dungeon",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:skeleton_dungeon/2x3/2x3_10",
+        processors: "betterdungeons:skeleton_dungeon/skeleton_dungeon",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:skeleton_dungeon/2x3/2x3_empty",
+        processors: "betterdungeons:skeleton_dungeon/skeleton_dungeon",
+        name: None,
+        max_count: None,
+    },
+];
+static E_8: &[Element] = &[
+    Element {
+        weight: 1,
+        template: "betterdungeons:skeleton_dungeon/3x3/3x3_3",
+        processors: "betterdungeons:skeleton_dungeon/skeleton_dungeon",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:skeleton_dungeon/3x3/3x3_4",
+        processors: "betterdungeons:skeleton_dungeon/skeleton_dungeon",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:skeleton_dungeon/3x3/3x3_5",
+        processors: "betterdungeons:skeleton_dungeon/skeleton_dungeon",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:skeleton_dungeon/3x3/3x3_6",
+        processors: "betterdungeons:skeleton_dungeon/skeleton_dungeon",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:skeleton_dungeon/3x3/3x3_7",
+        processors: "betterdungeons:skeleton_dungeon/skeleton_dungeon",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:skeleton_dungeon/3x3/3x3_8",
+        processors: "betterdungeons:skeleton_dungeon/skeleton_dungeon",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:skeleton_dungeon/3x3/3x3_9",
+        processors: "betterdungeons:skeleton_dungeon/skeleton_dungeon",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:skeleton_dungeon/3x3/3x3_10",
+        processors: "betterdungeons:skeleton_dungeon/skeleton_dungeon",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:skeleton_dungeon/3x3/3x3_empty",
+        processors: "betterdungeons:skeleton_dungeon/skeleton_dungeon",
+        name: None,
+        max_count: None,
+    },
+];
+static E_9: &[Element] = &[
+    Element {
+        weight: 1,
+        template: "betterdungeons:skeleton_dungeon/arches/arch_0",
+        processors: "betterdungeons:skeleton_dungeon/skeleton_dungeon",
+        name: Some("arch_0"),
+        max_count: Some(1),
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:skeleton_dungeon/arches/arch_1",
+        processors: "betterdungeons:skeleton_dungeon/skeleton_dungeon",
+        name: Some("arch_1"),
+        max_count: Some(1),
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:skeleton_dungeon/arches/arch_2",
+        processors: "betterdungeons:skeleton_dungeon/skeleton_dungeon",
+        name: Some("arch_2"),
+        max_count: Some(1),
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:skeleton_dungeon/arches/arch_3",
+        processors: "betterdungeons:skeleton_dungeon/skeleton_dungeon",
+        name: Some("arch_3"),
+        max_count: Some(1),
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:skeleton_dungeon/arches/arch_4",
+        processors: "betterdungeons:skeleton_dungeon/skeleton_dungeon",
+        name: Some("arch_4"),
+        max_count: Some(1),
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:skeleton_dungeon/arches/arch_5",
+        processors: "betterdungeons:skeleton_dungeon/skeleton_dungeon",
+        name: Some("arch_5"),
+        max_count: Some(1),
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:skeleton_dungeon/arches/arch_6",
+        processors: "betterdungeons:skeleton_dungeon/skeleton_dungeon",
+        name: Some("arch_6"),
+        max_count: Some(1),
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:skeleton_dungeon/arches/arch_7",
+        processors: "betterdungeons:skeleton_dungeon/skeleton_dungeon",
+        name: Some("arch_7"),
+        max_count: Some(1),
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:skeleton_dungeon/arches/arch_8",
+        processors: "betterdungeons:skeleton_dungeon/skeleton_dungeon",
+        name: Some("arch_8"),
+        max_count: Some(1),
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:skeleton_dungeon/arches/arch_9",
+        processors: "betterdungeons:skeleton_dungeon/skeleton_dungeon",
+        name: Some("arch_9"),
+        max_count: Some(1),
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:skeleton_dungeon/arches/arch_10",
+        processors: "betterdungeons:skeleton_dungeon/skeleton_dungeon",
+        name: Some("arch_10"),
+        max_count: Some(1),
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:skeleton_dungeon/arches/arch_11",
+        processors: "betterdungeons:skeleton_dungeon/skeleton_dungeon",
+        name: Some("arch_11"),
+        max_count: Some(1),
+    },
+];
+static E_10: &[Element] = &[
+    Element {
+        weight: 1,
+        template: "betterdungeons:skeleton_dungeon/bridges/bridge_stone",
+        processors: "betterdungeons:skeleton_dungeon/skeleton_dungeon",
+        name: Some("bridge_stone"),
+        max_count: Some(1),
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:skeleton_dungeon/bridges/bridge_wood",
+        processors: "betterdungeons:skeleton_dungeon/skeleton_dungeon",
+        name: Some("bridge_wood"),
+        max_count: Some(1),
+    },
+];
+static E_11: &[Element] = &[
+    Element {
+        weight: 1,
+        template: "betterdungeons:skeleton_dungeon/bridges/bridge_stone",
+        processors: "betterdungeons:skeleton_dungeon/skeleton_dungeon",
+        name: Some("bridge_stone"),
+        max_count: Some(1),
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:skeleton_dungeon/bridges/bridge_wood",
+        processors: "betterdungeons:skeleton_dungeon/skeleton_dungeon",
+        name: Some("bridge_wood"),
+        max_count: Some(1),
+    },
+    Element {
+        weight: 2,
+        template: "betterdungeons:skeleton_dungeon/bridges/bridge_big_0",
+        processors: "betterdungeons:skeleton_dungeon/skeleton_dungeon",
+        name: Some("bridge_big_0"),
+        max_count: Some(1),
+    },
+    Element {
+        weight: 2,
+        template: "betterdungeons:skeleton_dungeon/bridges/bridge_big_1",
+        processors: "betterdungeons:skeleton_dungeon/skeleton_dungeon",
+        name: Some("bridge_big_1"),
+        max_count: Some(1),
+    },
+    Element {
+        weight: 2,
+        template: "betterdungeons:skeleton_dungeon/bridges/bridge_big_2",
+        processors: "betterdungeons:skeleton_dungeon/skeleton_dungeon",
+        name: Some("bridge_big_2"),
+        max_count: Some(1),
+    },
+    Element {
+        weight: 6,
+        template: "betterdungeons:skeleton_dungeon/bridges/bridge_big_3",
+        processors: "betterdungeons:skeleton_dungeon/skeleton_dungeon",
+        name: Some("bridge_big_3"),
+        max_count: Some(1),
+    },
+];
+static E_12: &[Element] = &[
+    Element {
+        weight: 3,
+        template: "betterdungeons:skeleton_dungeon/campfire_prop/campfire_prop_0",
+        processors: "betterdungeons:skeleton_dungeon/skeleton_dungeon",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:skeleton_dungeon/campfire_prop/campfire_prop_1",
+        processors: "betterdungeons:skeleton_dungeon/skeleton_dungeon",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:skeleton_dungeon/campfire_prop/campfire_prop_2",
+        processors: "betterdungeons:skeleton_dungeon/skeleton_dungeon",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:skeleton_dungeon/campfire_prop/campfire_prop_3",
+        processors: "betterdungeons:skeleton_dungeon/skeleton_dungeon",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:skeleton_dungeon/campfire_prop/campfire_prop_4",
+        processors: "betterdungeons:skeleton_dungeon/skeleton_dungeon",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:skeleton_dungeon/campfire_prop/campfire_prop_5",
+        processors: "betterdungeons:skeleton_dungeon/skeleton_dungeon",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:skeleton_dungeon/campfire_prop/campfire_prop_6",
+        processors: "betterdungeons:skeleton_dungeon/skeleton_dungeon",
+        name: None,
+        max_count: None,
+    },
+];
+static E_13: &[Element] = &[
+    Element {
+        weight: 1,
+        template: "betterdungeons:skeleton_dungeon/stair1/stair1_0",
+        processors: "betterdungeons:skeleton_dungeon/skeleton_dungeon",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:skeleton_dungeon/stair1/stair1_1",
+        processors: "betterdungeons:skeleton_dungeon/skeleton_dungeon",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:skeleton_dungeon/stair1/stair1_2",
+        processors: "betterdungeons:skeleton_dungeon/skeleton_dungeon",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:skeleton_dungeon/stair1/stair1_3",
+        processors: "betterdungeons:skeleton_dungeon/skeleton_dungeon",
+        name: None,
+        max_count: None,
+    },
+];
+static E_14: &[Element] = &[
+    Element {
+        weight: 1,
+        template: "betterdungeons:skeleton_dungeon/stair2/stair2_0",
+        processors: "betterdungeons:skeleton_dungeon/skeleton_dungeon",
+        name: Some("stair2_0"),
+        max_count: Some(1),
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:skeleton_dungeon/stair2/stair2_1",
+        processors: "betterdungeons:skeleton_dungeon/skeleton_dungeon",
+        name: Some("stair2_1"),
+        max_count: Some(1),
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:skeleton_dungeon/stair2/stair2_2",
+        processors: "betterdungeons:skeleton_dungeon/skeleton_dungeon",
+        name: Some("stair2_2"),
+        max_count: Some(1),
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:skeleton_dungeon/stair2/stair2_3",
+        processors: "betterdungeons:skeleton_dungeon/skeleton_dungeon",
+        name: Some("stair2_3"),
+        max_count: Some(1),
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:skeleton_dungeon/stair2/stair2_4",
+        processors: "betterdungeons:skeleton_dungeon/skeleton_dungeon",
+        name: Some("stair2_4"),
+        max_count: Some(1),
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:skeleton_dungeon/stair2/stair2_5",
+        processors: "betterdungeons:skeleton_dungeon/skeleton_dungeon",
+        name: Some("stair2_5"),
+        max_count: Some(1),
+    },
+];
+static E_15: &[Element] = &[Element {
+    weight: 1,
+    template: "betterdungeons:skeleton_dungeon/stair_bottom/stair_bottom",
+    processors: "betterdungeons:skeleton_dungeon/skeleton_dungeon",
+    name: None,
+    max_count: None,
+}];
+static E_16: &[Element] = &[Element {
+    weight: 1,
+    template: "betterdungeons:zombie_dungeon/zombie_start",
+    processors: "betterdungeons:zombie_dungeon/zombie_dungeon",
+    name: None,
+    max_count: None,
+}];
+static E_17: &[Element] = &[
+    Element {
+        weight: 1,
+        template: "betterdungeons:zombie_dungeon/big_stairs/big_stairs_0",
+        processors: "betterdungeons:zombie_dungeon/zombie_dungeon",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:zombie_dungeon/big_stairs/big_stairs_crumbled_0",
+        processors: "betterdungeons:zombie_dungeon/zombie_dungeon",
+        name: Some("big_stairs_crumbled_0"),
+        max_count: Some(2),
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:zombie_dungeon/big_stairs/big_stairs_crumbled_1",
+        processors: "betterdungeons:zombie_dungeon/zombie_dungeon",
+        name: Some("big_stairs_crumbled_1"),
+        max_count: Some(1),
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:zombie_dungeon/big_stairs/big_stairs_crumbled_2",
+        processors: "betterdungeons:zombie_dungeon/zombie_dungeon",
+        name: Some("big_stairs_crumbled_2"),
+        max_count: Some(1),
+    },
+];
+static E_18: &[Element] = &[Element {
+    weight: 1,
+    template: "betterdungeons:zombie_dungeon/cubby/cubby_double_0",
+    processors: "betterdungeons:zombie_dungeon/zombie_dungeon_cubby",
+    name: None,
+    max_count: None,
+}];
+static E_19: &[Element] = &[
+    Element {
+        weight: 4,
+        template: "betterdungeons:zombie_dungeon/cubby_prop/cubby_prop_0",
+        processors: "betterdungeons:zombie_dungeon/zombie_dungeon_cubby",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 20,
+        template: "betterdungeons:zombie_dungeon/cubby_prop/cubby_prop_1",
+        processors: "betterdungeons:zombie_dungeon/zombie_dungeon_cubby",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 20,
+        template: "betterdungeons:zombie_dungeon/cubby_prop/cubby_prop_2",
+        processors: "betterdungeons:zombie_dungeon/zombie_dungeon_cubby",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 20,
+        template: "betterdungeons:zombie_dungeon/cubby_prop/cubby_prop_3",
+        processors: "betterdungeons:zombie_dungeon/zombie_dungeon_cubby",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 20,
+        template: "betterdungeons:zombie_dungeon/cubby_prop/cubby_prop_4",
+        processors: "betterdungeons:zombie_dungeon/zombie_dungeon_cubby",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 20,
+        template: "betterdungeons:zombie_dungeon/cubby_prop/cubby_prop_5",
+        processors: "betterdungeons:zombie_dungeon/zombie_dungeon_cubby",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 20,
+        template: "betterdungeons:zombie_dungeon/cubby_prop/cubby_prop_6",
+        processors: "betterdungeons:zombie_dungeon/zombie_dungeon_cubby",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 20,
+        template: "betterdungeons:zombie_dungeon/cubby_prop/cubby_prop_7",
+        processors: "betterdungeons:zombie_dungeon/zombie_dungeon_cubby",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:zombie_dungeon/cubby_prop/cubby_prop_8",
+        processors: "betterdungeons:zombie_dungeon/zombie_dungeon_cubby",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:zombie_dungeon/cubby_prop/cubby_prop_9",
+        processors: "betterdungeons:zombie_dungeon/zombie_dungeon_cubby",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 2,
+        template: "betterdungeons:zombie_dungeon/cubby_prop/cubby_prop_spawner_0",
+        processors: "betterdungeons:zombie_dungeon/zombie_dungeon_cubby",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 2,
+        template: "betterdungeons:zombie_dungeon/cubby_prop/cubby_prop_spawner_1",
+        processors: "betterdungeons:zombie_dungeon/zombie_dungeon_cubby",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 2,
+        template: "betterdungeons:zombie_dungeon/cubby_prop/cubby_prop_spawner_2",
+        processors: "betterdungeons:zombie_dungeon/zombie_dungeon_cubby",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 40,
+        template: "betterdungeons:zombie_dungeon/cubby_prop/cubby_prop_empty",
+        processors: "betterdungeons:zombie_dungeon/zombie_dungeon_cubby",
+        name: None,
+        max_count: None,
+    },
+];
+static E_20: &[Element] = &[Element {
+    weight: 1,
+    template: "betterdungeons:zombie_dungeon/cubby/cubby_single_0",
+    processors: "betterdungeons:zombie_dungeon/zombie_dungeon_cubby",
+    name: None,
+    max_count: None,
+}];
+static E_21: &[Element] = &[
+    Element {
+        weight: 30,
+        template: "betterdungeons:zombie_dungeon/cubby_prop/cubby_prop_0",
+        processors: "betterdungeons:zombie_dungeon/zombie_dungeon_cubby",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 20,
+        template: "betterdungeons:zombie_dungeon/cubby_prop/cubby_prop_1",
+        processors: "betterdungeons:zombie_dungeon/zombie_dungeon_cubby",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 20,
+        template: "betterdungeons:zombie_dungeon/cubby_prop/cubby_prop_2",
+        processors: "betterdungeons:zombie_dungeon/zombie_dungeon_cubby",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 20,
+        template: "betterdungeons:zombie_dungeon/cubby_prop/cubby_prop_3",
+        processors: "betterdungeons:zombie_dungeon/zombie_dungeon_cubby",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 20,
+        template: "betterdungeons:zombie_dungeon/cubby_prop/cubby_prop_4",
+        processors: "betterdungeons:zombie_dungeon/zombie_dungeon_cubby",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 20,
+        template: "betterdungeons:zombie_dungeon/cubby_prop/cubby_prop_5",
+        processors: "betterdungeons:zombie_dungeon/zombie_dungeon_cubby",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 20,
+        template: "betterdungeons:zombie_dungeon/cubby_prop/cubby_prop_6",
+        processors: "betterdungeons:zombie_dungeon/zombie_dungeon_cubby",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 20,
+        template: "betterdungeons:zombie_dungeon/cubby_prop/cubby_prop_7",
+        processors: "betterdungeons:zombie_dungeon/zombie_dungeon_cubby",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:zombie_dungeon/cubby_prop/cubby_prop_8",
+        processors: "betterdungeons:zombie_dungeon/zombie_dungeon_cubby",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:zombie_dungeon/cubby_prop/cubby_prop_9",
+        processors: "betterdungeons:zombie_dungeon/zombie_dungeon_cubby",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 6,
+        template: "betterdungeons:zombie_dungeon/cubby_prop/cubby_prop_spawner_0",
+        processors: "betterdungeons:zombie_dungeon/zombie_dungeon_cubby",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 6,
+        template: "betterdungeons:zombie_dungeon/cubby_prop/cubby_prop_spawner_1",
+        processors: "betterdungeons:zombie_dungeon/zombie_dungeon_cubby",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 6,
+        template: "betterdungeons:zombie_dungeon/cubby_prop/cubby_prop_spawner_2",
+        processors: "betterdungeons:zombie_dungeon/zombie_dungeon_cubby",
+        name: None,
+        max_count: None,
+    },
+];
+static E_22: &[Element] = &[Element {
+    weight: 1,
+    template: "betterdungeons:zombie_dungeon/cubby/cubby_sm_single_0",
+    processors: "betterdungeons:zombie_dungeon/zombie_dungeon_cubby",
+    name: None,
+    max_count: None,
+}];
+static E_23: &[Element] = &[
+    Element {
+        weight: 5,
+        template: "betterdungeons:zombie_dungeon/floor1/room/floor1_room_0",
+        processors: "betterdungeons:zombie_dungeon/zombie_dungeon",
+        name: Some("floor1_room_0"),
+        max_count: Some(6),
+    },
+    Element {
+        weight: 5,
+        template: "betterdungeons:zombie_dungeon/floor1/room/floor1_room_1",
+        processors: "betterdungeons:zombie_dungeon/zombie_dungeon",
+        name: Some("floor1_room_1"),
+        max_count: Some(6),
+    },
+    Element {
+        weight: 5,
+        template: "betterdungeons:zombie_dungeon/floor1/room/floor1_room_2",
+        processors: "betterdungeons:zombie_dungeon/zombie_dungeon",
+        name: Some("floor1_room_2"),
+        max_count: Some(6),
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:zombie_dungeon/floor1/room/floor1_specialroom_0",
+        processors: "betterdungeons:zombie_dungeon/zombie_dungeon",
+        name: Some("floor1_specialroom_0"),
+        max_count: Some(1),
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:zombie_dungeon/floor1/room/floor1_room_stairs",
+        processors: "betterdungeons:zombie_dungeon/zombie_dungeon",
+        name: Some("floor1_room_stairs"),
+        max_count: Some(4),
+    },
+];
+static E_24: &[Element] = &[
+    Element {
+        weight: 15,
+        template: "betterdungeons:zombie_dungeon/floor1/room/floor1_room_0",
+        processors: "betterdungeons:zombie_dungeon/zombie_dungeon",
+        name: Some("floor1_room_0"),
+        max_count: Some(6),
+    },
+    Element {
+        weight: 15,
+        template: "betterdungeons:zombie_dungeon/floor1/room/floor1_room_2",
+        processors: "betterdungeons:zombie_dungeon/zombie_dungeon",
+        name: Some("floor1_room_2"),
+        max_count: Some(6),
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:zombie_dungeon/floor1/room/floor1_specialroom_0",
+        processors: "betterdungeons:zombie_dungeon/zombie_dungeon",
+        name: Some("floor1_specialroom_0"),
+        max_count: Some(1),
+    },
+];
+static E_25: &[Element] = &[
+    Element {
+        weight: 3,
+        template: "betterdungeons:zombie_dungeon/floor2/room/floor2_room_0",
+        processors: "betterdungeons:zombie_dungeon/zombie_dungeon",
+        name: Some("floor2_room_0"),
+        max_count: Some(6),
+    },
+    Element {
+        weight: 3,
+        template: "betterdungeons:zombie_dungeon/floor2/room/floor2_room_1",
+        processors: "betterdungeons:zombie_dungeon/zombie_dungeon",
+        name: Some("floor2_room_1"),
+        max_count: Some(6),
+    },
+    Element {
+        weight: 3,
+        template: "betterdungeons:zombie_dungeon/floor2/room/floor2_room_2",
+        processors: "betterdungeons:zombie_dungeon/zombie_dungeon",
+        name: Some("floor2_room_2"),
+        max_count: Some(6),
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:zombie_dungeon/floor2/room/floor2_room_3",
+        processors: "betterdungeons:zombie_dungeon/zombie_dungeon",
+        name: Some("floor2_room_3"),
+        max_count: Some(6),
+    },
+];
+static E_26: &[Element] = &[
+    Element {
+        weight: 3,
+        template: "betterdungeons:zombie_dungeon/floor2/room/floor2_room_0",
+        processors: "betterdungeons:zombie_dungeon/zombie_dungeon",
+        name: Some("floor2_room_0"),
+        max_count: Some(6),
+    },
+    Element {
+        weight: 3,
+        template: "betterdungeons:zombie_dungeon/floor2/room/floor2_room_2",
+        processors: "betterdungeons:zombie_dungeon/zombie_dungeon",
+        name: Some("floor2_room_2"),
+        max_count: Some(6),
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:zombie_dungeon/floor2/room/floor2_room_3",
+        processors: "betterdungeons:zombie_dungeon/zombie_dungeon",
+        name: Some("floor2_room_3"),
+        max_count: Some(6),
+    },
+];
+static E_27: &[Element] = &[Element {
+    weight: 1,
+    template: "betterdungeons:zombie_dungeon/big_stairs/big_stairs_crumbled_0",
+    processors: "betterdungeons:zombie_dungeon/zombie_dungeon",
+    name: Some("big_stairs_crumbled_0"),
+    max_count: Some(4),
+}];
+static E_28: &[Element] = &[
+    Element {
+        weight: 1,
+        template: "betterdungeons:zombie_dungeon/floor1/terminator/floor1_hall_terminator_0",
+        processors: "betterdungeons:zombie_dungeon/zombie_dungeon",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:zombie_dungeon/floor1/terminator/floor1_hall_terminator_1",
+        processors: "betterdungeons:zombie_dungeon/zombie_dungeon",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:zombie_dungeon/floor1/terminator/floor1_hall_terminator_2",
+        processors: "betterdungeons:zombie_dungeon/zombie_dungeon",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:zombie_dungeon/floor1/terminator/floor1_hall_terminator_3",
+        processors: "betterdungeons:zombie_dungeon/zombie_dungeon",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:zombie_dungeon/floor1/terminator/floor1_hall_terminator_4",
+        processors: "betterdungeons:zombie_dungeon/zombie_dungeon",
+        name: None,
+        max_count: None,
+    },
+];
+static E_29: &[Element] = &[
+    Element {
+        weight: 1,
+        template: "betterdungeons:zombie_dungeon/floor1/terminator/floor1_room_terminator_0",
+        processors: "betterdungeons:zombie_dungeon/zombie_dungeon",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:zombie_dungeon/floor1/terminator/floor1_room_terminator_1",
+        processors: "betterdungeons:zombie_dungeon/zombie_dungeon",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:zombie_dungeon/floor1/terminator/floor1_room_terminator_2",
+        processors: "betterdungeons:zombie_dungeon/zombie_dungeon",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:zombie_dungeon/floor1/terminator/floor1_room_terminator_3",
+        processors: "betterdungeons:zombie_dungeon/zombie_dungeon",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:zombie_dungeon/floor1/terminator/floor1_room_terminator_4",
+        processors: "betterdungeons:zombie_dungeon/zombie_dungeon",
+        name: None,
+        max_count: None,
+    },
+];
+static E_30: &[Element] = &[
+    Element {
+        weight: 1,
+        template: "betterdungeons:zombie_dungeon/floor2/terminator/floor2_hall_terminator_0",
+        processors: "betterdungeons:zombie_dungeon/zombie_dungeon",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:zombie_dungeon/floor2/terminator/floor2_hall_terminator_1",
+        processors: "betterdungeons:zombie_dungeon/zombie_dungeon",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:zombie_dungeon/floor2/terminator/floor2_hall_terminator_2",
+        processors: "betterdungeons:zombie_dungeon/zombie_dungeon",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:zombie_dungeon/floor2/terminator/floor2_hall_terminator_3",
+        processors: "betterdungeons:zombie_dungeon/zombie_dungeon",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:zombie_dungeon/floor2/terminator/floor2_hall_terminator_4",
+        processors: "betterdungeons:zombie_dungeon/zombie_dungeon",
+        name: None,
+        max_count: None,
+    },
+];
+static E_31: &[Element] = &[
+    Element {
+        weight: 1,
+        template: "betterdungeons:zombie_dungeon/floor2/terminator/floor2_room_terminator_0",
+        processors: "betterdungeons:zombie_dungeon/zombie_dungeon",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:zombie_dungeon/floor2/terminator/floor2_room_terminator_1",
+        processors: "betterdungeons:zombie_dungeon/zombie_dungeon",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:zombie_dungeon/floor2/terminator/floor2_room_terminator_2",
+        processors: "betterdungeons:zombie_dungeon/zombie_dungeon",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:zombie_dungeon/floor2/terminator/floor2_room_terminator_3",
+        processors: "betterdungeons:zombie_dungeon/zombie_dungeon",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:zombie_dungeon/floor2/terminator/floor2_room_terminator_4",
+        processors: "betterdungeons:zombie_dungeon/zombie_dungeon",
+        name: None,
+        max_count: None,
+    },
+];
+static E_32: &[Element] = &[
+    Element {
+        weight: 1,
+        template: "betterdungeons:zombie_dungeon/tombstone/tombstone_empty_closed",
+        processors: "betterdungeons:zombie_dungeon/zombie_dungeon_cubby",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:zombie_dungeon/tombstone/tombstone_empty_open_0",
+        processors: "betterdungeons:zombie_dungeon/zombie_dungeon_cubby",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:zombie_dungeon/tombstone/tombstone_empty_open_1",
+        processors: "betterdungeons:zombie_dungeon/zombie_dungeon_cubby",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:zombie_dungeon/tombstone/tombstone_skull_closed",
+        processors: "betterdungeons:zombie_dungeon/zombie_dungeon_cubby",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:zombie_dungeon/tombstone/tombstone_skull_open_0",
+        processors: "betterdungeons:zombie_dungeon/zombie_dungeon_cubby",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:zombie_dungeon/tombstone/tombstone_skull_open_1",
+        processors: "betterdungeons:zombie_dungeon/zombie_dungeon_cubby",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:zombie_dungeon/tombstone/tombstone_flower_closed",
+        processors: "betterdungeons:zombie_dungeon/zombie_dungeon_cubby",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:zombie_dungeon/tombstone/tombstone_flower_open_0",
+        processors: "betterdungeons:zombie_dungeon/zombie_dungeon_cubby",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:zombie_dungeon/tombstone/tombstone_flower_open_1",
+        processors: "betterdungeons:zombie_dungeon/zombie_dungeon_cubby",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 100,
+        template: "betterdungeons:zombie_dungeon/tombstone/tombstone_chest_closed",
+        processors: "betterdungeons:zombie_dungeon/zombie_dungeon_cubby",
+        name: Some("tombstone_chest_closed"),
+        max_count: Some(1),
+    },
+    Element {
+        weight: 100,
+        template: "betterdungeons:zombie_dungeon/tombstone/tombstone_chest_open_0",
+        processors: "betterdungeons:zombie_dungeon/zombie_dungeon_cubby",
+        name: Some("tombstone_chest_open_0"),
+        max_count: Some(2),
+    },
+    Element {
+        weight: 100,
+        template: "betterdungeons:zombie_dungeon/tombstone/tombstone_chest_open_1",
+        processors: "betterdungeons:zombie_dungeon/zombie_dungeon_cubby",
+        name: Some("tombstone_chest_open_1"),
+        max_count: Some(1),
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:zombie_dungeon/tombstone/tombstone_bow_closed",
+        processors: "betterdungeons:zombie_dungeon/zombie_dungeon_cubby",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:zombie_dungeon/tombstone/tombstone_bow_open_0",
+        processors: "betterdungeons:zombie_dungeon/zombie_dungeon_cubby",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 1,
+        template: "betterdungeons:zombie_dungeon/tombstone/tombstone_bow_open_1",
+        processors: "betterdungeons:zombie_dungeon/zombie_dungeon_cubby",
+        name: None,
+        max_count: None,
+    },
+    Element {
+        weight: 100,
+        template: "betterdungeons:zombie_dungeon/tombstone/tombstone_spawner_closed",
+        processors: "betterdungeons:zombie_dungeon/zombie_dungeon_cubby",
+        name: Some("tombstone_spawner_closed"),
+        max_count: Some(2),
+    },
+    Element {
+        weight: 100,
+        template: "betterdungeons:zombie_dungeon/tombstone/tombstone_spawner_open_0",
+        processors: "betterdungeons:zombie_dungeon/zombie_dungeon_cubby",
+        name: Some("tombstone_spawner_open_0"),
+        max_count: Some(1),
+    },
+    Element {
+        weight: 100,
+        template: "betterdungeons:zombie_dungeon/tombstone/tombstone_spawner_open_1",
+        processors: "betterdungeons:zombie_dungeon/zombie_dungeon_cubby",
+        name: Some("tombstone_spawner_open_1"),
+        max_count: Some(1),
+    },
+];
 /// The carried pools.
 pub static POOLS: &[Pool] = &[
     Pool {
@@ -1041,6 +2124,141 @@ pub static POOLS: &[Pool] = &[
         id: "betterdungeons:small_nether_dungeon/3x2",
         fallback: "minecraft:empty",
         elements: E_5,
+    },
+    Pool {
+        id: "betterdungeons:skeleton_dungeon",
+        fallback: "minecraft:empty",
+        elements: E_6,
+    },
+    Pool {
+        id: "betterdungeons:skeleton_dungeon/2x3",
+        fallback: "minecraft:empty",
+        elements: E_7,
+    },
+    Pool {
+        id: "betterdungeons:skeleton_dungeon/3x3",
+        fallback: "minecraft:empty",
+        elements: E_8,
+    },
+    Pool {
+        id: "betterdungeons:skeleton_dungeon/arch",
+        fallback: "minecraft:empty",
+        elements: E_9,
+    },
+    Pool {
+        id: "betterdungeons:skeleton_dungeon/bridge",
+        fallback: "minecraft:empty",
+        elements: E_10,
+    },
+    Pool {
+        id: "betterdungeons:skeleton_dungeon/bridge_big",
+        fallback: "minecraft:empty",
+        elements: E_11,
+    },
+    Pool {
+        id: "betterdungeons:skeleton_dungeon/campfire_prop",
+        fallback: "minecraft:empty",
+        elements: E_12,
+    },
+    Pool {
+        id: "betterdungeons:skeleton_dungeon/stair1",
+        fallback: "minecraft:empty",
+        elements: E_13,
+    },
+    Pool {
+        id: "betterdungeons:skeleton_dungeon/stair2",
+        fallback: "minecraft:empty",
+        elements: E_14,
+    },
+    Pool {
+        id: "betterdungeons:skeleton_dungeon/stair_bottom",
+        fallback: "minecraft:empty",
+        elements: E_15,
+    },
+    Pool {
+        id: "betterdungeons:zombie_dungeon",
+        fallback: "minecraft:empty",
+        elements: E_16,
+    },
+    Pool {
+        id: "betterdungeons:zombie_dungeon/big_stairs",
+        fallback: "betterdungeons:zombie_dungeon/terminators/big_stairs_terminators",
+        elements: E_17,
+    },
+    Pool {
+        id: "betterdungeons:zombie_dungeon/cubby_double",
+        fallback: "betterdungeons:zombie_dungeon/cubby_double",
+        elements: E_18,
+    },
+    Pool {
+        id: "betterdungeons:zombie_dungeon/cubby_prop",
+        fallback: "betterdungeons:zombie_dungeon/cubby_prop",
+        elements: E_19,
+    },
+    Pool {
+        id: "betterdungeons:zombie_dungeon/cubby_single",
+        fallback: "betterdungeons:zombie_dungeon/cubby_single",
+        elements: E_20,
+    },
+    Pool {
+        id: "betterdungeons:zombie_dungeon/cubby_sm_prop",
+        fallback: "betterdungeons:zombie_dungeon/cubby_sm_prop",
+        elements: E_21,
+    },
+    Pool {
+        id: "betterdungeons:zombie_dungeon/cubby_sm_single",
+        fallback: "betterdungeons:zombie_dungeon/cubby_sm_single",
+        elements: E_22,
+    },
+    Pool {
+        id: "betterdungeons:zombie_dungeon/floor1_hall",
+        fallback: "betterdungeons:zombie_dungeon/terminators/floor1_hall_terminators",
+        elements: E_23,
+    },
+    Pool {
+        id: "betterdungeons:zombie_dungeon/floor1_room",
+        fallback: "betterdungeons:zombie_dungeon/terminators/floor1_room_terminators",
+        elements: E_24,
+    },
+    Pool {
+        id: "betterdungeons:zombie_dungeon/floor2_hall",
+        fallback: "betterdungeons:zombie_dungeon/terminators/floor2_hall_terminators",
+        elements: E_25,
+    },
+    Pool {
+        id: "betterdungeons:zombie_dungeon/floor2_room",
+        fallback: "betterdungeons:zombie_dungeon/terminators/floor2_room_terminators",
+        elements: E_26,
+    },
+    Pool {
+        id: "betterdungeons:zombie_dungeon/terminators/big_stairs_terminators",
+        fallback: "minecraft:empty",
+        elements: E_27,
+    },
+    Pool {
+        id: "betterdungeons:zombie_dungeon/terminators/floor1_hall_terminators",
+        fallback: "minecraft:empty",
+        elements: E_28,
+    },
+    Pool {
+        id: "betterdungeons:zombie_dungeon/terminators/floor1_room_terminators",
+        fallback: "minecraft:empty",
+        elements: E_29,
+    },
+    Pool {
+        id: "betterdungeons:zombie_dungeon/terminators/floor2_hall_terminators",
+        fallback: "minecraft:empty",
+        elements: E_30,
+    },
+    Pool {
+        id: "betterdungeons:zombie_dungeon/terminators/floor2_room_terminators",
+        fallback: "minecraft:empty",
+        elements: E_31,
+    },
+    Pool {
+        id: "betterdungeons:zombie_dungeon/tombstones",
+        fallback: "betterdungeons:zombie_dungeon/tombstones",
+        elements: E_32,
     },
 ];
 
@@ -1080,29 +2298,93 @@ pub struct ProcList {
     pub steps: &'static [Step],
 }
 
-static R_0_3: &[Rule] = &[
+static R_0_6: &[Rule] = &[
     Rule {
-        input: 3,
-        output: 15,
-        probability: 0.25f32,
-    },
-    Rule {
-        input: 16,
-        output: 182,
-        probability: 0.5f32,
-    },
-    Rule {
-        input: 16,
-        output: 183,
+        input: 34,
+        output: 274,
         probability: 0.2f32,
     },
     Rule {
-        input: 1,
-        output: 181,
+        input: 34,
+        output: 275,
+        probability: 0.3f32,
+    },
+    Rule {
+        input: 48,
+        output: 69,
         probability: 1.0f32,
+    },
+    Rule {
+        input: 23,
+        output: 87,
+        probability: 0.5f32,
+    },
+    Rule {
+        input: 47,
+        output: 35,
+        probability: 0.9f32,
     },
 ];
 static S_0: &[Step] = &[
+    Step {
+        kind: KIND_HEAD,
+        text: "",
+        rules: &[],
+    },
+    Step {
+        kind: KIND_NETHER_BLOCK,
+        text: "",
+        rules: &[],
+    },
+    Step {
+        kind: KIND_SKELETON_SPAWNER,
+        text: "",
+        rules: &[],
+    },
+    Step {
+        kind: KIND_RUINED_BRICKS,
+        text: "",
+        rules: &[],
+    },
+    Step {
+        kind: KIND_CANDLE,
+        text: "",
+        rules: &[],
+    },
+    Step {
+        kind: KIND_SKELETON_LEG,
+        text: "",
+        rules: &[],
+    },
+    Step {
+        kind: KIND_RULE,
+        text: "",
+        rules: R_0_6,
+    },
+];
+static R_1_3: &[Rule] = &[
+    Rule {
+        input: 87,
+        output: 23,
+        probability: 0.25f32,
+    },
+    Rule {
+        input: 34,
+        output: 274,
+        probability: 0.5f32,
+    },
+    Rule {
+        input: 34,
+        output: 275,
+        probability: 0.2f32,
+    },
+    Rule {
+        input: 48,
+        output: 69,
+        probability: 1.0f32,
+    },
+];
+static S_1: &[Step] = &[
     Step {
         kind: KIND_HEAD,
         text: "",
@@ -1121,32 +2403,32 @@ static S_0: &[Step] = &[
     Step {
         kind: KIND_RULE,
         text: "",
-        rules: R_0_3,
+        rules: R_1_3,
     },
 ];
-static R_1_11: &[Rule] = &[
+static R_2_11: &[Rule] = &[
     Rule {
-        input: 3,
-        output: 15,
+        input: 87,
+        output: 23,
         probability: 0.25f32,
     },
     Rule {
-        input: 16,
-        output: 182,
+        input: 34,
+        output: 274,
         probability: 0.5f32,
     },
     Rule {
-        input: 16,
-        output: 183,
+        input: 34,
+        output: 275,
         probability: 0.2f32,
     },
     Rule {
-        input: 1,
-        output: 181,
+        input: 48,
+        output: 69,
         probability: 1.0f32,
     },
 ];
-static S_1: &[Step] = &[
+static S_2: &[Step] = &[
     Step {
         kind: KIND_BANNER,
         text: "skeleton",
@@ -1205,32 +2487,32 @@ static S_1: &[Step] = &[
     Step {
         kind: KIND_RULE,
         text: "",
-        rules: R_1_11,
+        rules: R_2_11,
     },
 ];
-static R_2_11: &[Rule] = &[
+static R_3_11: &[Rule] = &[
     Rule {
-        input: 3,
-        output: 15,
+        input: 87,
+        output: 23,
         probability: 0.25f32,
     },
     Rule {
-        input: 16,
-        output: 182,
+        input: 34,
+        output: 274,
         probability: 0.5f32,
     },
     Rule {
-        input: 16,
-        output: 183,
+        input: 34,
+        output: 275,
         probability: 0.2f32,
     },
     Rule {
-        input: 1,
-        output: 181,
+        input: 48,
+        output: 69,
         probability: 1.0f32,
     },
 ];
-static S_2: &[Step] = &[
+static S_3: &[Step] = &[
     Step {
         kind: KIND_BANNER,
         text: "spider",
@@ -1289,32 +2571,32 @@ static S_2: &[Step] = &[
     Step {
         kind: KIND_RULE,
         text: "",
-        rules: R_2_11,
+        rules: R_3_11,
     },
 ];
-static R_3_11: &[Rule] = &[
+static R_4_11: &[Rule] = &[
     Rule {
-        input: 3,
-        output: 15,
+        input: 87,
+        output: 23,
         probability: 0.25f32,
     },
     Rule {
-        input: 16,
-        output: 182,
+        input: 34,
+        output: 274,
         probability: 0.5f32,
     },
     Rule {
-        input: 16,
-        output: 183,
+        input: 34,
+        output: 275,
         probability: 0.2f32,
     },
     Rule {
-        input: 1,
-        output: 181,
+        input: 48,
+        output: 69,
         probability: 1.0f32,
     },
 ];
-static S_3: &[Step] = &[
+static S_4: &[Step] = &[
     Step {
         kind: KIND_BANNER,
         text: "zombie",
@@ -1373,42 +2655,42 @@ static S_3: &[Step] = &[
     Step {
         kind: KIND_RULE,
         text: "",
-        rules: R_3_11,
+        rules: R_4_11,
     },
 ];
-static R_4_1: &[Rule] = &[
+static R_5_1: &[Rule] = &[
     Rule {
-        input: 47,
-        output: 180,
+        input: 107,
+        output: 273,
         probability: 0.5f32,
     },
     Rule {
-        input: 56,
-        output: 160,
+        input: 115,
+        output: 255,
         probability: 0.5f32,
     },
     Rule {
-        input: 56,
-        output: 1,
+        input: 115,
+        output: 48,
         probability: 1.0f32,
     },
     Rule {
-        input: 51,
-        output: 177,
+        input: 110,
+        output: 270,
         probability: 1.0f32,
     },
     Rule {
-        input: 43,
-        output: 179,
+        input: 106,
+        output: 272,
         probability: 0.25f32,
     },
     Rule {
-        input: 43,
-        output: 178,
+        input: 106,
+        output: 271,
         probability: 1.0f32,
     },
 ];
-static S_4: &[Step] = &[
+static S_5: &[Step] = &[
     Step {
         kind: KIND_NETHER_HEAD,
         text: "",
@@ -1417,37 +2699,37 @@ static S_4: &[Step] = &[
     Step {
         kind: KIND_RULE,
         text: "",
-        rules: R_4_1,
+        rules: R_5_1,
     },
 ];
-static R_5_6: &[Rule] = &[
+static R_6_6: &[Rule] = &[
     Rule {
-        input: 47,
-        output: 180,
+        input: 107,
+        output: 273,
         probability: 0.5f32,
     },
     Rule {
-        input: 56,
-        output: 160,
+        input: 115,
+        output: 255,
         probability: 0.5f32,
     },
     Rule {
-        input: 56,
-        output: 1,
+        input: 115,
+        output: 48,
         probability: 1.0f32,
     },
     Rule {
-        input: 43,
-        output: 179,
+        input: 106,
+        output: 272,
         probability: 0.25f32,
     },
     Rule {
-        input: 43,
-        output: 178,
+        input: 106,
+        output: 271,
         probability: 1.0f32,
     },
 ];
-static S_5: &[Step] = &[
+static S_6: &[Step] = &[
     Step {
         kind: KIND_BANNER,
         text: "blaze",
@@ -1481,37 +2763,37 @@ static S_5: &[Step] = &[
     Step {
         kind: KIND_RULE,
         text: "",
-        rules: R_5_6,
+        rules: R_6_6,
     },
 ];
-static R_6_6: &[Rule] = &[
+static R_7_6: &[Rule] = &[
     Rule {
-        input: 47,
-        output: 180,
+        input: 107,
+        output: 273,
         probability: 0.5f32,
     },
     Rule {
-        input: 56,
-        output: 160,
+        input: 115,
+        output: 255,
         probability: 0.5f32,
     },
     Rule {
-        input: 56,
-        output: 1,
+        input: 115,
+        output: 48,
         probability: 1.0f32,
     },
     Rule {
-        input: 43,
-        output: 179,
+        input: 106,
+        output: 272,
         probability: 0.25f32,
     },
     Rule {
-        input: 43,
-        output: 178,
+        input: 106,
+        output: 271,
         probability: 1.0f32,
     },
 ];
-static S_6: &[Step] = &[
+static S_7: &[Step] = &[
     Step {
         kind: KIND_BANNER,
         text: "skeleton",
@@ -1545,37 +2827,37 @@ static S_6: &[Step] = &[
     Step {
         kind: KIND_RULE,
         text: "",
-        rules: R_6_6,
+        rules: R_7_6,
     },
 ];
-static R_7_6: &[Rule] = &[
+static R_8_6: &[Rule] = &[
     Rule {
-        input: 47,
-        output: 180,
+        input: 107,
+        output: 273,
         probability: 0.5f32,
     },
     Rule {
-        input: 56,
-        output: 160,
+        input: 115,
+        output: 255,
         probability: 0.5f32,
     },
     Rule {
-        input: 56,
-        output: 1,
+        input: 115,
+        output: 48,
         probability: 1.0f32,
     },
     Rule {
-        input: 43,
-        output: 179,
+        input: 106,
+        output: 272,
         probability: 0.25f32,
     },
     Rule {
-        input: 43,
-        output: 178,
+        input: 106,
+        output: 271,
         probability: 1.0f32,
     },
 ];
-static S_7: &[Step] = &[
+static S_8: &[Step] = &[
     Step {
         kind: KIND_BANNER,
         text: "wither_skeleton",
@@ -1609,37 +2891,37 @@ static S_7: &[Step] = &[
     Step {
         kind: KIND_RULE,
         text: "",
-        rules: R_7_6,
+        rules: R_8_6,
     },
 ];
-static R_8_6: &[Rule] = &[
+static R_9_6: &[Rule] = &[
     Rule {
-        input: 47,
-        output: 180,
+        input: 107,
+        output: 273,
         probability: 0.5f32,
     },
     Rule {
-        input: 56,
-        output: 160,
+        input: 115,
+        output: 255,
         probability: 0.5f32,
     },
     Rule {
-        input: 56,
-        output: 1,
+        input: 115,
+        output: 48,
         probability: 1.0f32,
     },
     Rule {
-        input: 43,
-        output: 179,
+        input: 106,
+        output: 272,
         probability: 0.25f32,
     },
     Rule {
-        input: 43,
-        output: 178,
+        input: 106,
+        output: 271,
         probability: 1.0f32,
     },
 ];
-static S_8: &[Step] = &[
+static S_9: &[Step] = &[
     Step {
         kind: KIND_BANNER,
         text: "zombified_piglin",
@@ -1673,46 +2955,194 @@ static S_8: &[Step] = &[
     Step {
         kind: KIND_RULE,
         text: "",
-        rules: R_8_6,
+        rules: R_9_6,
+    },
+];
+static R_10_10: &[Rule] = &[
+    Rule {
+        input: 34,
+        output: 274,
+        probability: 0.2f32,
+    },
+    Rule {
+        input: 34,
+        output: 275,
+        probability: 0.3f32,
+    },
+    Rule {
+        input: 48,
+        output: 69,
+        probability: 1.0f32,
+    },
+    Rule {
+        input: 87,
+        output: 23,
+        probability: 0.3f32,
+    },
+    Rule {
+        input: 87,
+        output: 276,
+        probability: 0.5f32,
+    },
+    Rule {
+        input: 23,
+        output: 87,
+        probability: 0.2f32,
+    },
+];
+static S_10: &[Step] = &[
+    Step {
+        kind: KIND_HEAD,
+        text: "",
+        rules: &[],
+    },
+    Step {
+        kind: KIND_NETHER_BLOCK,
+        text: "",
+        rules: &[],
+    },
+    Step {
+        kind: KIND_FLOWER_POT,
+        text: "",
+        rules: &[],
+    },
+    Step {
+        kind: KIND_CANDLE,
+        text: "",
+        rules: &[],
+    },
+    Step {
+        kind: KIND_ZOMBIE_STAIR,
+        text: "",
+        rules: &[],
+    },
+    Step {
+        kind: KIND_ZOMBIE_SPAWNER,
+        text: "",
+        rules: &[],
+    },
+    Step {
+        kind: KIND_TOMBSTONE_SPAWNER,
+        text: "",
+        rules: &[],
+    },
+    Step {
+        kind: KIND_ROT,
+        text: "",
+        rules: &[],
+    },
+    Step {
+        kind: KIND_MAIN_STAIRS,
+        text: "",
+        rules: &[],
+    },
+    Step {
+        kind: KIND_ZOMBIE_LEG,
+        text: "",
+        rules: &[],
+    },
+    Step {
+        kind: KIND_RULE,
+        text: "",
+        rules: R_10_10,
+    },
+];
+static R_11_7: &[Rule] = &[Rule {
+    input: 48,
+    output: 69,
+    probability: 1.0f32,
+}];
+static S_11: &[Step] = &[
+    Step {
+        kind: KIND_HEAD,
+        text: "",
+        rules: &[],
+    },
+    Step {
+        kind: KIND_NETHER_BLOCK,
+        text: "",
+        rules: &[],
+    },
+    Step {
+        kind: KIND_FLOWER_POT,
+        text: "",
+        rules: &[],
+    },
+    Step {
+        kind: KIND_CANDLE,
+        text: "",
+        rules: &[],
+    },
+    Step {
+        kind: KIND_CUBBY,
+        text: "",
+        rules: &[],
+    },
+    Step {
+        kind: KIND_ZOMBIE_SPAWNER,
+        text: "",
+        rules: &[],
+    },
+    Step {
+        kind: KIND_TOMBSTONE_SPAWNER,
+        text: "",
+        rules: &[],
+    },
+    Step {
+        kind: KIND_RULE,
+        text: "",
+        rules: R_11_7,
     },
 ];
 /// The carried processor lists.
 pub static PROCESSOR_LISTS: &[ProcList] = &[
     ProcList {
-        id: "betterdungeons:small_dungeon/small_dungeon_loot_pile",
+        id: "betterdungeons:skeleton_dungeon/skeleton_dungeon",
         steps: S_0,
     },
     ProcList {
-        id: "betterdungeons:small_dungeon/small_dungeon_skeleton",
+        id: "betterdungeons:small_dungeon/small_dungeon_loot_pile",
         steps: S_1,
     },
     ProcList {
-        id: "betterdungeons:small_dungeon/small_dungeon_spider",
+        id: "betterdungeons:small_dungeon/small_dungeon_skeleton",
         steps: S_2,
     },
     ProcList {
-        id: "betterdungeons:small_dungeon/small_dungeon_zombie",
+        id: "betterdungeons:small_dungeon/small_dungeon_spider",
         steps: S_3,
     },
     ProcList {
-        id: "betterdungeons:small_nether_dungeon/props",
+        id: "betterdungeons:small_dungeon/small_dungeon_zombie",
         steps: S_4,
     },
     ProcList {
-        id: "betterdungeons:small_nether_dungeon/small_nether_dungeon_blaze",
+        id: "betterdungeons:small_nether_dungeon/props",
         steps: S_5,
     },
     ProcList {
-        id: "betterdungeons:small_nether_dungeon/small_nether_dungeon_skeleton",
+        id: "betterdungeons:small_nether_dungeon/small_nether_dungeon_blaze",
         steps: S_6,
     },
     ProcList {
-        id: "betterdungeons:small_nether_dungeon/small_nether_dungeon_wither_skeleton",
+        id: "betterdungeons:small_nether_dungeon/small_nether_dungeon_skeleton",
         steps: S_7,
     },
     ProcList {
-        id: "betterdungeons:small_nether_dungeon/small_nether_dungeon_zombified_piglin",
+        id: "betterdungeons:small_nether_dungeon/small_nether_dungeon_wither_skeleton",
         steps: S_8,
+    },
+    ProcList {
+        id: "betterdungeons:small_nether_dungeon/small_nether_dungeon_zombified_piglin",
+        steps: S_9,
+    },
+    ProcList {
+        id: "betterdungeons:zombie_dungeon/zombie_dungeon",
+        steps: S_10,
+    },
+    ProcList {
+        id: "betterdungeons:zombie_dungeon/zombie_dungeon_cubby",
+        steps: S_11,
     },
 ];
 
@@ -1755,6 +3185,28 @@ pub const KIND_ENTRANCE_STAIRS: u8 = 14;
 pub const KIND_NETHER_LEG: u8 = 15;
 /// `NETHER_HEAD`.
 pub const KIND_NETHER_HEAD: u8 = 16;
+/// `SKELETON_SPAWNER`.
+pub const KIND_SKELETON_SPAWNER: u8 = 17;
+/// `RUINED_BRICKS`.
+pub const KIND_RUINED_BRICKS: u8 = 18;
+/// `SKELETON_LEG`.
+pub const KIND_SKELETON_LEG: u8 = 19;
+/// `ZOMBIE_SPAWNER`.
+pub const KIND_ZOMBIE_SPAWNER: u8 = 20;
+/// `TOMBSTONE_SPAWNER`.
+pub const KIND_TOMBSTONE_SPAWNER: u8 = 21;
+/// `FLOWER_POT`.
+pub const KIND_FLOWER_POT: u8 = 22;
+/// `ZOMBIE_STAIR`.
+pub const KIND_ZOMBIE_STAIR: u8 = 23;
+/// `CUBBY`.
+pub const KIND_CUBBY: u8 = 24;
+/// `ROT`.
+pub const KIND_ROT: u8 = 25;
+/// `MAIN_STAIRS`.
+pub const KIND_MAIN_STAIRS: u8 = 26;
+/// `ZOMBIE_LEG`.
+pub const KIND_ZOMBIE_LEG: u8 = 27;
 
 /// The structure definition as the jar carries it. `/betterdungeons status` reports
 /// it, and `find_generation_point` compares a pack's own config against it.
@@ -1823,4 +3275,38 @@ pub static NETHER_STRUCTURE: StructureDef = StructureDef {
     salt: 998767517,
     spacing: 16,
     separation: 10,
+};
+/// The jar's `betterdungeons:skeleton_dungeon` definition.
+pub static SKELETON_STRUCTURE: StructureDef = StructureDef {
+    id: "betterdungeons:skeleton_dungeon",
+    worldgen_type: "yungsapi:yung_jigsaw",
+    start_pool: "betterdungeons:skeleton_dungeon",
+    start_jigsaw: Some("betterdungeons:skeleton_dungeon_anchor"),
+    size: 20,
+    start_y: (-50, -30),
+    max_distance: 80,
+    use_expansion_hack: false,
+    step: "underground_structures",
+    biomes: "#betterdungeons:has_structure/skeleton_dungeon",
+    liquid_settings: "ignore_waterlogging",
+    salt: 732581671,
+    spacing: 46,
+    separation: 23,
+};
+/// The jar's `betterdungeons:zombie_dungeon` definition.
+pub static ZOMBIE_STRUCTURE: StructureDef = StructureDef {
+    id: "betterdungeons:zombie_dungeon",
+    worldgen_type: "yungsapi:yung_jigsaw",
+    start_pool: "betterdungeons:zombie_dungeon",
+    start_jigsaw: Some("betterdungeons:zombie_dungeon_anchor"),
+    size: 20,
+    start_y: (50, 51),
+    max_distance: 120,
+    use_expansion_hack: false,
+    step: "underground_structures",
+    biomes: "#betterdungeons:has_structure/zombie_dungeon",
+    liquid_settings: "ignore_waterlogging",
+    salt: 280667671,
+    spacing: 48,
+    separation: 24,
 };

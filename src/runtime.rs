@@ -270,7 +270,10 @@ pub struct Config {
 /// templates, pools and caps describe, so anything else is refused instead of
 /// approximated. `/betterdungeons status` prints this answer.
 pub fn config_supported(config: &Config) -> bool {
-    config_matches(config, &pools::STRUCTURE) || config_matches(config, &pools::NETHER_STRUCTURE)
+    config_matches(config, &pools::STRUCTURE)
+        || config_matches(config, &pools::NETHER_STRUCTURE)
+        || config_matches(config, &pools::SKELETON_STRUCTURE)
+        || config_matches(config, &pools::ZOMBIE_STRUCTURE)
 }
 
 /// Whether `config` is the carried definition `carried`, field for field.
@@ -766,12 +769,22 @@ pub enum Payload {
     Banner(Banner),
     /// A mob spawner of this entity.
     Spawner(&'static str),
+    /// A mob spawner of this entity, with the slice-6 skeleton/zombie
+    /// processors' tuned spawn ranges.
+    SpawnerTuned(&'static str),
+    /// A tombstone spawner: this entity, with an iron sword in its main hand
+    /// (`ZombieTombstoneSpawnerProcessor`).
+    SpawnerSword(&'static str),
     /// A skull, as the template left it.
     Skull,
     /// A jukebox.
     Jukebox,
     /// A furnace with its empty containers.
     Furnace,
+    /// A brewing stand with its empty slots.
+    BrewingStand,
+    /// A campfire with its empty cooking slots.
+    Campfire,
 }
 
 /// Which dungeon's banner a wall banner becomes.
@@ -1052,7 +1065,9 @@ pub fn decorate(piece: &Piece, world: &mut dyn World) -> Result<(Vec<Placed>, Co
         }
     }
     // `JigsawReplacementProcessor`: every connector block becomes its own
-    // `final_state`, which the carried templates set to air.
+    // `final_state` (air in the slice-1 templates; stated blocks and two
+    // spawner finals in the slice-6 families, whose saved mob the generator
+    // read out of the final state's NBT).
     for jigsaw in template.jigsaws {
         let local = piece.rotation.pos(jigsaw.pos, template.size);
         out.push(Placed {
@@ -1062,7 +1077,11 @@ pub fn decorate(piece: &Piece, world: &mut dyn World) -> Result<(Vec<Placed>, Co
                 piece.position[2] + i32::from(local[2]),
             ],
             state: templates::ROTATED[jigsaw.final_state as usize][piece.rotation.index()],
-            payload: Payload::None,
+            payload: if jigsaw.final_mob.is_empty() {
+                Payload::None
+            } else {
+                Payload::Spawner(jigsaw.final_mob)
+            },
         });
     }
     Ok((out, counts))
@@ -1099,6 +1118,8 @@ fn payload_of(block: Block, state: u16) -> Payload {
         PAYLOAD_MINECRAFT_SKULL => Payload::Skull,
         PAYLOAD_MINECRAFT_JUKEBOX => Payload::Jukebox,
         PAYLOAD_MINECRAFT_FURNACE => Payload::Furnace,
+        PAYLOAD_MINECRAFT_BREWING_STAND => Payload::BrewingStand,
+        PAYLOAD_MINECRAFT_CAMPFIRE => Payload::Campfire,
         _ => Payload::None,
     }
 }
@@ -1408,8 +1429,343 @@ fn apply(
             }
             Applied::Keep
         }
+        pools::KIND_SKELETON_SPAWNER => {
+            // `SkeletonMobSpawnerProcessor`: every spawner spawns skeletons.
+            if name != "minecraft:spawner" {
+                return Applied::Keep;
+            }
+            *payload = Payload::SpawnerTuned("minecraft:skeleton");
+            Applied::Keep
+        }
+        pools::KIND_ZOMBIE_SPAWNER => {
+            // `ZombieMobSpawnerProcessor`: every spawner spawns zombies.
+            if name != "minecraft:spawner" {
+                return Applied::Keep;
+            }
+            *payload = Payload::SpawnerTuned("minecraft:zombie");
+            Applied::Keep
+        }
+        pools::KIND_TOMBSTONE_SPAWNER => {
+            // `ZombieTombstoneSpawnerProcessor`: the black-glass marker
+            // becomes a skeleton spawner holding an iron sword.
+            if name != "minecraft:black_stained_glass" {
+                return Applied::Keep;
+            }
+            if let Some(spawner) = state_named("minecraft:spawner") {
+                *state = spawner;
+            }
+            *payload = Payload::SpawnerSword("minecraft:skeleton");
+            Applied::Keep
+        }
+        pools::KIND_RUINED_BRICKS => ruined_bricks(piece, pos, name, state, payload, world),
+        pools::KIND_SKELETON_LEG => skeleton_leg(piece, pos, name, state, payload, world),
+        pools::KIND_FLOWER_POT => {
+            // `ZombieDungeonFlowerPotProcessor`: a potted cornflower becomes
+            // one of the selector's pots (the cornflower itself included).
+            if name != "minecraft:potted_cornflower" {
+                return Applied::Keep;
+            }
+            let mut stream = Stream::new(piece, pos, 13);
+            let pick = selector(
+                &mut stream,
+                &[
+                    ("minecraft:potted_cornflower", 0.1),
+                    ("minecraft:potted_brown_mushroom", 0.1),
+                    ("minecraft:potted_red_mushroom", 0.1),
+                    ("minecraft:potted_dead_bush", 0.4),
+                    ("minecraft:potted_poppy", 0.1),
+                ],
+            )
+            .unwrap_or("minecraft:flower_pot");
+            if let Some(replacement) = state_named(pick) {
+                *state = replacement;
+            }
+            *payload = Payload::None;
+            Applied::Keep
+        }
+        pools::KIND_ZOMBIE_STAIR => zombie_stair(piece, pos, name, state, payload, world, true),
+        pools::KIND_CUBBY => zombie_stair(piece, pos, name, state, payload, world, false),
+        pools::KIND_ROT => {
+            // `ZombieRotProcessor`: cobble, cyan terracotta and cobble stairs
+            // rot away to cave air where the world already has air.
+            if !matches!(
+                name,
+                "minecraft:cobblestone"
+                    | "minecraft:cyan_terracotta"
+                    | "minecraft:cobblestone_stairs"
+            ) {
+                return Applied::Keep;
+            }
+            if world.block(pos).is_some_and(|block| block.air) {
+                *state = state_named("minecraft:cave_air").unwrap_or(*state);
+                *payload = Payload::None;
+            }
+            Applied::Keep
+        }
+        pools::KIND_MAIN_STAIRS => {
+            // `ZombieMainStairsProcessor` builds a surface staircase outside
+            // the piece through `ISafeWorldModifier`. The pin's
+            // `PieceContext::set_block` drops writes outside the chunk being
+            // placed, so the staircase past the piece is
+            // `blocked(PieceContext::set_block outside chunk_box)`; the marker
+            // itself still becomes cave air, as the Java does when the surface
+            // cannot be reached (notes.md slice 6).
+            if name != "minecraft:warped_stairs" {
+                return Applied::Keep;
+            }
+            *state = state_named("minecraft:cave_air").unwrap_or(*state);
+            *payload = Payload::None;
+            Applied::Keep
+        }
+        pools::KIND_ZOMBIE_LEG => zombie_leg(piece, pos, name, state, payload, world),
         _ => Applied::Keep,
     }
+}
+
+/// One `BlockStateRandomizer` draw: cumulative entries in add order, the
+/// leftover probability falling to the default the caller names (yungsapi
+/// `BlockStateRandomizer.get`).
+fn selector<'a>(stream: &mut Stream, entries: &[(&'a str, f32)]) -> Option<&'a str> {
+    let target = stream.float();
+    let mut bottom = 0.0f32;
+    for (name, chance) in entries {
+        if bottom <= target && target < bottom + chance {
+            return Some(name);
+        }
+        bottom += chance;
+    }
+    None
+}
+
+/// A state's property value, or `fallback`.
+fn prop_of(state: u16, key: &str, fallback: &'static str) -> &'static str {
+    templates::STATES[state as usize]
+        .props
+        .iter()
+        .find(|(name, _)| *name == key)
+        .map(|(_, value)| *value)
+        .unwrap_or(fallback)
+}
+
+/// `RuinedStoneBrickProcessor`: yellow glass opens ruined walls to caves
+/// (cave air where the world has air, else a stone-brick selector), and the
+/// prismarine brick slab marker becomes a stone brick slab the same way.
+fn ruined_bricks(
+    piece: &Piece,
+    pos: [i32; 3],
+    name: &str,
+    state: &mut u16,
+    payload: &mut Payload,
+    world: &mut dyn World,
+) -> Applied {
+    let in_air = world.block(pos).is_some_and(|block| block.air);
+    let mut stream = Stream::new(piece, pos, 10);
+    let replacement = match name {
+        "minecraft:yellow_stained_glass" => {
+            if in_air {
+                state_named("minecraft:cave_air")
+            } else {
+                let pick = selector(
+                    &mut stream,
+                    &[
+                        ("minecraft:mossy_stone_bricks", 0.3),
+                        ("minecraft:cracked_stone_bricks", 0.2),
+                    ],
+                )
+                .unwrap_or("minecraft:stone_bricks");
+                state_named(pick)
+            }
+        }
+        "minecraft:prismarine_brick_slab" => {
+            if in_air {
+                state_named("minecraft:cave_air")
+            } else {
+                let pick = selector(&mut stream, &[("minecraft:mossy_stone_brick_slab", 0.3)])
+                    .unwrap_or("minecraft:stone_brick_slab");
+                cuboid(pick, &[("type", "top"), ("waterlogged", "false")])
+            }
+        }
+        _ => return Applied::Keep,
+    };
+    if let Some(replacement) = replacement {
+        *state = replacement;
+    }
+    *payload = Payload::None;
+    Applied::Keep
+}
+
+/// The support-leg column below a marker: one block per step down through air
+/// and fluid, drawn by `pick` (`SkeletonDungeonLegProcessor` /
+/// `ZombieDungeonLegProcessor`).
+fn leg_column(
+    piece: &Piece,
+    pos: [i32; 3],
+    world: &mut dyn World,
+    purpose: u64,
+    pick: fn(&mut Stream) -> &'static str,
+) -> Vec<Placed> {
+    let mut blocks = Vec::new();
+    let mut stream = Stream::new(piece, pos, purpose);
+    let floor = leg_floor(piece.min_y);
+    let mut y = pos[1] - 1;
+    while y > floor {
+        let Some(block) = world.block([pos[0], y, pos[2]]) else {
+            break;
+        };
+        if !block.air && !is_fluid(&block.name) {
+            break;
+        }
+        if let Some(state) = state_named(pick(&mut stream)) {
+            blocks.push(Placed {
+                pos: [pos[0], y, pos[2]],
+                state,
+                payload: Payload::None,
+            });
+        }
+        y -= 1;
+    }
+    blocks
+}
+
+/// `SkeletonDungeonLegProcessor`: the blue-glass marker becomes cobblestone
+/// and a cobble/mossy column runs down from it.
+fn skeleton_leg(
+    piece: &Piece,
+    pos: [i32; 3],
+    name: &str,
+    state: &mut u16,
+    payload: &mut Payload,
+    world: &mut dyn World,
+) -> Applied {
+    if name != "minecraft:blue_stained_glass" {
+        return Applied::Keep;
+    }
+    if let Some(cobble) = state_named("minecraft:cobblestone") {
+        *state = cobble;
+    }
+    *payload = Payload::None;
+    Applied::Legs(leg_column(piece, pos, world, 11, |stream| {
+        selector(stream, &[("minecraft:mossy_cobblestone", 0.5)]).unwrap_or("minecraft:cobblestone")
+    }))
+}
+
+/// `ZombieDungeonLegProcessor`: the magenta-glass marker becomes smooth stone
+/// over a cobble/polished-andesite column; a purpur slab becomes a smooth
+/// stone slab only where the world has air or fluid, and is not placed at all
+/// otherwise (the Java returns null there).
+fn zombie_leg(
+    piece: &Piece,
+    pos: [i32; 3],
+    name: &str,
+    state: &mut u16,
+    payload: &mut Payload,
+    world: &mut dyn World,
+) -> Applied {
+    match name {
+        "minecraft:magenta_stained_glass" => {
+            if let Some(smooth) = state_named("minecraft:smooth_stone") {
+                *state = smooth;
+            }
+            *payload = Payload::None;
+            Applied::Legs(leg_column(piece, pos, world, 14, |stream| {
+                selector(stream, &[("minecraft:polished_andesite", 0.8)])
+                    .unwrap_or("minecraft:cobblestone")
+            }))
+        }
+        "minecraft:purpur_slab" => {
+            let open = match world.block(pos) {
+                Some(block) => block.air || is_fluid(&block.name),
+                None => true,
+            };
+            if !open {
+                return Applied::Skip;
+            }
+            if let Some(slab) = cuboid(
+                "minecraft:smooth_stone_slab",
+                &[("type", "bottom"), ("waterlogged", "false")],
+            ) {
+                *state = slab;
+            }
+            *payload = Payload::None;
+            Applied::Keep
+        }
+        _ => Applied::Keep,
+    }
+}
+
+/// The cobblestone-stair selectors of `ZombieDungeonStairProcessor` (with its
+/// air check) and `ZombieDungeonCubbyProcessor` (without): a mossy stair
+/// keeping the replaced stair's facing/half/shape, a slab (top only when the
+/// stair was a top half), or — the stair processor only — cave air, cobble or
+/// mossy cobble. The default is the stair itself, unchanged.
+#[allow(clippy::too_many_arguments, reason = "one row of the processor chain")]
+fn zombie_stair(
+    piece: &Piece,
+    pos: [i32; 3],
+    name: &str,
+    state: &mut u16,
+    payload: &mut Payload,
+    world: &mut dyn World,
+    with_air_check: bool,
+) -> Applied {
+    if name != "minecraft:cobblestone_stairs" {
+        return Applied::Keep;
+    }
+    if with_air_check && world.block(pos).is_some_and(|block| block.air) {
+        *state = state_named("minecraft:cave_air").unwrap_or(*state);
+        *payload = Payload::None;
+        return Applied::Keep;
+    }
+    let current = templates::STATES[*state as usize].props;
+    let mut stream = Stream::new(piece, pos, 12);
+    let pick = if with_air_check {
+        selector(
+            &mut stream,
+            &[
+                ("minecraft:mossy_cobblestone_stairs", 0.4),
+                ("minecraft:cobblestone_slab", 0.1),
+                ("minecraft:mossy_cobblestone_slab", 0.1),
+                ("minecraft:cave_air", 0.1),
+                ("minecraft:cobblestone", 0.1),
+                ("minecraft:mossy_cobblestone", 0.1),
+            ],
+        )
+    } else {
+        selector(
+            &mut stream,
+            &[
+                ("minecraft:mossy_cobblestone_stairs", 0.4),
+                ("minecraft:cobblestone_slab", 0.1),
+                ("minecraft:mossy_cobblestone_slab", 0.1),
+            ],
+        )
+    };
+    let replacement = match pick {
+        Some("minecraft:mossy_cobblestone_stairs") => {
+            cuboid("minecraft:mossy_cobblestone_stairs", current)
+        }
+        Some(block @ ("minecraft:cobblestone_slab" | "minecraft:mossy_cobblestone_slab")) => {
+            let slab_type = if prop_of(*state, "half", "bottom") == "top" {
+                "top"
+            } else {
+                "bottom"
+            };
+            cuboid(
+                block,
+                &[
+                    ("type", slab_type),
+                    ("waterlogged", prop_of(*state, "waterlogged", "false")),
+                ],
+            )
+        }
+        Some(block) => state_named(block),
+        None => None,
+    };
+    if let Some(replacement) = replacement {
+        *state = replacement;
+        *payload = Payload::None;
+    }
+    Applied::Keep
 }
 
 fn candle_count(count: i32) -> &'static str {
@@ -1632,12 +1988,21 @@ pub fn status_lines() -> Vec<std::string::String> {
     let mut lines = Vec::new();
     let structure = &pools::STRUCTURE;
     let nether = &pools::NETHER_STRUCTURE;
+    let skeleton = &pools::SKELETON_STRUCTURE;
+    let zombie = &pools::ZOMBIE_STRUCTURE;
     lines.push(format!(
-        "betterdungeons: structures {} ({}), {} ({})",
-        structure.id, structure.worldgen_type, nether.id, nether.worldgen_type
+        "betterdungeons: structures {} ({}), {} ({}), {} ({}), {} ({})",
+        structure.id,
+        structure.worldgen_type,
+        nether.id,
+        nether.worldgen_type,
+        skeleton.id,
+        skeleton.worldgen_type,
+        zombie.id,
+        zombie.worldgen_type
     ));
     lines.push(
-        "  types: betterdungeons:small_dungeon_type, betterdungeons:small_nether_dungeon, betterdungeons:spider_dungeon, registered through register_structure_type"
+        "  types: betterdungeons:small_dungeon_type, betterdungeons:small_nether_dungeon, betterdungeons:spider_dungeon, betterdungeons:skeleton_dungeon, betterdungeons:zombie_dungeon, registered through register_structure_type"
             .to_owned(),
     );
     let spider_pieces = crate::spider::sample_pieces();
@@ -1658,6 +2023,8 @@ pub fn status_lines() -> Vec<std::string::String> {
     for (label, def) in [
         ("small_dungeon", structure),
         ("small_nether_dungeon", nether),
+        ("skeleton_dungeon", skeleton),
+        ("zombie_dungeon", zombie),
     ] {
         lines.push(format!(
             "  config ({label}): start_pool {}, start_jigsaw {}, size {}, start_height {:?}, \
@@ -1684,6 +2051,8 @@ pub fn status_lines() -> Vec<std::string::String> {
     for (label, sample) in [
         ("sample", sample_assembly()),
         ("sample nether", sample_nether_assembly()),
+        ("sample skeleton", sample_skeleton_assembly()),
+        ("sample zombie", sample_zombie_assembly()),
     ] {
         match sample {
             Ok(assembly) => {
@@ -1742,6 +2111,28 @@ pub fn sample_assembly() -> Result<Assembly, Error> {
 /// Whatever [`assemble`] refuses.
 pub fn sample_nether_assembly() -> Result<Assembly, Error> {
     let config = config_of(&pools::NETHER_STRUCTURE);
+    let mut rng = SplitMix::new(SAMPLE_SEED);
+    assemble(&config, SAMPLE_CHUNK, SAMPLE_SEED, -64, 319, &mut rng)
+}
+
+/// The readout's own skeleton assembly, from a seed rather than a game.
+///
+/// # Errors
+///
+/// Whatever [`assemble`] refuses.
+pub fn sample_skeleton_assembly() -> Result<Assembly, Error> {
+    let config = config_of(&pools::SKELETON_STRUCTURE);
+    let mut rng = SplitMix::new(SAMPLE_SEED);
+    assemble(&config, SAMPLE_CHUNK, SAMPLE_SEED, -64, 319, &mut rng)
+}
+
+/// The readout's own zombie assembly, from a seed rather than a game.
+///
+/// # Errors
+///
+/// Whatever [`assemble`] refuses.
+pub fn sample_zombie_assembly() -> Result<Assembly, Error> {
+    let config = config_of(&pools::ZOMBIE_STRUCTURE);
     let mut rng = SplitMix::new(SAMPLE_SEED);
     assemble(&config, SAMPLE_CHUNK, SAMPLE_SEED, -64, 319, &mut rng)
 }
@@ -1824,6 +2215,17 @@ mod tests {
             pools::KIND_ENTRANCE_STAIRS,
             pools::KIND_NETHER_LEG,
             pools::KIND_NETHER_HEAD,
+            pools::KIND_SKELETON_SPAWNER,
+            pools::KIND_RUINED_BRICKS,
+            pools::KIND_SKELETON_LEG,
+            pools::KIND_ZOMBIE_SPAWNER,
+            pools::KIND_TOMBSTONE_SPAWNER,
+            pools::KIND_FLOWER_POT,
+            pools::KIND_ZOMBIE_STAIR,
+            pools::KIND_CUBBY,
+            pools::KIND_ROT,
+            pools::KIND_MAIN_STAIRS,
+            pools::KIND_ZOMBIE_LEG,
         ];
         for list in pools::PROCESSOR_LISTS {
             for step in list.steps {
@@ -2558,6 +2960,229 @@ mod tests {
         );
     }
 
+    /// The jar's `skeleton_dungeon` definition, as a pack would carry it.
+    fn skeleton_config() -> Config {
+        Config {
+            start_pool: "betterdungeons:skeleton_dungeon".to_owned(),
+            start_jigsaw: Some("betterdungeons:skeleton_dungeon_anchor".to_owned()),
+            size: 20,
+            start_y: (-50, -30),
+            max_distance: 80,
+            use_expansion_hack: false,
+        }
+    }
+
+    /// The jar's `zombie_dungeon` definition, as a pack would carry it.
+    fn zombie_config() -> Config {
+        Config {
+            start_pool: "betterdungeons:zombie_dungeon".to_owned(),
+            start_jigsaw: Some("betterdungeons:zombie_dungeon_anchor".to_owned()),
+            size: 20,
+            start_y: (50, 51),
+            max_distance: 120,
+            use_expansion_hack: false,
+        }
+    }
+
+    fn decorated_names(assembly: &Assembly) -> Vec<&'static str> {
+        let mut names = Vec::new();
+        for piece in &assembly.pieces {
+            let (blocks, _) = decorate(piece, &mut NoWorld).expect("decorated");
+            names.extend(
+                blocks
+                    .iter()
+                    .map(|block| templates::STATES[block.state as usize].name),
+            );
+        }
+        names
+    }
+
+    fn spawner_mobs(assembly: &Assembly) -> Vec<&'static str> {
+        let mut mobs = Vec::new();
+        for piece in &assembly.pieces {
+            let (blocks, _) = decorate(piece, &mut NoWorld).expect("decorated");
+            for block in &blocks {
+                match block.payload {
+                    Payload::Spawner(mob)
+                    | Payload::SpawnerTuned(mob)
+                    | Payload::SpawnerSword(mob) => mobs.push(mob),
+                    _ => {}
+                }
+            }
+        }
+        mobs
+    }
+
+    #[test]
+    fn a_skeleton_dungeon_assembles_from_its_start_pool() {
+        let assembly = assemble(
+            &skeleton_config(),
+            [2, 3],
+            SAMPLE_SEED,
+            -64,
+            319,
+            &mut SplitMix::new(SAMPLE_SEED),
+        )
+        .expect("the skeleton dungeon assembles");
+        assert_eq!(
+            assembly.pieces[0].template,
+            "betterdungeons:skeleton_dungeon/skeleton_shell"
+        );
+        assert!(assembly.pieces.len() > 1, "the shell's chain places pieces");
+    }
+
+    #[test]
+    fn a_zombie_dungeon_assembles_from_its_start_pool() {
+        let assembly = assemble(
+            &zombie_config(),
+            [2, 3],
+            SAMPLE_SEED,
+            -64,
+            319,
+            &mut SplitMix::new(SAMPLE_SEED),
+        )
+        .expect("the zombie dungeon assembles");
+        assert_eq!(
+            assembly.pieces[0].template,
+            "betterdungeons:zombie_dungeon/zombie_start"
+        );
+        assert!(assembly.pieces.len() > 1, "the start's chain places pieces");
+    }
+
+    #[test]
+    fn skeleton_spawners_carry_skeletons_not_the_pig_placeholder() {
+        let assembly = assemble(
+            &skeleton_config(),
+            [2, 3],
+            SAMPLE_SEED,
+            -64,
+            319,
+            &mut SplitMix::new(SAMPLE_SEED),
+        )
+        .expect("the skeleton dungeon assembles");
+        let mobs = spawner_mobs(&assembly);
+        assert!(!mobs.is_empty(), "the skeleton dungeon places spawners");
+        assert!(
+            mobs.iter().all(|mob| *mob == "minecraft:skeleton"),
+            "every skeleton-dungeon spawner spawns skeletons: {mobs:?}"
+        );
+    }
+
+    #[test]
+    fn zombie_spawners_carry_zombies_not_the_pig_placeholder() {
+        let assembly = assemble(
+            &zombie_config(),
+            [2, 3],
+            SAMPLE_SEED,
+            -64,
+            319,
+            &mut SplitMix::new(SAMPLE_SEED),
+        )
+        .expect("the zombie dungeon assembles");
+        let mobs = spawner_mobs(&assembly);
+        assert!(!mobs.is_empty(), "the zombie dungeon places spawners");
+        assert!(
+            mobs.iter().all(|mob| *mob != "minecraft:pig"),
+            "no zombie-dungeon spawner keeps the pig placeholder: {mobs:?}"
+        );
+        assert!(
+            mobs.contains(&"minecraft:zombie"),
+            "the zombie spawner processor ran: {mobs:?}"
+        );
+    }
+
+    #[test]
+    fn the_skeleton_markers_do_not_survive_decoration() {
+        let assembly = assemble(
+            &skeleton_config(),
+            [2, 3],
+            SAMPLE_SEED,
+            -64,
+            319,
+            &mut SplitMix::new(SAMPLE_SEED),
+        )
+        .expect("the skeleton dungeon assembles");
+        let names = decorated_names(&assembly);
+        for marker in [
+            "minecraft:yellow_stained_glass",
+            "minecraft:blue_stained_glass",
+        ] {
+            assert!(
+                !names.contains(&marker),
+                "{marker} is a processor marker, not a placed block"
+            );
+        }
+    }
+
+    #[test]
+    fn the_zombie_markers_do_not_survive_decoration() {
+        let assembly = assemble(
+            &zombie_config(),
+            [2, 3],
+            SAMPLE_SEED,
+            -64,
+            319,
+            &mut SplitMix::new(SAMPLE_SEED),
+        )
+        .expect("the zombie dungeon assembles");
+        let names = decorated_names(&assembly);
+        for marker in [
+            "minecraft:magenta_stained_glass",
+            "minecraft:black_stained_glass",
+            "minecraft:warped_stairs",
+        ] {
+            assert!(
+                !names.contains(&marker),
+                "{marker} is a processor marker, not a placed block"
+            );
+        }
+    }
+
+    #[test]
+    fn a_tombstone_pieces_black_glass_becomes_a_spawner() {
+        let piece = Piece {
+            template: "betterdungeons:zombie_dungeon/tombstone/tombstone_spawner_closed",
+            processors: "betterdungeons:zombie_dungeon/zombie_dungeon_cubby",
+            rotation: Rotation::None,
+            position: [0, 0, 0],
+            size: [3, 3, 3],
+            depth: 1,
+            seed: 1,
+            chests_before: 0,
+            banners_before: 0,
+            min_y: -64,
+        };
+        let template = piece.template().expect("the tombstone template");
+        let glass_positions: Vec<[i32; 3]> = template
+            .blocks
+            .iter()
+            .filter(|block| {
+                templates::STATES[block.state as usize].name == "minecraft:black_stained_glass"
+            })
+            .map(|block| {
+                [
+                    i32::from(block.pos[0]),
+                    i32::from(block.pos[1]),
+                    i32::from(block.pos[2]),
+                ]
+            })
+            .collect();
+        assert!(!glass_positions.is_empty(), "the template marks a spawner");
+        let (blocks, _) = decorate(&piece, &mut NoWorld).expect("decorated");
+        for pos in &glass_positions {
+            let placed = blocks
+                .iter()
+                .find(|block| &block.pos == pos)
+                .expect("the marker cell is placed");
+            assert_eq!(
+                templates::STATES[placed.state as usize].name,
+                "minecraft:spawner",
+                "black glass becomes the tombstone spawner at {pos:?}"
+            );
+            assert_ne!(placed.payload, Payload::None, "it carries spawner data");
+        }
+    }
+
     #[test]
     fn the_readout_names_the_registered_type_and_a_piece_count() {
         let lines = status_lines();
@@ -2568,9 +3193,9 @@ mod tests {
             text.contains("betterdungeons:small_nether_dungeon"),
             "{text}"
         );
-        assert!(text.contains("99 templates"), "{text}");
-        assert!(text.contains("6 pools"), "{text}");
-        assert!(text.contains("9 processor lists"), "{text}");
+        assert!(text.contains("227 templates"), "{text}");
+        assert!(text.contains("33 pools"), "{text}");
+        assert!(text.contains("12 processor lists"), "{text}");
         let pieces = sample_assembly().expect("the sample assembly").pieces.len();
         assert_eq!(pieces, 5, "one shell plus four loot piles");
         assert!(text.contains(&format!("-> {pieces} pieces")), "{text}");

@@ -1,12 +1,17 @@
 #!/usr/bin/env python3
 """Carry the skeleton_dungeon and zombie_dungeon families into this package.
 
-The two families ship on `yungsapi:yung_jigsaw`, a type the game at this pin
-reads from data (`start.rs:372` -> `jigsaw::Draws::Yung`). Their Java-written
-processors cannot be carried: the engine refuses an unknown `processor_type`
-(`processor.rs:876`). The pinned `horizon-port-pack` carry drops those from the
-processor lists and keeps every `minecraft:rule`; its output is the oracle here,
-captured under `carry-work/new-carry/carry/` by
+Slice 6 (0.2.5) moved the two families onto this port's own `StructureType`s
+(`betterdungeons:skeleton_dungeon` / `betterdungeons:zombie_dungeon`),
+cloning slices 1/3: the templates, pools, loot tables, structure sets and
+biome tags stay carried, and only each structure definition's `type` is
+rewritten to the registered id. The Java-written processors still cannot be
+carried as data (the engine refuses an unknown `processor_type`,
+`processor.rs:876`), so the packaged processor lists keep the
+`horizon-port-pack` carry's `minecraft:rule` chains; the full chains run in
+the port's generated Rust (`tools/gen_tables.py` reads the jar's lists).
+The pinned `horizon-port-pack` carry's output is the oracle here, captured
+under `carry-work/new-carry/carry/` by
 
     ports/_shared/carry-work/mvs/bin/horizon-port-pack check <jar> carry-work/new-carry
 
@@ -39,6 +44,14 @@ EVIDENCE_TOOLS = os.path.join(PORT, "..", "_shared", "evidence", "betterdungeons
 # u16 length prefix, so both the prefix and the bytes change.
 CHAIN_OLD = b"\x00\x0fminecraft:chain"
 CHAIN_NEW = b"\x00\x14minecraft:iron_chain"
+
+# Slice 6: the jar's definitions name the library type `yungsapi:yung_jigsaw`;
+# the packaged ones name this port's registered types, as slice 1 rewrites the
+# small dungeon's.
+STRUCT_TYPES = {
+    "skeleton_dungeon": "betterdungeons:skeleton_dungeon",
+    "zombie_dungeon": "betterdungeons:zombie_dungeon",
+}
 
 
 def prefixes() -> list[str]:
@@ -100,6 +113,14 @@ def plan() -> dict[str, tuple[bytes, str]]:
                             else zlib.compress(decoded) if compression == "zlib"
                             else decoded)
                     transform = "minecraft:chain -> minecraft:iron_chain (%d string)" % n
+            stem = rel.rsplit("/", 1)[-1][:-len(".json")] if rel.endswith(".json") else None
+            if stem in STRUCT_TYPES and "/worldgen/structure/" in rel:
+                text = data.decode("utf-8")
+                marker = '"type": "yungsapi:yung_jigsaw"'
+                if marker not in text:
+                    raise SystemExit("%s no longer names yungsapi:yung_jigsaw" % rel)
+                data = text.replace(marker, '"type": "%s"' % STRUCT_TYPES[stem], 1).encode("utf-8")
+                transform = "type rewritten to %s (own StructureType)" % STRUCT_TYPES[stem]
             out[rel] = (data, transform)
     return out
 
@@ -166,8 +187,9 @@ def check_schema(files: dict[str, tuple[bytes, str]]) -> bool:
                         status = False
         elif "/worldgen/structure/" in rel and rel.endswith(".json"):
             doc = json.loads(data)
-            if doc.get("type") != "yungsapi:yung_jigsaw":
-                print("  %s has type %r, not the data route" % (rel, doc.get("type")))
+            stem = rel.rsplit("/", 1)[-1][:-len(".json")]
+            if doc.get("type") != STRUCT_TYPES.get(stem):
+                print("  %s has type %r, not this port's registered type" % (rel, doc.get("type")))
                 status = False
         elif "/worldgen/processor_list/" in rel and rel.endswith(".json"):
             for proc in json.loads(data).get("processors", []):

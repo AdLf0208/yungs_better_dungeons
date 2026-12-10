@@ -1,17 +1,22 @@
 id = "betterdungeons"
 name = "YUNG's Better Dungeons"
-version = "0.2.4"
+version = "0.2.5"
 description = """YUNG's Better Dungeons for Horizon. Slice 1 registers its own structure type
 (betterdungeons:small_dungeon_type), which assembles sixteen carried jigsaw templates, two pools
-and four processor chains. Slice 2 carries skeleton_dungeon and zombie_dungeon as data on the
+and four processor chains. Slice 2 carried skeleton_dungeon and zombie_dungeon as data on the
 engine's yungsapi:yung_jigsaw route: 128 templates, 27 pools, three processor lists with their
 vanilla minecraft:rule chains, five loot tables, two structure sets and two biome tags. Slice 3
 registers a second own structure type (betterdungeons:small_nether_dungeon), which assembles the
 jar's 83 nether templates through four pools and five processor chains (banner, head, lava block,
 entrance stairs, leg, mob spawner and rule). Slice 4 registers a third own structure type
 (betterdungeons:spider_dungeon), whose tunnels, nest and egg rooms are generated procedurally in
-Rust as the jar's hand-written pieces generate them, with the egg-room loot table carried. The
-aggregate tag and the two biome modifiers remain recorded gaps in notes.md."""
+Rust as the jar's hand-written pieces generate them, with the egg-room loot table carried. Slice 6
+registers the fourth and fifth own structure types (betterdungeons:skeleton_dungeon and
+betterdungeons:zombie_dungeon), which assemble the carried families' 128 templates through their
+27 pools and run the jar's Java processor chains in Rust (skeleton/zombie spawners, ruined bricks,
+legs, flower pots, stairs, cubbies, rot and tombstone sword spawners), so placed spawners carry
+their proper SpawnData. The aggregate tag and the two biome modifiers remain recorded gaps in
+notes.md."""
 authors = ["YUNGNICKYOUNG", "Acarii", "AdLf0208"]
 # A native mod: Rust in src/, compiled by the launcher against the game build [native] pins,
 # beside data/ and assets/. The id is the resource namespace and the only identity: Cargo's

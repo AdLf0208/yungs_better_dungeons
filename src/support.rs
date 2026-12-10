@@ -34,6 +34,15 @@ pub const NETHER_TYPE_ID: &str = "small_nether_dungeon";
 /// (`betterdungeons:spider_dungeon`), whose pieces are procedural.
 pub const SPIDER_TYPE_ID: &str = "spider_dungeon";
 
+/// The skeleton structure type's id (slice 6): registered under the mod's
+/// namespace as `betterdungeons:skeleton_dungeon`, which the packaged
+/// definition names.
+pub const SKELETON_TYPE_ID: &str = "skeleton_dungeon";
+
+/// The zombie structure type's id (slice 6), likewise
+/// `betterdungeons:zombie_dungeon`.
+pub const ZOMBIE_TYPE_ID: &str = "zombie_dungeon";
+
 /// The blocks the templates and the processor chains name, in [`templates::STATES`]
 /// order: requested once at registration, so every state has a key.
 static BLOCKS: OnceLock<Vec<BlockKey>> = OnceLock::new();
@@ -63,6 +72,8 @@ pub fn register(r: &mut dyn Registrar, _cx: &RegistrationContext) {
     r.register_structure_type(TYPE_ID, SmallDungeonType);
     r.register_structure_type(NETHER_TYPE_ID, SmallNetherDungeonType);
     r.register_structure_type(SPIDER_TYPE_ID, SpiderDungeonType);
+    r.register_structure_type(SKELETON_TYPE_ID, SkeletonDungeonType);
+    r.register_structure_type(ZOMBIE_TYPE_ID, ZombieDungeonType);
 }
 
 /// The registered type: `yungsapi:yung_jigsaw`'s assembly, as this port's own code.
@@ -150,6 +161,61 @@ impl StructureType for SpiderDungeonType {
             spec,
             states: Arc::new(states),
         }))
+    }
+}
+
+/// The registered skeleton type (slice 6): the same jigsaw assembly over the
+/// skeleton family's carried templates, pools and processor chains, whose
+/// spawner kinds write skeletons where the data route left the pig placeholder.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct SkeletonDungeonType;
+
+impl StructureType for SkeletonDungeonType {
+    /// Assemble the skeleton start and its pieces for `context`'s chunk.
+    fn find_generation_point(&self, context: &mut dyn GenerationContext) -> Option<FoundStructure> {
+        match generate(context, &pools::SKELETON_STRUCTURE) {
+            Ok(found) => Some(found),
+            Err(error) => {
+                *REFUSAL.lock().expect("the refusal slot is not poisoned") = Some(error);
+                None
+            }
+        }
+    }
+
+    /// Rebuild one saved skeleton piece from its tag.
+    fn load_piece(
+        &self,
+        metadata: &dyn BlockMetadata,
+        tag: &Compound,
+    ) -> Result<Arc<dyn StructurePiece>, StructureError> {
+        load_saved_piece(metadata, tag)
+    }
+}
+
+/// The registered zombie type (slice 6): the same assembly over the zombie
+/// family's carried templates, pools and processor chains.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct ZombieDungeonType;
+
+impl StructureType for ZombieDungeonType {
+    /// Assemble the zombie start and its pieces for `context`'s chunk.
+    fn find_generation_point(&self, context: &mut dyn GenerationContext) -> Option<FoundStructure> {
+        match generate(context, &pools::ZOMBIE_STRUCTURE) {
+            Ok(found) => Some(found),
+            Err(error) => {
+                *REFUSAL.lock().expect("the refusal slot is not poisoned") = Some(error);
+                None
+            }
+        }
+    }
+
+    /// Rebuild one saved zombie piece from its tag.
+    fn load_piece(
+        &self,
+        metadata: &dyn BlockMetadata,
+        tag: &Compound,
+    ) -> Result<Arc<dyn StructurePiece>, StructureError> {
+        load_saved_piece(metadata, tag)
     }
 }
 
@@ -479,6 +545,34 @@ impl StructurePiece for SmallDungeonPiece {
                 Payload::Spawner(mob) => {
                     context.block_entity(block.pos, spawner_nbt(mob));
                 }
+                Payload::SpawnerTuned(mob) => {
+                    context.block_entity(block.pos, spawner_tuned_nbt(mob));
+                }
+                Payload::SpawnerSword(mob) => {
+                    context.block_entity(block.pos, spawner_sword_nbt(mob));
+                }
+                Payload::BrewingStand => {
+                    context.block_entity(
+                        block.pos,
+                        compound([
+                            ("id", string("minecraft:brewing_stand")),
+                            ("Items", Tag::List(Vec::new())),
+                            ("BrewTime", Tag::Short(0)),
+                            ("Fuel", Tag::Short(0)),
+                        ]),
+                    );
+                }
+                Payload::Campfire => {
+                    context.block_entity(
+                        block.pos,
+                        compound([
+                            ("id", string("minecraft:campfire")),
+                            ("Items", Tag::List(Vec::new())),
+                            ("CookingTimes", Tag::IntArray(vec![0, 0, 0, 0])),
+                            ("CookingTotalTimes", Tag::IntArray(vec![0, 0, 0, 0])),
+                        ]),
+                    );
+                }
                 Payload::Skull => {
                     context.block_entity(block.pos, compound([("id", string("minecraft:skull"))]));
                 }
@@ -692,18 +786,60 @@ fn banner_nbt(banner: runtime::Banner) -> Compound {
     out
 }
 
-/// A spawner's saved data, in the shape the jar's `MobSpawnerProcessor` writes.
+/// A spawner's saved data, in the shape the jar's generic `MobSpawnerProcessor`
+/// writes (slice 1's defaults).
 fn spawner_nbt(mob: &str) -> Compound {
-    let entity = || Tag::Compound(compound([("id", string(mob))]));
+    spawner_nbt_inner(mob, false, 16, 6, 800)
+}
+
+/// A slice-6 spawner's saved data: `SkeletonMobSpawnerProcessor` tunes the
+/// required player range to 18, max nearby entities to 8 and max spawn delay
+/// to 650; `ZombieMobSpawnerProcessor` tunes max nearby entities to 8.
+fn spawner_tuned_nbt(mob: &str) -> Compound {
+    let (required_range, max_nearby, max_delay) = match mob {
+        "minecraft:skeleton" => (18, 8, 650),
+        "minecraft:zombie" => (16, 8, 800),
+        _ => (16, 6, 800),
+    };
+    spawner_nbt_inner(mob, false, required_range, max_nearby, max_delay)
+}
+
+/// A tombstone spawner's saved data: its skeleton holds an iron sword in its
+/// main hand (`ZombieTombstoneSpawnerProcessor` puts the sword's item-stack
+/// NBT into the entity's `HandItems`).
+fn spawner_sword_nbt(mob: &str) -> Compound {
+    spawner_nbt_inner(mob, true, 16, 6, 800)
+}
+
+fn spawner_nbt_inner(
+    mob: &str,
+    sword: bool,
+    required_range: i16,
+    max_nearby: i16,
+    max_delay: i16,
+) -> Compound {
+    let entity = || {
+        let mut entity = compound([("id", string(mob))]);
+        if sword {
+            entity.insert(
+                "HandItems".into(),
+                Tag::List(vec![Tag::Compound(compound([
+                    ("id", string("minecraft:iron_sword")),
+                    ("count", Tag::Byte(1)),
+                ]))]),
+            );
+        }
+        Tag::Compound(entity)
+    };
     let spawn_data = || Tag::Compound(compound([("entity", entity())]));
     compound([
         ("id", string("minecraft:mob_spawner")),
         ("Delay", Tag::Short(0)),
         ("MinSpawnDelay", Tag::Short(200)),
-        ("MaxSpawnDelay", Tag::Short(800)),
+        ("MaxSpawnDelay", Tag::Short(max_delay)),
         ("SpawnCount", Tag::Short(4)),
-        ("MaxNearbyEntities", Tag::Short(6)),
-        ("RequiredPlayerRange", Tag::Short(16)),
+        ("MaxNearbyEntities", Tag::Short(max_nearby)),
+        ("RequiredPlayerRange", Tag::Short(required_range)),
         ("SpawnRange", Tag::Short(4)),
         ("SpawnData", spawn_data()),
         (
@@ -880,6 +1016,48 @@ mod tests {
             panic!("potentials is a list");
         };
         assert_eq!(potentials.len(), 1);
+    }
+
+    #[test]
+    fn a_tuned_spawner_carries_the_skeleton_processors_ranges() {
+        let nbt = spawner_tuned_nbt("minecraft:skeleton");
+        let short = |name: &str| match lookup(&nbt, name) {
+            Some(Tag::Short(value)) => *value,
+            other => panic!("{name}: {other:?}"),
+        };
+        assert_eq!(short("RequiredPlayerRange"), 18);
+        assert_eq!(short("MaxNearbyEntities"), 8);
+        assert_eq!(short("MaxSpawnDelay"), 650);
+        let Tag::Compound(data) = lookup(&nbt, "SpawnData").expect("SpawnData") else {
+            panic!("SpawnData is a compound");
+        };
+        let Tag::Compound(entity) = lookup(data, "entity").expect("entity") else {
+            panic!("entity is a compound");
+        };
+        assert_eq!(text_of(entity, "id").as_deref(), Some("minecraft:skeleton"));
+    }
+
+    #[test]
+    fn a_tombstone_spawner_carries_its_sword() {
+        let nbt = spawner_sword_nbt("minecraft:skeleton");
+        let Tag::Compound(data) = lookup(&nbt, "SpawnData").expect("SpawnData") else {
+            panic!("SpawnData is a compound");
+        };
+        let Tag::Compound(entity) = lookup(data, "entity").expect("entity") else {
+            panic!("entity is a compound");
+        };
+        assert_eq!(text_of(entity, "id").as_deref(), Some("minecraft:skeleton"));
+        let Tag::List(hand) = lookup(entity, "HandItems").expect("HandItems") else {
+            panic!("HandItems is a list");
+        };
+        assert_eq!(hand.len(), 1);
+        let Tag::Compound(sword) = &hand[0] else {
+            panic!("the held item is a compound");
+        };
+        assert_eq!(
+            text_of(sword, "id").as_deref(),
+            Some("minecraft:iron_sword")
+        );
     }
 
     #[test]

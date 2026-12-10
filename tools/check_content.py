@@ -94,7 +94,8 @@ def check_registry() -> bool:
 
     biomes = set(os.listdir(os.path.join(RES, "data/minecraft/worldgen/biome")))
     biomes = {"minecraft:" + name[:-5] for name in biomes}
-    for tag_name in ("small_dungeon", "small_nether_dungeon", "spider_dungeon"):
+    for tag_name in ("small_dungeon", "small_nether_dungeon", "spider_dungeon",
+                     "skeleton_dungeon", "zombie_dungeon"):
         with open(os.path.join(PORT, "data/betterdungeons/tags/worldgen/biome/has_structure/"
                                      f"{tag_name}.json")) as f:
             tag = json.load(f)
@@ -162,6 +163,23 @@ def check_shape() -> bool:
     if spider_packaged.get("type") != "betterdungeons:spider_dungeon":
         print("  the spider definition's type is %r" % spider_packaged.get("type"))
         status = False
+    # Slice 6: the skeleton/zombie definitions name this port's registered
+    # types; every other key still says what the jar says (`carry_new.py`
+    # proves the bytes against its oracle).
+    for fam in ("skeleton_dungeon", "zombie_dungeon"):
+        path = "data/betterdungeons/worldgen/structure/%s.json" % fam
+        with zipfile.ZipFile(JAR) as jar:
+            fam_original = json.loads(jar.read(path))
+        fam_packaged = json.load(open(os.path.join(PORT, path)))
+        if fam_packaged.get("type") != "betterdungeons:%s" % fam:
+            print("  the %s definition's type is %r" % (fam, fam_packaged.get("type")))
+            status = False
+        for key, value in fam_original.items():
+            if key == "type":
+                continue
+            if fam_packaged.get(key) != value:
+                print("  %s %s differs: %r != %r" % (fam, key, fam_packaged.get(key), value))
+                status = False
     egg_loot = ("data/betterdungeons/loot_table/spider_dungeon/chests/"
                 "egg_room.json")
     if not os.path.exists(os.path.join(PORT, egg_loot)):
