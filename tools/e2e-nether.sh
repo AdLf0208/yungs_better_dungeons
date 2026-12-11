@@ -142,11 +142,13 @@ fi
 say "C. /betterdungeons status"
 STATUS=$(ctl command "betterdungeons status" | jq -r '.chat | join("\n")')
 echo "$STATUS"
-echo "$STATUS" | grep -q 'types: betterdungeons:small_dungeon_type, betterdungeons:small_nether_dungeon' \
+# Here-strings, not echo pipes: under pipefail grep -q exiting at the first
+# match SIGPIPEs the echo of the ~500-line readout (slice 8/9 measured).
+grep -q 'types: betterdungeons:small_dungeon_type, betterdungeons:small_nether_dungeon' <<<"$STATUS" \
     || fail "the readout does not name both registered structure types"
-echo "$STATUS" | grep -q '227 templates, 33 pools, 12 processor lists' \
+grep -q '227 templates, 33 pools, 12 processor lists' <<<"$STATUS" \
     || fail "the readout does not report what the package carries"
-echo "$STATUS" | grep -q 'last refusal' \
+grep -q 'last refusal' <<<"$STATUS" \
     && fail "the generator recorded a refusal: $STATUS"
 
 say "D. the same Nightly without the package"

@@ -9,7 +9,7 @@
 //!   per assembly, from the metadata the worker context lends.
 
 use crate::pools;
-use crate::runtime::{self, Payload, Piece, Rng, Rotation};
+use crate::runtime::{self, LiquidSettings, Payload, Piece, Rng, Rotation};
 use crate::spider;
 use crate::templates;
 use mod_api::{
@@ -684,6 +684,13 @@ impl StructurePiece for SmallDungeonPiece {
         tag.insert("Chests".into(), Tag::Int(spec.chests_before));
         tag.insert("Banners".into(), Tag::Int(spec.banners_before));
         tag.insert("MinY".into(), Tag::Int(spec.min_y));
+        tag.insert(
+            "Liquid".into(),
+            Tag::Byte(match spec.liquid_settings {
+                LiquidSettings::IgnoreWaterlogging => 0,
+                LiquidSettings::ApplyWaterlogging => 1,
+            }),
+        );
     }
 }
 
@@ -720,6 +727,13 @@ fn saved_spec(tag: &Compound) -> Option<Piece> {
         chests_before: int_of(tag, "Chests").unwrap_or(0),
         banners_before: int_of(tag, "Banners").unwrap_or(0),
         min_y: int_of(tag, "MinY").unwrap_or(-64),
+        // Saves from before slice 9 carry no byte: every carried definition
+        // is ignore_waterlogging, so absence reads as ignore, not the
+        // vanilla default.
+        liquid_settings: match int_of(tag, "Liquid").unwrap_or(0) {
+            1 => LiquidSettings::ApplyWaterlogging,
+            _ => LiquidSettings::IgnoreWaterlogging,
+        },
     })
 }
 
@@ -803,6 +817,11 @@ fn decode_config(tag: &Tag) -> Option<runtime::Config> {
         start_y: (low, high),
         max_distance,
         use_expansion_hack,
+        liquid_settings: LiquidSettings::decode(
+            text_of_tag(tag, "liquid_settings")
+                .as_deref()
+                .unwrap_or_default(),
+        ),
     })
 }
 
@@ -1017,6 +1036,7 @@ mod tests {
             chests_before: 1,
             banners_before: 0,
             min_y: -64,
+            liquid_settings: LiquidSettings::IgnoreWaterlogging,
         };
         let piece = SmallDungeonPiece {
             spec: spec.clone(),
@@ -1068,6 +1088,7 @@ mod tests {
             ),
             ("max_distance_from_center", Tag::Int(structure.max_distance)),
             ("use_expansion_hack", Tag::Byte(0)),
+            ("liquid_settings", string(structure.liquid_settings)),
         ]);
         let config = decode_config(&tag).expect("the carried config");
         assert!(runtime::config_supported(&config));

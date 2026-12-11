@@ -1,6 +1,6 @@
 id = "betterdungeons"
 name = "YUNG's Better Dungeons"
-version = "0.2.7"
+version = "0.2.8"
 description = """YUNG's Better Dungeons for Horizon. Slice 1 registers its own structure type
 (betterdungeons:small_dungeon_type), which assembles sixteen carried jigsaw templates, two pools
 and four processor chains. Slice 2 carried skeleton_dungeon and zombie_dungeon as data on the

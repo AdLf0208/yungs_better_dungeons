@@ -157,9 +157,11 @@ echo "pre-written config:"; cat "$SCRATCH/config/betterdungeons-server.toml"
 launch "$GAME" BetterDungeons
 STATUS_A=$(ctl command "betterdungeons status" | jq -r '.chat | join("\n")')
 echo "$STATUS_A"
-echo "$STATUS_A" | grep -q 'enableHeads=false' \
+# Here-strings, not echo pipes: under pipefail grep -q exiting at the first
+# match SIGPIPEs the echo of the ~500-line readout (slice 8/9 measured).
+grep -q 'enableHeads=false' <<<"$STATUS_A" \
     || fail "the readout does not name enableHeads=false: $STATUS_A"
-echo "$STATUS_A" | grep -q 'enableNetherBlocks=true' \
+grep -q 'enableNetherBlocks=true' <<<"$STATUS_A" \
     || fail "the readout does not name the other general toggle: $STATUS_A"
 BEFORE_SKULLS=$(skulls)
 echo "skulls before place (heads off): $BEFORE_SKULLS"
@@ -187,7 +189,7 @@ echo "written default config:"; cat "$CFG"
 grep -q '^enableHeads = true' "$CFG" || fail "the written default does not enable heads"
 STATUS_B=$(ctl command "betterdungeons status" | jq -r '.chat | join("\n")')
 echo "$STATUS_B"
-echo "$STATUS_B" | grep -q 'enableHeads=true' \
+grep -q 'enableHeads=true' <<<"$STATUS_B" \
     || fail "the readout does not name enableHeads=true: $STATUS_B"
 place_and_enter
 echo "find-block skull (brief form): $(count skull)"

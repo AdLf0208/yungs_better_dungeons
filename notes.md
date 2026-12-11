@@ -390,12 +390,13 @@ generation, not only through `/place`.
    adds `Template`/`Rotation`/`Seed`/`Chests`/`Banners`/`MinY`. A structure saved
    by a *different* mod version (different processor list) would load its template
    with this port's chain — documented, not solved.
-6. **Liquid settings**: the jar's `"liquid_settings": "ignore_waterlogging"` is
-   carried in `pools::STRUCTURE` and reported, but the port does not implement
-   waterlogging behaviour (it writes the template's own states); the engine's own
-   liquid handling is what applies.
-7. **`spawn_overrides`** are carried empty in the JSON and not read (the campaign
-   records that the engine ignores `spawn_overrides` for a mod's structures).
+6. **Liquid settings** — closed in slice 9 (below): decoded into
+   `runtime::Config`/`Piece`, gated in `config_supported`, applied in
+   `decorate` (`LiquidSettings`), and proved in game into a water column.
+7. **`spawn_overrides`** — closed in slice 9 for the three packs: the pin
+   engine does consume them (`horizon-client` `StructureSpawns`), and the
+   carried 1.21.1 `minCount`/`maxCount` pairs are now converted to 26.3's
+   `count` shape (the loader reads `count` only).
 
 ## Upstream defects fixed
 
@@ -1414,3 +1415,171 @@ unmodded control refusing the structure and `SELFTEST=1` inverting to
 `FAIL`/`EXIT:1`. (Re-check
 `blocked(PieceContext::set_block outside chunk_box)` for
 `ZombieMainStairsProcessor` at every new pin before other work.)
+
+## Slice 9 — gaps 6+7: liquid_settings + spawn_overrides (0.2.8)
+
+Skills: superpowers/using-superpowers, writing-plans, test-driven-development, systematic-debugging, verification-before-completion; BeautifulRust/rust-best-practices, rust-review, rust-port
+
+Pin: Horizon `11cd4438f756aa5ed1fb90802dfde0cf7a9e38be` + mixins
+`e59da9094f0c2fdda6c627fe9eff22dec6a906f0`. Class `content`, tier `data` with
+the deep native half. Package **0.2.8**: `betterdungeons.hmod` 535,395 B,
+SHA-256 `d30f3cd72c458fa95ac4d86177dcabea80cdc61048918c80ec12fdd4fd6bd97b`
+(changed from 0.2.7's 533,232 B / `fabf5431…`, so the patch bump stands).
+LGPL-3.0-only:
+publishable yes with this source; nothing published by this slice
+(orchestrator appends to PR #1926).
+
+### Gate first — measured, per part (evidence `liquid/gate-grep.log`)
+
+| part | pin surface at `11cd443` | verdict |
+|---|---|---|
+| `liquid_settings` (engine jigsaw route) | honoured: `horizon-world` `structure/start.rs:389` (`waterlogging = liquid_settings != ignore_waterlogging`), `jigsaw.rs:163-170` element override, `:685` decode | not this port's route: all five structures are own Mod types (`start.rs:449-457` Mod kind takes the whole definition as a config Tag; `:1635-1647` calls `find_generation_point` only), and the placement write (`native_structure_types.rs:183-202` → `legacy.rs:322-332` `write_block`) sets the port's state verbatim with no waterlogging adjustment |
+| `liquid_settings` (this port) | `runtime::Config` had no field; `support::decode_config` read neither field; `pools::StructureDef.liquid_settings` was carried + reported only. A pack edited to `apply_waterlogging` would have been silently placed dry | **implemented**: `LiquidSettings` decoded into `Config` + `Piece`, refused by `config_supported` when not the carried value, applied in `decorate` (`with_liquid`: ignore = template state verbatim; apply = world-water flip through the carried table). Spider pieces write no waterloggable block (cobweb/wool/cobble/cave_air/chest/spawner palette), so its definition's ignore is vacuous there |
+| `spawn_overrides` consumption | **consumed in `horizon-client`** (0 hits in `horizon-world` and `surface.json` — the dispatch-time claim re-measured true, but scoped too narrowly): `mobs/spawn_selection.rs:707-776` `StructureSpawns::load` (built bundle + `data/<ns>/worldgen/structure/*.json`), `:846-863` `mobs_at` first-referenced-structure rule, `game/mobs/natural_spawning.rs:1029-1052` locator. Engine test `mod_content_structure_modifier_tests.rs:77` loads packs from a built content root | **real consumption surface** — but see the count defect below |
+| spawn `count` shape | `horizon-client-render` `biome.rs:26-56` `parse_entries` reads **only** `count` (`number | minecraft:constant | {min_inclusive,max_inclusive}`). Vanilla 26.3 fortress entries use that shape. The jar/packaged entries carried 1.21.1 `minCount`/`maxCount`, which parse as (1,1) — each pack degenerated to one mob | **fixed**: `carry.py` (spider) and `carry_new.py` (skeleton/zombie) now convert `minCount`/`maxCount` → uniform `count`, mirroring horizon-port-pack's own `spawner()` upgrade (`upgrade/registries.rs:76-92`) which its carry output had not applied here. `check_content.py` pins the converted shape per definition |
+| `blocked(PieceContext::set_block outside chunk_box)` | unchanged: `structure_type.rs:291-307` (outside `chunk_box` skipped silently); `native_structure_types.rs:184-191` returns false outside the box | **still blocked**, re-checked at this pin before other work |
+
+Definition inventory (packaged, measured — the brief's "skeleton and spider
+packs, the rest `{}`" is corrected by the artefact: zombie carries one too):
+
+| definition | `liquid_settings` | `spawn_overrides` |
+|---|---|---|
+| `small_dungeon` | ignore | `{}` |
+| `small_nether_dungeon` | ignore | `{}` |
+| `skeleton_dungeon` | ignore | monster/piece: skeleton w100, count uniform 4..15 |
+| `zombie_dungeon` | ignore | monster/piece: zombie w100, count uniform 4..15 |
+| `spider_dungeon` | ignore | monster/piece: spider w100 4..15, cave_spider w50 4..8 |
+
+### TDD red → green
+
+Unit red (`liquid/red.log`, slot exit 101): 11 errors — `LiquidSettings`
+unresolved, the feature missing. Green: **63 unit tests passed** (59 + 4):
+`ignore_waterlogging_keeps_the_template_state_in_water`,
+`apply_waterlogging_takes_the_worlds_water`,
+`a_config_with_apply_waterlogging_is_refused`,
+`a_dry_template_block_placed_into_water_stays_dry` (decorate over a water
+world keeps every compared block's template waterlogged value).
+Content red (`liquid/content-red.log`, exit 1): the three packs in
+`minCount` shape against the pinned 26.3 `count` expectation. Green:
+`CONTENT CHECK:PASS` locally (`liquid/content-green.log` +
+`content-local-final.log`; remote run shows only the known `stair2_3.nbt`
+zlib oracle drift, slices 2–8 note).
+
+### What changed
+
+- **Pure rule** (`src/runtime.rs`): `LiquidSettings` (decode/name/
+  `waterlogged_after`), `Config.liquid_settings`, `Piece.liquid_settings`
+  (from the config at assembly; children inherit the parent piece's),
+  `config_matches` requires the carried value, `with_liquid` in `decorate`
+  flips a waterloggable state's `waterlogged` prop under apply (unreachable
+  for carried configs — the gate refuses apply — and identity under ignore,
+  which is every shipped definition). Readout config lines name
+  `liquid_settings ignore_waterlogging` per family.
+- **Glue** (`src/support.rs`): `decode_config` reads `liquid_settings`
+  (absent = vanilla default apply, refused by the gate); saved pieces carry
+  a `Liquid` byte (pre-slice-9 saves without it read as ignore — every
+  carried definition is ignore).
+- **Definitions** (`tools/carry.py`, `tools/carry_new.py`): spawn counts
+  converted to 26.3 `count` for skeleton/zombie/spider; manifests re-cut.
+  `tools/check_content.py` pins liquid + converted packs per definition and
+  exempts `spawn_overrides` from the jar-equality comparisons it now
+  legitimately differs on.
+- **Harness** (`tools/e2e-liquid.sh`, new): run 1 placed into stone — its
+  single 131,769-cell `fill` was refused over the 32,768 limit and the run
+  called the dry readbacks water proof. Found by reading the log, fixed
+  (banded fills, every reply asserted, water probed before the place), and
+  re-run valid. Run-1 log kept at `liquid/e2e-liquid-run1.log`.
+
+### Measured in game at `11cd443` on 0.2.8 (`tools/e2e-liquid.sh`)
+
+| leg | parsed result |
+|---|---|
+| water box | 5 banded fills `Successfully filled` (32,670/32,641/32,601/21,761/1,071); pre-place probe `ctl block 8 10 8` = `minecraft:water[level=0]` |
+| place into water | `Generated structure "betterdungeons:small_dungeon"`; stone_brick_stairs 8 placed |
+| dry readbacks | **8** `ctl block` readbacks `waterlogged=false` (e.g. `stone_brick_stairs[facing=north,half=top,shape=straight,waterlogged=false]` at `2 48 -4`), wet 0 |
+| built bundle (B1) | `parsed skeleton pack in built bundle: yes` — skeleton w100 count uniform 4..15, `bounding_box piece`, `liquid_settings ignore_waterlogging`, read from the game's built `structures.json` (the loader's first source) |
+| spawn watch (B2) | skeleton dungeon at (200,0) placed; player at depth y=-40 (868 stone bricks in radius); parsed `ctl entities` skeleton counts 2, 2, **5** at polls 1–3 (≥ the pack's minCount 4; positions inside the piece logged, e.g. `[205.5,-50,7.6]`) |
+| control (no package) | same water box probed in place; `There is no structure with type "betterdungeons:small_dungeon"`; 0 stone bricks, 0 stairs |
+| `SELFTEST=1` | `FAIL: SELFTEST: 8 dry readback(s) into water, so the assertion is alive` + `E2E EXIT:1` |
+| control-only run (`GAME=$CONTROL_GAME`) | refuse + `FAIL` + `E2E EXIT:1` |
+
+Honest limit on B2: natural spawns inside the piece are the engine's
+consumption path, and the watch proves skeletons reaching ≥5 near the
+player inside the placed piece (the definition's own pack floor is 4) with
+the bundle shape pinned separately; biome skeletons underground are the
+same species, so the count is not species-differential — the differential
+is the parsed bundle the loader consumes plus the pack-floor count.
+
+Regressions on 0.2.8, same run, all `PASS` + `E2E EXIT:0`: slice-1 small
+(20 stone bricks, 4 polished andesite, 107 mossy cobblestone, 331 cave air,
+1 spawner, 2 chests); slice-3 nether (2082 nether bricks, 57 stairs, blaze
+spawner); slice-5/6 `e2e-new` (skeleton/zombie shells, family spawner
+SpawnData, no pig); spider (484 cobwebs, nearest read back via `ctl block`);
+gap2 (plains monster_room/deep removed, own structure places); config
+(heads-off skull sum 0 vs default-on 1, readout names both toggles). The
+first attempt at the nether/spider/config legs failed on their readout
+greps with the expected text present in the log — the slice-8 SIGPIPE class
+(`echo "$STATUS" | grep -q` under `pipefail`), present in those three
+scripts and only previously fixed in `e2e.sh`; all three now use
+here-strings (slice-8 precedent) and re-ran green (`liquid/regress-*-2.log`
+in the owned evidence dir; canonical logs in `betterdungeons-e2e/`).
+Headless legs: no screenshot oracle is claimed.
+
+### Verification
+
+Ladder (`tools/check.sh` via `build-slot.sh`, remote;
+`liquid/ladder-final.log`): unit **63 passed**; clippy `-D warnings` clean;
+`cargo fmt --check` clean; `cargo horizon-mod check` exit 0; `fits` →
+**`11cd443  made for`**; package rebuilt (sha above). The remote run's
+content check fails only on the known remote-zlib oracle drift
+(`stair2_3.nbt`) so `CHECK_EXIT:1` remotely; locally
+`CONTENT CHECK:PASS` (`liquid/content-local-final.log`, exit 0) — local
+PASS is the evidence, per brief.
+
+### Coverage after this slice
+
+| family | status | proof |
+|---|---|---|
+| `small_dungeon` | tested | slice-1 leg re-run (regressions below) + liquid leg above |
+| `skeleton_dungeon` | tested | `e2e-new` re-run + bundle pack + spawn watch above |
+| `zombie_dungeon` | tested | `e2e-new` re-run; pack shape pinned in content check (same loader path as skeleton, bundle-proved) |
+| `small_nether_dungeon` | tested | slice-3 leg re-run |
+| `spider_dungeon` | tested | spider leg re-run; pack shape pinned in content check |
+| skeleton/zombie Java processors | tested, one part blocked | slice 6; `blocked(PieceContext::set_block outside chunk_box)` re-checked this pin, still absent |
+| aggregate `better_dungeons` tag | tested | slice 7 |
+| `vanilla_dungeon_removal` biome modifier | tested | slice 7 |
+| `remove_basalt_columns_feature_in` / `remove_delta_feature_in` tags | blocked | `blocked(yungsapi namespace not owned; consumer modifier absent)` |
+| config `enableHeads` | tested | slice 8, heads-off/on re-run below |
+| config `enableNetherBlocks`, `enableOreProps`, banner/chest counts | tested (unit) | slice 8 |
+| config nether `enabled` + `bannerMaxCount` | implemented, default-on deviation | slice 8 |
+| config spawner-drop toggles | blocked | `blocked(no spawner-mob drop hook; vanilla drops retained)` — parsed + named only |
+| config zombie staircase length | blocked | `blocked(PieceContext::set_block outside chunk_box)` — parsed + named only |
+| `liquid_settings ignore_waterlogging` (all five) | tested | this section: config gate + rule unit tests; in-game dry readbacks 8 into a probed water column; control refusal; `SELFTEST=1` `EXIT:1` |
+| `spawn_overrides` packs (skeleton/zombie/spider) | tested (skeleton in game; zombie/spider bundle + content-pinned) | this section: count conversion, built-bundle parse, skeleton watch ≥4 |
+
+## Next slice
+
+**Family:** blocked-symbol re-verification at the next pin — every remaining
+gap in this port is a `blocked(<symbol>)` or a recorded deviation, so the
+slice is a pin-surface gate first, then the first unblocked part.
+**Exact gap lines:** config spawner-drop toggles
+"`blocked(no spawner-mob drop hook; vanilla drops retained)`"; zombie
+staircase "parsed + named, `blocked(PieceContext::set_block outside
+chunk_box)`"; yungsapi tags
+"`blocked(yungsapi namespace not owned; consumer modifier absent)`"
+(notes §Gaps + slice-9 coverage).
+**Why it fits the tier:** `tier data` with the deep native half; each
+unblock is definition/glue data the port already carries parsed and named,
+so the slice is a surface gate plus, if a symbol lands, wiring the named
+toggle/processor — no new mechanics beyond the definitions.
+**In-game assertion:** gate first with a grep log over the new pin (spawner
+drop hook in `surface.json`/SDK, `PieceContext` write surface in
+`structure_type.rs`, a `yungsapi` consumer). If `set_block` gains an
+outside-`chunk_box` (or cross-chunk) write: place
+`betterdungeons:zombie_dungeon`, read back the surface staircase blocks
+outside the start chunk via `ctl block` (count 0→≥1 of the processor's
+staircase cells), with the unmodded control refusing the structure and
+`SELFTEST=1` inverting to `FAIL`/`EXIT:1`. If a spawner-mob drop hook
+lands: kill a blaze from a placed nether spawner via `ctl` and assert the
+rod drop appears/disappears with `blazesDropBlazeRods` toggled in the
+server config (parsed drop count), same control/`SELFTEST` shape.

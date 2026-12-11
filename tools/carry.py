@@ -94,6 +94,38 @@ def sha256(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
+def convert_spawns(raw: bytes) -> bytes:
+    """1.21.1 `minCount`/`maxCount` -> 26.3 `count` in `spawn_overrides`.
+
+    The pin's spawn loader parses `count` only (horizon-client-render
+    `parse_entries`); the jar's pair is dead data at 26.3 and each pack
+    degenerated to one mob. Shape mirrors horizon-port-pack's own
+    `spawner()` upgrade. No packs, no change (bytes preserved).
+    """
+    import json as _json
+
+    doc = _json.loads(raw.decode("utf-8"))
+    changed = False
+    for category in (doc.get("spawn_overrides") or {}).values():
+        for entry in category.get("spawns", []):
+            if "minCount" in entry and "maxCount" in entry:
+                lo = entry.pop("minCount")
+                hi = entry.pop("maxCount")
+                entry["count"] = (
+                    lo
+                    if lo == hi
+                    else {
+                        "type": "minecraft:uniform",
+                        "min_inclusive": lo,
+                        "max_inclusive": hi,
+                    }
+                )
+                changed = True
+    if not changed:
+        return raw
+    return _json.dumps(doc, indent=2).encode("utf-8")
+
+
 def rewrite_structure(raw: bytes) -> bytes:
     """The jar's definition with only `type` replaced, keys kept in file order."""
     text = raw.decode("utf-8")
@@ -118,8 +150,10 @@ def plan():
                           "type rewritten to %s" % CARRIED_TYPE)
         out[NETHER_STRUCTURE] = (z.read(NETHER_STRUCTURE), NETHER_STRUCTURE,
                                  "verbatim (type is the registered id)")
-        out[SPIDER_STRUCTURE] = (z.read(SPIDER_STRUCTURE), SPIDER_STRUCTURE,
-                                 "verbatim (type is the registered id)")
+        out[SPIDER_STRUCTURE] = (convert_spawns(z.read(SPIDER_STRUCTURE)),
+                                 SPIDER_STRUCTURE,
+                                 "type is the registered id; spawn counts in "
+                                 "26.3 count shape (slice 9)")
         out[LICENCE_TARGET] = (z.read(LICENCE), LICENCE, "verbatim")
         for name in EVIDENCE:
             target = os.path.join("carry-work", "jar", name.split("worldgen/")[-1])

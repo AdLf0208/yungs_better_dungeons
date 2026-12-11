@@ -156,10 +156,15 @@ def check_shape() -> bool:
     with zipfile.ZipFile(JAR) as jar:
         spider_original = json.loads(jar.read(spider_path))
     spider_packaged = json.load(open(os.path.join(PORT, spider_path)))
-    if spider_packaged != spider_original:
-        print("  the spider definition differs from the jar's: %r != %r"
-              % (spider_packaged, spider_original))
-        status = False
+    # Every key but `spawn_overrides` must equal the jar's; the pack's counts
+    # are pinned in 26.3 shape in the slice-9 block below.
+    for key, value in spider_original.items():
+        if key == "spawn_overrides":
+            continue
+        if spider_packaged.get(key) != value:
+            print("  the spider definition's %s differs from the jar's: %r != %r"
+                  % (key, spider_packaged.get(key), value))
+            status = False
     if spider_packaged.get("type") != "betterdungeons:spider_dungeon":
         print("  the spider definition's type is %r" % spider_packaged.get("type"))
         status = False
@@ -175,11 +180,57 @@ def check_shape() -> bool:
             print("  the %s definition's type is %r" % (fam, fam_packaged.get("type")))
             status = False
         for key, value in fam_original.items():
-            if key == "type":
+            if key in ("type", "spawn_overrides"):
                 continue
             if fam_packaged.get(key) != value:
                 print("  %s %s differs: %r != %r" % (fam, key, fam_packaged.get(key), value))
                 status = False
+    # Slice 9 (gaps 6+7): every definition is `ignore_waterlogging`, and the
+    # three monster packs use 26.3's `count` shape. The jar writes 1.21.1's
+    # `minCount`/`maxCount`, which the pin's spawn loader never reads (it
+    # parses `count` only, horizon-client-render biome.rs parse_entries),
+    # so a verbatim carry silently degenerated each pack to one mob.
+    expected_spawns = {
+        "small_dungeon": {},
+        "small_nether_dungeon": {},
+        "skeleton_dungeon": {"monster": [{
+            "type": "minecraft:skeleton", "weight": 100,
+            "count": {"type": "minecraft:uniform",
+                      "min_inclusive": 4, "max_inclusive": 15}}]},
+        "zombie_dungeon": {"monster": [{
+            "type": "minecraft:zombie", "weight": 100,
+            "count": {"type": "minecraft:uniform",
+                      "min_inclusive": 4, "max_inclusive": 15}}]},
+        "spider_dungeon": {"monster": [
+            {"type": "minecraft:spider", "weight": 100,
+             "count": {"type": "minecraft:uniform",
+                       "min_inclusive": 4, "max_inclusive": 15}},
+            {"type": "minecraft:cave_spider", "weight": 50,
+             "count": {"type": "minecraft:uniform",
+                       "min_inclusive": 4, "max_inclusive": 8}}]},
+    }
+    for fam, spawns in expected_spawns.items():
+        path = "data/betterdungeons/worldgen/structure/%s.json" % fam
+        doc = json.load(open(os.path.join(PORT, path)))
+        if doc.get("liquid_settings") != "ignore_waterlogging":
+            print("  the %s definition's liquid_settings is %r, not "
+                  "ignore_waterlogging" % (fam, doc.get("liquid_settings")))
+            status = False
+        overrides = doc.get("spawn_overrides") or {}
+        for category, entries in spawns.items():
+            got = (overrides.get(category) or {}).get("spawns")
+            if (overrides.get(category) or {}).get("bounding_box") != "piece":
+                print("  the %s %s bounding_box is not piece" % (fam, category))
+                status = False
+            if got != entries:
+                print("  the %s %s spawns are %r, not the 26.3 count shape %r"
+                      % (fam, category, got, entries))
+                status = False
+        if not spawns and overrides:
+            print("  the %s definition carries spawn_overrides %r, not {}"
+                  % (fam, overrides))
+            status = False
+
     egg_loot = ("data/betterdungeons/loot_table/spider_dungeon/chests/"
                 "egg_room.json")
     if not os.path.exists(os.path.join(PORT, egg_loot)):

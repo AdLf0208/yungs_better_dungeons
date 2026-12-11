@@ -91,6 +91,36 @@ def decode_nbt(raw: bytes) -> tuple[bytes, str]:
     return raw, "raw"
 
 
+def convert_spawns(raw: bytes) -> bytes:
+    """1.21.1 `minCount`/`maxCount` -> 26.3 `count` in `spawn_overrides`.
+
+    The pin's spawn loader parses `count` only (horizon-client-render
+    `parse_entries`); the carry oracle kept the jar's pair, so each pack
+    degenerated to one mob. Shape mirrors horizon-port-pack's own
+    `spawner()` upgrade. No packs, no change (bytes preserved).
+    """
+    doc = json.loads(raw.decode("utf-8"))
+    changed = False
+    for category in (doc.get("spawn_overrides") or {}).values():
+        for entry in category.get("spawns", []):
+            if "minCount" in entry and "maxCount" in entry:
+                lo = entry.pop("minCount")
+                hi = entry.pop("maxCount")
+                entry["count"] = (
+                    lo
+                    if lo == hi
+                    else {
+                        "type": "minecraft:uniform",
+                        "min_inclusive": lo,
+                        "max_inclusive": hi,
+                    }
+                )
+                changed = True
+    if not changed:
+        return raw
+    return json.dumps(doc, indent=2).encode("utf-8")
+
+
 def plan() -> dict[str, tuple[bytes, str]]:
     """Every packaged file: its final bytes and the transform applied."""
     if not os.path.isdir(ORIGIN):
@@ -115,12 +145,13 @@ def plan() -> dict[str, tuple[bytes, str]]:
                     transform = "minecraft:chain -> minecraft:iron_chain (%d string)" % n
             stem = rel.rsplit("/", 1)[-1][:-len(".json")] if rel.endswith(".json") else None
             if stem in STRUCT_TYPES and "/worldgen/structure/" in rel:
-                text = data.decode("utf-8")
+                text = convert_spawns(data).decode("utf-8")
                 marker = '"type": "yungsapi:yung_jigsaw"'
                 if marker not in text:
                     raise SystemExit("%s no longer names yungsapi:yung_jigsaw" % rel)
                 data = text.replace(marker, '"type": "%s"' % STRUCT_TYPES[stem], 1).encode("utf-8")
-                transform = "type rewritten to %s (own StructureType)" % STRUCT_TYPES[stem]
+                transform = ("type rewritten to %s (own StructureType); spawn "
+                             "counts in 26.3 count shape (slice 9)") % STRUCT_TYPES[stem]
             out[rel] = (data, transform)
     return out
 

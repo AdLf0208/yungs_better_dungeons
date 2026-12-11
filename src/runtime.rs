@@ -247,6 +247,49 @@ impl Box3 {
     }
 }
 
+/// How placement treats a waterloggable block where the world holds water:
+/// the definition's `liquid_settings` (vanilla `LiquidSettings`). Every
+/// carried definition is `ignore_waterlogging`; `apply_waterlogging` is
+/// vanilla's default when the key is absent.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum LiquidSettings {
+    /// Keep the template block's own `waterlogged` value.
+    IgnoreWaterlogging,
+    /// Take `waterlogged` from the world's fluid at the position.
+    #[default]
+    ApplyWaterlogging,
+}
+
+impl LiquidSettings {
+    /// The definition word for this setting.
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::IgnoreWaterlogging => "ignore_waterlogging",
+            Self::ApplyWaterlogging => "apply_waterlogging",
+        }
+    }
+
+    /// Decode a definition word; anything else is vanilla's default.
+    #[must_use]
+    pub fn decode(text: &str) -> Self {
+        match text {
+            "ignore_waterlogging" => Self::IgnoreWaterlogging,
+            _ => Self::ApplyWaterlogging,
+        }
+    }
+
+    /// The `waterlogged` value a placed block carries: under ignore, the
+    /// template's own; under apply, whether the world there holds water.
+    #[must_use]
+    pub const fn waterlogged_after(self, template_waterlogged: bool, in_water: bool) -> bool {
+        match self {
+            Self::IgnoreWaterlogging => template_waterlogged,
+            Self::ApplyWaterlogging => in_water,
+        }
+    }
+}
+
 /// The structure definition a pack's `worldgen/structure` JSON carries, decoded.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Config {
@@ -262,6 +305,8 @@ pub struct Config {
     pub max_distance: i32,
     /// `use_expansion_hack`.
     pub use_expansion_hack: bool,
+    /// `liquid_settings`.
+    pub liquid_settings: LiquidSettings,
 }
 
 /// Whether `config` is one this port's carried tables can assemble.
@@ -284,6 +329,7 @@ fn config_matches(config: &Config, carried: &pools::StructureDef) -> bool {
         && config.start_y == carried.start_y
         && config.max_distance == carried.max_distance
         && !config.use_expansion_hack
+        && config.liquid_settings == LiquidSettings::decode(carried.liquid_settings)
 }
 
 /// One placed piece: a template, a rotation and where its origin sits.
@@ -309,6 +355,9 @@ pub struct Piece {
     pub banners_before: i32,
     /// The level's minimum block Y, for the support legs' floor.
     pub min_y: i32,
+    /// The definition's `liquid_settings`, kept so placement waterlogs (or
+    /// does not) exactly as the definition that generated the piece asked.
+    pub liquid_settings: LiquidSettings,
 }
 
 impl Piece {
@@ -405,6 +454,7 @@ pub fn assemble(
         chests_before: 0,
         banners_before: 0,
         min_y,
+        liquid_settings: config.liquid_settings,
     }];
 
     // The structure's own bounds: the start's centre ± max_distance, and the
@@ -628,6 +678,7 @@ fn choose(
                     chests_before: 0,
                     banners_before: 0,
                     min_y,
+                    liquid_settings: pieces[parent].liquid_settings,
                 };
                 let candidate_box = piece.bounding_box();
                 if candidate_box.min[1] < bounds.min[1] || candidate_box.max[1] > bounds.max[1] {
@@ -1236,6 +1287,46 @@ pub struct Counts {
     pub banners: i32,
 }
 
+/// A placed block's state after the definition's liquid rule: under
+/// `ignore_waterlogging` the processors' state stands verbatim (the carried
+/// definitions' behaviour, and what the glue has always written); under
+/// `apply_waterlogging` a state carrying `waterlogged` flips to the value
+/// the world's water at its cell asks for, through the carried table's
+/// matching variant when it has one. A world that cannot answer reads as
+/// dry land. Apply is refused for carried configs (`config_supported`), so
+/// this branch is the rule's completion, not a shipped generation path.
+fn with_liquid(piece: &Piece, state: u16, pos: [i32; 3], world: &mut dyn World) -> u16 {
+    if piece.liquid_settings == LiquidSettings::IgnoreWaterlogging {
+        return state;
+    }
+    let current = templates::STATES[state as usize];
+    let Some((_, wet)) = current
+        .props
+        .iter()
+        .find(|(name, _)| *name == "waterlogged")
+    else {
+        return state;
+    };
+    let in_water = world
+        .block(pos)
+        .is_some_and(|block| block.name == "minecraft:water");
+    let wanted = piece
+        .liquid_settings
+        .waterlogged_after(*wet == "true", in_water);
+    if wanted == (*wet == "true") {
+        return state;
+    }
+    let mut props: Vec<(&str, &str)> = Vec::with_capacity(current.props.len());
+    props.extend(current.props.iter().map(|(name, value)| {
+        if *name == "waterlogged" {
+            (*name, if wanted { "true" } else { "false" })
+        } else {
+            (*name, *value)
+        }
+    }));
+    cuboid(current.name, &props).unwrap_or(state)
+}
+
 /// Decorate one piece and answer its blocks in template order.
 ///
 /// The processors run in the order the pool's processor list names them, one
@@ -1287,6 +1378,7 @@ pub fn decorate(
             }
         }
         if keep {
+            let state = with_liquid(piece, state, pos, world);
             out.push(Placed {
                 pos,
                 state,
@@ -2277,14 +2369,15 @@ pub fn status_lines_with(settings: &settings::Settings) -> Vec<std::string::Stri
     ] {
         lines.push(format!(
             "  config ({label}): start_pool {}, start_jigsaw {}, size {}, start_height {:?}, \
-             max_distance {}, step {}, biomes {}",
+             max_distance {}, step {}, biomes {}, liquid_settings {}",
             def.start_pool,
             def.start_jigsaw.unwrap_or("(none)"),
             def.size,
             def.start_y,
             def.max_distance,
             def.step,
-            def.biomes
+            def.biomes,
+            def.liquid_settings
         ));
         lines.push(format!(
             "  set ({label}): salt {}, spacing {}, separation {}",
@@ -2360,6 +2453,7 @@ fn config_of(def: &pools::StructureDef) -> Config {
         start_y: def.start_y,
         max_distance: def.max_distance,
         use_expansion_hack: def.use_expansion_hack,
+        liquid_settings: LiquidSettings::decode(def.liquid_settings),
     }
 }
 
@@ -2469,6 +2563,7 @@ mod tests {
             start_y: pools::STRUCTURE.start_y,
             max_distance: pools::STRUCTURE.max_distance,
             use_expansion_hack: pools::STRUCTURE.use_expansion_hack,
+            liquid_settings: LiquidSettings::decode(pools::STRUCTURE.liquid_settings),
         }
     }
 
@@ -2871,6 +2966,94 @@ mod tests {
     }
 
     #[test]
+    fn ignore_waterlogging_keeps_the_template_state_in_water() {
+        // Gap 6: every carried definition is `ignore_waterlogging`, so a
+        // template block saved dry stays dry where the world holds water,
+        // and a wet template block stays wet on land.
+        assert_eq!(
+            LiquidSettings::decode("ignore_waterlogging"),
+            LiquidSettings::IgnoreWaterlogging
+        );
+        assert_eq!(
+            LiquidSettings::IgnoreWaterlogging.name(),
+            "ignore_waterlogging"
+        );
+        assert!(!LiquidSettings::IgnoreWaterlogging.waterlogged_after(false, true));
+        assert!(LiquidSettings::IgnoreWaterlogging.waterlogged_after(true, false));
+    }
+
+    #[test]
+    fn apply_waterlogging_takes_the_worlds_water() {
+        // Vanilla's default: placement waterlogs from the world, not the
+        // template, in both directions.
+        assert_eq!(
+            LiquidSettings::decode("apply_waterlogging"),
+            LiquidSettings::ApplyWaterlogging
+        );
+        assert!(LiquidSettings::ApplyWaterlogging.waterlogged_after(false, true));
+        assert!(!LiquidSettings::ApplyWaterlogging.waterlogged_after(true, false));
+    }
+
+    #[test]
+    fn a_config_with_apply_waterlogging_is_refused() {
+        // No carried definition uses apply_waterlogging; a pack edited to
+        // ask for it is refused rather than silently placed dry (the
+        // slice-1 config philosophy).
+        let mut wrong = config();
+        wrong.liquid_settings = LiquidSettings::ApplyWaterlogging;
+        assert!(!config_supported(&wrong));
+    }
+
+    #[test]
+    fn a_dry_template_block_placed_into_water_stays_dry() {
+        // Decorate over a world of water: every placed block that both runs
+        // place keeps the waterlogged value its template state carried.
+        struct Water;
+        impl World for Water {
+            fn block(&mut self, _pos: [i32; 3]) -> Option<BlockInfo> {
+                Some(BlockInfo {
+                    name: "minecraft:water".to_owned(),
+                    air: false,
+                    solid: false,
+                })
+            }
+        }
+        fn waterlogged_of(state: u16) -> Option<bool> {
+            templates::STATES[state as usize]
+                .props
+                .iter()
+                .find(|(name, _)| *name == "waterlogged")
+                .map(|(_, value)| *value == "true")
+        }
+        let mut dry = 0;
+        for piece in &assembly(3).pieces {
+            let (in_water, _) =
+                decorate(piece, &mut Water, &settings::Settings::default()).expect("decorated");
+            let (on_land, _) =
+                decorate(piece, &mut NoWorld, &settings::Settings::default()).expect("decorated");
+            let land: std::collections::BTreeMap<_, _> = on_land
+                .iter()
+                .filter_map(|block| waterlogged_of(block.state).map(|wet| (block.pos, wet)))
+                .collect();
+            for block in &in_water {
+                if let (Some(wet), Some(land_wet)) =
+                    (waterlogged_of(block.state), land.get(&block.pos).copied())
+                {
+                    assert_eq!(
+                        wet, land_wet,
+                        "the block at {:?} changed its waterlogged value in water",
+                        block.pos
+                    );
+                    if !wet {
+                        dry += 1;
+                    }
+                }
+            }
+        }
+        assert!(dry >= 1, "no dry waterloggable block was placed");
+    }
+
+    #[test]
     fn the_decoration_keeps_at_most_two_chests_and_two_banners() {
         for seed in 0..64 {
             let assembly = assembly(seed);
@@ -2943,6 +3126,7 @@ mod tests {
             chests_before: 0,
             banners_before: 0,
             min_y: -64,
+            liquid_settings: LiquidSettings::IgnoreWaterlogging,
         };
         let pickle = cuboid(
             "minecraft:sea_pickle",
@@ -3021,6 +3205,7 @@ mod tests {
             chests_before: 0,
             banners_before: 0,
             min_y: i32::MIN,
+            liquid_settings: LiquidSettings::IgnoreWaterlogging,
         };
         let Some(glass) = cuboid("minecraft:yellow_stained_glass", &[]) else {
             return;
@@ -3084,6 +3269,7 @@ mod tests {
             chests_before: 0,
             banners_before: 0,
             min_y: -64,
+            liquid_settings: LiquidSettings::IgnoreWaterlogging,
         };
         let glass = cuboid("minecraft:yellow_stained_glass", &[]);
         let Some(glass) = glass else {
@@ -3147,6 +3333,7 @@ mod tests {
             chests_before: 0,
             banners_before: 0,
             min_y: -64,
+            liquid_settings: LiquidSettings::IgnoreWaterlogging,
         };
         let air = state_named("minecraft:air").expect("air");
         let mut state = air;
@@ -3177,6 +3364,7 @@ mod tests {
             start_y: (35, 100),
             max_distance: 80,
             use_expansion_hack: false,
+            liquid_settings: LiquidSettings::IgnoreWaterlogging,
         }
     }
 
@@ -3250,6 +3438,7 @@ mod tests {
             chests_before: 0,
             banners_before: 0,
             min_y: -64,
+            liquid_settings: LiquidSettings::IgnoreWaterlogging,
         };
         let template = piece.template().expect("the nether shell template");
         let markers: Vec<&str> = template
@@ -3305,6 +3494,7 @@ mod tests {
             start_y: (-50, -30),
             max_distance: 80,
             use_expansion_hack: false,
+            liquid_settings: LiquidSettings::IgnoreWaterlogging,
         }
     }
 
@@ -3317,6 +3507,7 @@ mod tests {
             start_y: (50, 51),
             max_distance: 120,
             use_expansion_hack: false,
+            liquid_settings: LiquidSettings::IgnoreWaterlogging,
         }
     }
 
@@ -3495,6 +3686,7 @@ mod tests {
             chests_before: 0,
             banners_before: 0,
             min_y: -64,
+            liquid_settings: LiquidSettings::IgnoreWaterlogging,
         };
         let template = piece.template().expect("the tombstone template");
         let glass_positions: Vec<[i32; 3]> = template
@@ -3717,6 +3909,7 @@ unknownKey = true
             chests_before: 0,
             banners_before: 0,
             min_y: -64,
+            liquid_settings: LiquidSettings::IgnoreWaterlogging,
         };
         let step = pools::PROCESSOR_LISTS
             .iter()
@@ -3768,6 +3961,7 @@ unknownKey = true
             chests_before: 0,
             banners_before: 0,
             min_y: -64,
+            liquid_settings: LiquidSettings::IgnoreWaterlogging,
         };
         let ore_step = pools::PROCESSOR_LISTS
             .iter()
