@@ -170,15 +170,18 @@ say "C. /betterdungeons status"
 STATUS=$(ctl command "betterdungeons status" | jq -r '.chat | join("\n")')
 echo "$STATUS"
 if [ "$SELFTEST" != 1 ]; then
-    echo "$STATUS" | grep -q 'types: betterdungeons:small_dungeon_type, betterdungeons:small_nether_dungeon' \
+    # Here-strings, not echo pipes: the readout runs to hundreds of lines
+    # (the zombie sample), grep -q exits at the first match and `pipefail`
+    # would turn echo's SIGPIPE into a failed assertion (slice 8 measured).
+    grep -q 'types: betterdungeons:small_dungeon_type, betterdungeons:small_nether_dungeon' <<<"$STATUS" \
         || fail "the readout does not name the registered structure types"
-    echo "$STATUS" | grep -q '227 templates, 33 pools, 12 processor lists' \
+    grep -q '227 templates, 33 pools, 12 processor lists' <<<"$STATUS" \
         || fail "the readout does not report what the package carries"
-    echo "$STATUS" | grep -q 'sample nether: chunk (2, 3), seed 20261105' \
+    grep -q 'sample nether: chunk (2, 3), seed 20261105' <<<"$STATUS" \
         || fail "the readout does not report the nether sample assembly"
-    echo "$STATUS" | grep -q 'sample: chunk (2, 3), seed 20261105 -> 5 pieces' \
+    grep -q 'sample: chunk (2, 3), seed 20261105 -> 5 pieces' <<<"$STATUS" \
         || fail "the readout does not report the deterministic sample assembly"
-    echo "$STATUS" | grep -q 'last refusal' \
+    grep -q 'last refusal' <<<"$STATUS" \
         && fail "the generator recorded a refusal: $STATUS"
 fi
 

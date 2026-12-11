@@ -378,10 +378,10 @@ generation, not only through `/place`.
    `remove_delta_feature_in`), not modifiers in this jar: their consumer is
    the unported yungsapi library, so they stand
    `blocked(yungsapi namespace not owned; consumer modifier absent)`.
-3. **The config file** — defaults compiled in (`src/runtime.rs`,
-   `mod settings`); no config screen, no `enableHeads=false` /
-   `enableNetherBlocks=false` / `enableOreProps=false` path to toggle them at run
-   time.
+3. **The config file** — closed in slice 8 (below): `betterdungeons-server.toml`
+   (`ConfigKind::Server`) parsed into `runtime::settings::Settings` and read at
+   generation; the spawner-drop and zombie-staircase toggles are parsed/named
+   but `blocked(...)` there. No config screen.
 4. **`start_height`'s `x_offset_in_chunk`/`z_offset_in_chunk`**: the jar omits
    both (default 0) and the port only implements the default; a pack that sets
    them is refused (`config_supported`).
@@ -1239,26 +1239,178 @@ locally `CONTENT CHECK:PASS` (299 carried files, 376 states;
 | `remove_basalt_columns_feature_in` / `remove_delta_feature_in` tags | blocked | `blocked(yungsapi namespace not owned; consumer modifier absent)` — gate table above |
 | config file / toggles | not ported | gap 3; defaults compiled in — next slice below |
 
+## Slice 8 — gap 3: config file and toggles (0.2.7)
+
+Skills: superpowers/using-superpowers, writing-plans, test-driven-development, systematic-debugging, verification-before-completion; BeautifulRust/rust-best-practices
+
+Pin: Horizon `11cd4438f756aa5ed1fb90802dfde0cf7a9e38be` + mixins
+`e59da9094f0c2fdda6c627fe9eff22dec6a906f0`. Package **0.2.7**:
+`betterdungeons.hmod` 533,232 B, SHA-256
+`fabf5431510c8dbd5d475fbc987fc0b3b00ef4c593c7101d8978f448a416c4b0` (changed
+from 0.2.6's 527,775 B / `1915559e…`, so the patch bump stands).
+LGPL-3.0-only: publishable yes with this source; nothing published by this
+slice (orchestrator appends to PR #1926).
+
+### Gate first — jar toggle inventory against the pin surface
+
+Jar 5.1.4 (`YungsBetterDungeons-1.21.1-NeoForge-5.1.4.jar`, sha256
+`61816c3b…`): one NeoForge **COMMON** spec (`ConfigModuleNeoForge` class:
+`registerConfig` + `COMMON`), classes `ConfigGeneralNeoForge`,
+`ConfigSmallDungeonsNeoForge`, `ConfigSmallNetherDungeonsNeoForge`,
+`ConfigZombieDungeonNeoForge`; the same keys/defaults as the upstream
+`ConfigModule.java` (read, behaviour only). Twelve generation keys:
+
+| jar key (section) | default | gates upstream | pin verdict |
+|---|---|---|---|
+| `general.enableHeads` | true | `HeadProcessor.java:31`, `SmallNetherDungeonHeadProcessor.java:32` | **implemented** (`KIND_HEAD`, `KIND_NETHER_HEAD`) |
+| `general.enableNetherBlocks` | true | `NetherBlockProcessor.java:31`; zombie lantern `ZombieMainStairsProcessor.java:203` | **implemented** (`KIND_NETHER_BLOCK`); the lantern half rides the blocked staircase processor |
+| `smallDungeons.bannerMaxCount` | 2 (0..=8) | `SmallDungeonBannerProcessor.java:108` | **implemented** (`KIND_BANNER` small cap) |
+| `smallDungeons.chestMinCount` | 1 | `SmallDungeonChestProcessor.java:39` | **implemented** (`KIND_CHEST`) |
+| `smallDungeons.chestMaxCount` | 2 | `SmallDungeonChestProcessor.java:41` | **implemented** (`KIND_CHEST`) |
+| `smallDungeons.enableOreProps` | true | `SmallDungeonOreProcessor.java:46` | **implemented** (`KIND_ORE`) |
+| `smallNetherDungeons.enabled` | **false** | `SmallNetherDungeonStructure.java:100` | **implemented** gate in `find_generation_point`; default-on deviation retained (below) |
+| `smallNetherDungeons.bannerMaxCount` | 2 (0..=8) | `SmallNetherDungeonBannerProcessor.java:128` | **implemented** (`KIND_BANNER` cap chosen by the piece's processor list) |
+| `smallNetherDungeons.witherSkeletonsDropWitherSkulls` | true | `SmallNetherDungeonMobSpawner.java:94,141` | `blocked(no spawner-mob drop hook; vanilla drops retained)` — parsed + named |
+| `smallNetherDungeons.blazesDropBlazeRods` | true | `SmallNetherDungeonMobSpawner.java:98,145` | `blocked(no spawner-mob drop hook; vanilla drops retained)` — parsed + named |
+| `zombieDungeons.zombieDungeonMaxSurfaceStaircaseLength` | 20 | `ZombieMainStairsProcessor.java:61` | `blocked(PieceContext::set_block outside chunk_box)` (slice 6) — parsed + named |
+| `general.removeVanillaDungeons` | true | Fabric biome modifier only (`ConfigModule.java:13-14`; absent from the NeoForge spec) | not a NeoForge-jar key; slice 7 ships the removal always on the data route |
+
+Pin surface at `11cd443`: **stamped** — `ConfigKind` has `Client` / `Common`
+/ `Server` (`surface.json` `type:ConfigKind`); hooks `register_configs`,
+`config_loading`, `config_reloading`, `config_unloading`; `Config::new` +
+`.file(...)`. Engine (`native_configs.rs`): a **Server** config loads before
+each world opens (`native_configs_server_start`), read from the world's
+`serverconfig/<file>` else the game's `config/<file>`, the default text
+written when missing; changed files reload on a 1 s poll; server configs
+unload at server stop. The port registers **Server** (not the jar's Common):
+the toggles are worldgen/server-side, and the Server load is the
+generation-time read this slice gates on — Common loads on the window
+client, which a headless world never reaches. Grep log:
+`evidence/betterdungeons/config/` (this section's measurements).
+
+Deviations kept, recorded: (1) `smallNetherDungeons.enabled` defaults **on**
+here against the jar's false — the slice-3 deviation, now user-turnable in
+the file (an explicit `enabled = false` stops generation, gate in
+`SmallNetherDungeonType::find_generation_point` with the refusal recorded in
+the readout). (2) Head removal writes `cave_air` (the port's processor
+convention, slice 3). (3) A toggle changed after a dungeon placed never
+regenerates it — upstream's `worldRestart` semantics; `config_reloading`
+applies to the next generation.
+
+### TDD red → green
+
+Red (`config/red.log`, slot exit 101): 25 compile errors — `settings`
+unresolved, the feature missing. Green: **59 unit tests passed** (52 + 7):
+`the_default_settings_match_the_jar_config`,
+`a_config_file_parses_each_toggle` (every key, sections, unknown/malformed
+values keep defaults), `the_formatted_default_config_round_trips_and_names_each_key`,
+`banner_counts_clamp_to_the_jars_range` (the jar's 0..=8),
+`heads_disabled_replaces_the_skull_with_cave_air` (on keeps, off replaces),
+`ore_props_and_nether_blocks_off_replace_their_blocks`,
+`zero_chest_counts_remove_every_chest` (decorate over 8 seeds).
+
+### What changed
+
+- **Pure settings** (`src/runtime.rs`, `settings` module): `Settings` struct
+  (all twelve keys), `DEFAULT`, `parse` (section-aware — `bannerMaxCount`
+  follows its section, as upstream's two same-named keys do; banner clamps
+  0..=8, counts floor at 0, unknown/malformed keeps the default), and
+  `format_settings` (the jar's sections/keys). `decorate`/`assemble`/
+  `plan_counts` take `&Settings`; `apply` reads the fields (one
+  `#[expect(clippy::too_many_arguments, reason = …)]`).
+- **Glue** (`src/support.rs`, `src/lib.rs`): `register_configs` pushes
+  `Config::new("betterdungeons", ConfigKind::Server, default).file("betterdungeons-server.toml")`;
+  `config_loading`/`config_reloading` parse into the static slot (the
+  registered types are unit structs the game owns, so the slot is a
+  `Mutex`, the `REFUSAL` precedent); `config_unloading` resets to defaults;
+  `post_process` and `generate` snapshot the slot; the readout's settings
+  line names every toggle value in force.
+- **Harness fix** (`tools/e2e.sh`): the slice-1 leg failed once on
+  `FAIL: the readout does not name the registered structure types` with the
+  full readout present in the log — measured cause: `echo "$STATUS" | grep -q`
+  under `pipefail`, grep exits at the line-2 match and echo's write of the
+  now-500-line readout dies on SIGPIPE, failing the pipeline. The STATUS
+  greps are here-strings now; the leg re-ran green with identical counts.
+  (First-fail log kept: `config/regress-e2e.log`.)
+
+### Measured in game at `11cd443` on 0.2.7 (`tools/e2e-config.sh`)
+
+| leg | parsed result |
+|---|---|
+| A heads-off (file pre-written in the scratch `config/` before launch) | readout names `enableHeads=false`; place → 20 stone bricks; skull sum **0** (every head id 0) |
+| B default-on (no file; game writes it) | written `betterdungeons-server.toml` has `enableHeads = true`; readout names `enableHeads=true`; skull sum **1** (`skeleton_skull=1`) |
+| C control (same Nightly, no package) | `Unknown or incomplete command`; `There is no structure with type "betterdungeons:small_dungeon"`; 0 bricks, 0 skulls |
+
+The brief's literal form `ctl find-block skull 48 | jq .count` reads **0 in
+both legs** (exact-id lookup; `skull` is not a block id) — the load-bearing
+count is the head-shaped sum quoted above, logged per id in
+`e2e-config.log`. Anchor-aware as slice 5: after the place the player is
+game-`tp`ed onto the nearest placed stone brick before counting. The
+default-on count is draw-dependent (1 this seed); ≥1 is the assertion.
+`SELFTEST=1`: `FAIL: SELFTEST: skulls stayed off with heads disabled, so the
+assertion is alive` + `E2E EXIT:1` (`e2e-config-selftest.log`). Regressions
+on 0.2.7, same run: slice-1 small `PASS` + `EXIT:0` (20/4/107/331, skeleton
+spawner, 2 chests; its `SELFTEST` `EXIT:1` re-run); slice-3 nether `PASS` +
+`EXIT:0` (2082 nether bricks); slice-5/6 `e2e-new` `PASS` + `EXIT:0`
+(skeleton 615 stone bricks; zombie mossy delta +2869); spider `PASS` +
+`EXIT:0` (494 cobwebs); gap2 `PASS` + `EXIT:0`. Headless legs: no
+screenshot oracle is claimed.
+
+### Verification
+
+Ladder (`tools/check.sh` via `build-slot.sh`, remote;
+`config/ladder3.log`): unit **59 passed**; clippy `-D warnings` clean;
+`cargo fmt --check` clean; `cargo horizon-mod check` exit 0; `fits` →
+**`11cd443  made for`**; package rebuilt byte-identical to the sha above.
+The remote run's content check fails only on the known remote-zlib oracle
+drift (`stair2_3.nbt`, slices 2–7 note) so `CHECK_EXIT:1` remotely; locally
+`CONTENT CHECK:PASS` (`config/content-local.log`, exit 0) — local PASS is
+the evidence, per brief. `verify-sdk-package.py betterdungeons` → **1/1**
+exit 0. Gates: `check-slice.py betterdungeons --strict` and
+`check-e2e-logs.py betterdungeons{,-e2e} --strict` exit 0 (recorded in the
+dispatch report).
+
+### Coverage after this slice
+
+| family | status | proof |
+|---|---|---|
+| `small_dungeon` | tested | slice-1 leg re-run on 0.2.7: 20/4/107/331, `PASS` + `EXIT:0`, selftest `EXIT:1` |
+| `skeleton_dungeon` | tested | `e2e-new` re-run on 0.2.7: 615 stone bricks, `PASS` + `EXIT:0` |
+| `zombie_dungeon` | tested | `e2e-new` re-run on 0.2.7: mossy delta +2869, `PASS` + `EXIT:0` |
+| `small_nether_dungeon` | tested | slice-3 leg re-run on 0.2.7: 2082 nether bricks, `PASS` + `EXIT:0` |
+| `spider_dungeon` | tested | spider leg re-run on 0.2.7: 494 cobwebs, `PASS` + `EXIT:0` |
+| skeleton/zombie Java processors | tested, one part blocked | slice 6; `blocked(PieceContext::set_block outside chunk_box)` re-checked this pin, still absent |
+| aggregate `better_dungeons` tag | tested | slice 7 |
+| `vanilla_dungeon_removal` biome modifier | tested | slice 7 |
+| `remove_basalt_columns_feature_in` / `remove_delta_feature_in` tags | blocked | `blocked(yungsapi namespace not owned; consumer modifier absent)` |
+| config `enableHeads` | tested | this section: heads-off skull sum 0 vs default-on 1 in game, readout names the value, `SELFTEST=1` `EXIT:1` |
+| config `enableNetherBlocks`, `enableOreProps`, banner/chest counts | tested (unit) | `apply` reapplies each replacement rule under custom settings; spawn counts under defaults unchanged in every regression leg |
+| config nether `enabled` + `bannerMaxCount` | implemented, default-on deviation | gate in `find_generation_point`; parse/clamp/readout unit-tested; explicit `false` stops generation |
+| config spawner-drop toggles | blocked | `blocked(no spawner-mob drop hook; vanilla drops retained)` — parsed + named only |
+| config zombie staircase length | blocked | `blocked(PieceContext::set_block outside chunk_box)` — parsed + named only |
+
 ## Next slice
 
-**Family:** gap 3 — the mod config file and its toggles (`general.enableHeads`,
-`enableNetherBlocks`, `enableOreProps`, `bannerMaxCount`, `chestMinCount`,
-`chestMaxCount`, and the per-family `enabled` flags), compiled in today as
-`runtime::settings`.
-**Exact gap line:** notes gap 3 ("defaults compiled in (`src/runtime.rs`,
-`mod settings`); no config screen, no `enableHeads=false` / … path to toggle
-them at run time").
-**Why it fits the tier:** `tier data` with the deep native half; the toggles
-gate processor decisions the runtime already makes (`settings::ENABLE_HEADS`
-etc.), so the slice is a config surface plus threading those constants
-through `decorate`, not new mechanics. Gate first on the pin's config
-surface (`surface.json` config registrar/handle); absent part →
-`blocked(<symbol>)`.
-**In-game assertion:** with heads disabled through the slice's config
-surface, `place structure betterdungeons:small_dungeon 0 64 0` followed by
-`ctl find-block skull 48 | jq .count` reads **0** (the slice-1 templates'
-skull payloads suppressed), while the default-on control reads **≥1** and
-`/betterdungeons status` names the toggle values; unmodded control refuses
-the structure, `SELFTEST=1` inverts to `FAIL`/`EXIT:1`. (Re-check
+**Family:** gaps 6+7 — the carried structure definitions' `liquid_settings`
+(`ignore_waterlogging`, all five definitions) and `spawn_overrides` (the
+skeleton and spider definitions carry monster packs; the rest carry `{}`),
+gated first on the pin's consumption surface.
+**Exact gap lines:** gap 6 ("`liquid_settings` … reported, but the port does
+not implement waterlogging behaviour") and gap 7 ("`spawn_overrides` are
+carried empty … not read"), notes §Gaps.
+**Why it fits the tier:** `tier data` with the deep native half; both fields
+are definition data the port already carries, so the slice is a pin-surface
+gate plus, if present, `post_process` water handling / pack spawning in the
+glue — no new mechanics beyond the definitions.
+**In-game assertion:** gate first with a grep log over the pin engine
+(`spawn_overrides` returned 0 hits in `horizon-world` and `surface.json` at
+dispatch time — re-measure). If still unconsumed, record
+`blocked(spawn_overrides)` per definition with the grep and implement only
+the liquid half: `ignore_waterlogging` asserted by placing
+`betterdungeons:small_dungeon` overlapping a water column and reading back,
+via `ctl block`, a placed waterloggable template block whose state keeps its
+template `waterlogged=false` (count 0→≥1 of such readbacks), with the
+unmodded control refusing the structure and `SELFTEST=1` inverting to
+`FAIL`/`EXIT:1`. (Re-check
 `blocked(PieceContext::set_block outside chunk_box)` for
 `ZombieMainStairsProcessor` at every new pin before other work.)

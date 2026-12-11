@@ -1,11 +1,11 @@
-# Package receipt — betterdungeons 0.2.6
+# Package receipt — betterdungeons 0.2.7
 
 | field | value |
 |---|---|
-| version | `0.2.6` |
+| version | `0.2.7` |
 | file | `betterdungeons.hmod` |
-| bytes | 527,775 |
-| sha256 | `1915559e3f8e8667187e881a54fc33fc42f5156e95d75e7f8f576738433604db` |
+| bytes | 533,232 |
+| sha256 | `fabf5431510c8dbd5d475fbc987fc0b3b00ef4c593c7101d8978f448a416c4b0` |
 | source | this tag — the tree here is the source that produced the archive |
 | game | 26.3 |
 | horizon | `11cd4438f756aa5ed1fb90802dfde0cf7a9e38be` |

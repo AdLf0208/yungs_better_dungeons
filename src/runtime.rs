@@ -346,6 +346,7 @@ pub struct Assembly {
 /// not carry.
 pub fn assemble(
     config: &Config,
+    settings: &settings::Settings,
     chunk: [i32; 2],
     seed: i64,
     min_y: i32,
@@ -459,7 +460,7 @@ pub fn assemble(
         }
     }
 
-    plan_counts(&mut pieces)?;
+    plan_counts(&mut pieces, settings)?;
 
     Ok(Assembly {
         position: centre,
@@ -986,20 +987,203 @@ impl World for NoWorld {
     }
 }
 
-/// The dungeon's own settings, from the jar's config defaults.
+/// The dungeon's own settings: the jar 5.1.4 config (`ConfigModule` defaults,
+/// registered upstream as one NeoForge COMMON spec; this port registers it as
+/// a pin `ConfigKind::Server` file — see `support`). Every key is parsed by
+/// [`settings::parse`], written by [`settings::format_settings`] and named by
+/// the readout; the generation effects are the processor branches in
+/// [`apply`] plus the nether type's `enabled` gate in `support`. Two keys are
+/// parsed and named but have no generation effect at this pin: the two
+/// spawner-drop toggles (the port never modifies a spawned mob's drops) and
+/// the zombie staircase length (its processor is `blocked` since slice 6).
 pub mod settings {
-    /// `smallDungeons.bannerMaxCount`: at most this many banners per dungeon.
-    pub const BANNER_MAX_COUNT: i32 = 2;
-    /// `smallDungeons.chestMinCount`: at least this many chests per dungeon.
-    pub const CHEST_MIN_COUNT: i32 = 1;
-    /// `smallDungeons.chestMaxCount`: at most this many chests per dungeon.
-    pub const CHEST_MAX_COUNT: i32 = 2;
-    /// `general.enableHeads`: skulls stay.
-    pub const ENABLE_HEADS: bool = true;
-    /// `general.enableNetherBlocks`: soul blocks stay.
-    pub const ENABLE_NETHER_BLOCKS: bool = true;
-    /// `smallDungeons.enableOreProps`: ore props stay.
-    pub const ENABLE_ORE_PROPS: bool = true;
+    /// The settings at their jar defaults. `nether_enabled` is the one
+    /// deviation: the jar defaults the small nether dungeon to off, this port
+    /// compiles it on (the slice-3 deviation, kept so the shipped structure
+    /// generates until a user turns it off in the config file).
+    #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+    pub struct Settings {
+        /// `general.enableHeads`: skulls and heads stay.
+        pub enable_heads: bool,
+        /// `general.enableNetherBlocks`: soul blocks stay.
+        pub enable_nether_blocks: bool,
+        /// `smallDungeons.bannerMaxCount`: at most this many banners per
+        /// small dungeon (jar range 0..=8).
+        pub banner_max_count: i32,
+        /// `smallDungeons.chestMinCount`: at least this many chests.
+        pub chest_min_count: i32,
+        /// `smallDungeons.chestMaxCount`: at most this many chests.
+        pub chest_max_count: i32,
+        /// `smallDungeons.enableOreProps`: ore corner props stay.
+        pub enable_ore_props: bool,
+        /// `smallNetherDungeons.enabled`: the nether dungeon generates.
+        pub nether_enabled: bool,
+        /// `smallNetherDungeons.bannerMaxCount` (jar range 0..=8).
+        pub nether_banner_max_count: i32,
+        /// `smallNetherDungeons.witherSkeletonsDropWitherSkulls`: parsed and
+        /// named, no generation effect (`blocked`: no spawner-mob drop hook).
+        pub wither_skeleton_skull_drops: bool,
+        /// `smallNetherDungeons.blazesDropBlazeRods`: parsed and named, no
+        /// generation effect (same block as above).
+        pub blaze_rod_drops: bool,
+        /// `zombieDungeons.zombieDungeonMaxSurfaceStaircaseLength`: parsed
+        /// and named, no generation effect (the staircase processor is
+        /// `blocked(PieceContext::set_block outside chunk_box)`).
+        pub zombie_staircase_max_length: i32,
+    }
+
+    /// The jar defaults as a constant, for the glue's static slot.
+    pub const DEFAULT: Settings = Settings {
+        enable_heads: true,
+        enable_nether_blocks: true,
+        banner_max_count: 2,
+        chest_min_count: 1,
+        chest_max_count: 2,
+        enable_ore_props: true,
+        nether_enabled: true,
+        nether_banner_max_count: 2,
+        wither_skeleton_skull_drops: true,
+        blaze_rod_drops: true,
+        zombie_staircase_max_length: 20,
+    };
+
+    impl Default for Settings {
+        fn default() -> Self {
+            DEFAULT
+        }
+    }
+
+    fn bool_value(value: &str) -> Option<bool> {
+        match value.trim() {
+            "true" => Some(true),
+            "false" => Some(false),
+            _ => None,
+        }
+    }
+
+    fn int_value(value: &str) -> Option<i32> {
+        value.trim().parse().ok()
+    }
+
+    /// Parses a config file's text (`key = value` lines under the jar's
+    /// section headers, `#` comments). Unknown keys, malformed values and
+    /// missing keys keep the jar defaults, as a hand-edited file should
+    /// degrade. `bannerMaxCount` follows its section, as upstream's two
+    /// same-named keys do.
+    #[must_use]
+    pub fn parse(text: &str) -> Settings {
+        let mut settings = Settings::default();
+        let mut section = "";
+        for line in text.lines() {
+            let line = line.trim();
+            if line.is_empty() || line.starts_with('#') {
+                continue;
+            }
+            if line.starts_with('[') && line.ends_with(']') {
+                section = line[1..line.len() - 1].trim();
+                continue;
+            }
+            let Some((key, value)) = line.split_once('=') else {
+                continue;
+            };
+            let key = key.trim();
+            let value = value.trim();
+            match key {
+                "enableHeads" => {
+                    if let Some(parsed) = bool_value(value) {
+                        settings.enable_heads = parsed;
+                    }
+                }
+                "enableNetherBlocks" => {
+                    if let Some(parsed) = bool_value(value) {
+                        settings.enable_nether_blocks = parsed;
+                    }
+                }
+                "bannerMaxCount" => {
+                    if let Some(parsed) = int_value(value) {
+                        if section == "smallNetherDungeons" {
+                            settings.nether_banner_max_count = parsed.clamp(0, 8);
+                        } else {
+                            settings.banner_max_count = parsed.clamp(0, 8);
+                        }
+                    }
+                }
+                "chestMinCount" => {
+                    if let Some(parsed) = int_value(value) {
+                        settings.chest_min_count = parsed.max(0);
+                    }
+                }
+                "chestMaxCount" => {
+                    if let Some(parsed) = int_value(value) {
+                        settings.chest_max_count = parsed.max(0);
+                    }
+                }
+                "enableOreProps" => {
+                    if let Some(parsed) = bool_value(value) {
+                        settings.enable_ore_props = parsed;
+                    }
+                }
+                "enabled" => {
+                    if let Some(parsed) = bool_value(value) {
+                        settings.nether_enabled = parsed;
+                    }
+                }
+                "witherSkeletonsDropWitherSkulls" => {
+                    if let Some(parsed) = bool_value(value) {
+                        settings.wither_skeleton_skull_drops = parsed;
+                    }
+                }
+                "blazesDropBlazeRods" => {
+                    if let Some(parsed) = bool_value(value) {
+                        settings.blaze_rod_drops = parsed;
+                    }
+                }
+                "zombieDungeonMaxSurfaceStaircaseLength" => {
+                    if let Some(parsed) = int_value(value) {
+                        settings.zombie_staircase_max_length = parsed.max(0);
+                    }
+                }
+                _ => {}
+            }
+        }
+        settings
+    }
+
+    /// The config text the game writes when the file is missing: the jar's
+    /// sections and keys at the settings in force.
+    #[must_use]
+    pub fn format_settings(settings: &Settings) -> String {
+        format!(
+            "# YUNG's Better Dungeons settings. Generation reads this file;\n\
+             # a dungeon already placed keeps whatever it was generated with.\n\
+             [general]\n\
+             enableHeads = {}\n\
+             enableNetherBlocks = {}\n\
+             [smallDungeons]\n\
+             bannerMaxCount = {}\n\
+             chestMinCount = {}\n\
+             chestMaxCount = {}\n\
+             enableOreProps = {}\n\
+             [smallNetherDungeons]\n\
+             enabled = {}\n\
+             bannerMaxCount = {}\n\
+             witherSkeletonsDropWitherSkulls = {}\n\
+             blazesDropBlazeRods = {}\n\
+             [zombieDungeons]\n\
+             zombieDungeonMaxSurfaceStaircaseLength = {}\n",
+            settings.enable_heads,
+            settings.enable_nether_blocks,
+            settings.banner_max_count,
+            settings.chest_min_count,
+            settings.chest_max_count,
+            settings.enable_ore_props,
+            settings.nether_enabled,
+            settings.nether_banner_max_count,
+            settings.wither_skeleton_skull_drops,
+            settings.blaze_rod_drops,
+            settings.zombie_staircase_max_length,
+        )
+    }
 }
 
 /// Gap 2, from the jar's own data files (5.1.4): the aggregate structure tag
@@ -1061,7 +1245,11 @@ pub struct Counts {
 ///
 /// [`Error::Missing`] when the piece's processor list is not carried,
 /// [`Error::UnknownTemplate`] when its template is not.
-pub fn decorate(piece: &Piece, world: &mut dyn World) -> Result<(Vec<Placed>, Counts), Error> {
+pub fn decorate(
+    piece: &Piece,
+    world: &mut dyn World,
+    settings: &settings::Settings,
+) -> Result<(Vec<Placed>, Counts), Error> {
     let template = piece.template()?;
     let steps = processor_steps(piece.processors)?;
     let mut counts = Counts {
@@ -1083,6 +1271,7 @@ pub fn decorate(piece: &Piece, world: &mut dyn World) -> Result<(Vec<Placed>, Co
             match apply(
                 step,
                 piece,
+                settings,
                 pos,
                 &mut state,
                 &mut payload,
@@ -1193,9 +1382,14 @@ fn cuboid(block: &str, props: &[(&str, &str)]) -> Option<u16> {
         .map(|index| index as u16)
 }
 
+#[expect(
+    clippy::too_many_arguments,
+    reason = "a processor step needs its piece, settings, position, state, payload, counts and world"
+)]
 fn apply(
     step: &'static Step,
     piece: &Piece,
+    settings: &settings::Settings,
     pos: [i32; 3],
     state: &mut u16,
     payload: &mut Payload,
@@ -1212,7 +1406,14 @@ fn apply(
                 return Applied::Keep;
             };
             let mut stream = Stream::new(piece, pos, 0);
-            if counts.banners >= settings::BANNER_MAX_COUNT {
+            // The small and nether banner processors carry the same rule over
+            // different config keys; the piece's processor list names which.
+            let banner_cap = if piece.processors.contains("small_nether_dungeon") {
+                settings.nether_banner_max_count
+            } else {
+                settings.banner_max_count
+            };
+            if counts.banners >= banner_cap {
                 *state = state_named("minecraft:cave_air").unwrap_or(*state);
                 *payload = Payload::None;
                 return Applied::Keep;
@@ -1275,14 +1476,14 @@ fn apply(
             if !name.ends_with("_skull") && !name.ends_with("_head") {
                 return Applied::Keep;
             }
-            if !settings::ENABLE_HEADS {
+            if !settings.enable_heads {
                 *state = state_named("minecraft:cave_air").unwrap_or(*state);
                 *payload = Payload::None;
             }
             Applied::Keep
         }
         pools::KIND_NETHER_BLOCK => {
-            if settings::ENABLE_NETHER_BLOCKS {
+            if settings.enable_nether_blocks {
                 return Applied::Keep;
             }
             let replacement = match name {
@@ -1314,11 +1515,11 @@ fn apply(
                 return Applied::Keep;
             }
             let mut stream = Stream::new(piece, pos, 2);
-            if counts.chests < settings::CHEST_MIN_COUNT {
+            if counts.chests < settings.chest_min_count {
                 counts.chests += 1;
                 return Applied::Keep;
             }
-            if counts.chests < settings::CHEST_MAX_COUNT && stream.float() <= 0.2 {
+            if counts.chests < settings.chest_max_count && stream.float() <= 0.2 {
                 counts.chests += 1;
                 return Applied::Keep;
             }
@@ -1366,7 +1567,7 @@ fn apply(
             }
         }
         pools::KIND_ORE => {
-            if settings::ENABLE_ORE_PROPS {
+            if settings.enable_ore_props {
                 return Applied::Keep;
             }
             if is_ore(name) {
@@ -1464,7 +1665,7 @@ fn apply(
                 return Applied::Keep;
             }
             let mut stream = Stream::new(piece, pos, 8);
-            if !settings::ENABLE_HEADS || stream.float() > 0.167 {
+            if !settings.enable_heads || stream.float() > 0.167 {
                 *state = state_named("minecraft:cave_air").unwrap_or(*state);
                 *payload = Payload::None;
             }
@@ -2008,12 +2209,12 @@ fn is_ore(name: &str) -> bool {
 
 /// The structure-wide chest and banner counts each piece starts from, so a
 /// piece's decoration does not depend on which chunk asks for it.
-fn plan_counts(pieces: &mut [Piece]) -> Result<(), Error> {
+fn plan_counts(pieces: &mut [Piece], settings: &settings::Settings) -> Result<(), Error> {
     let (mut chests, mut banners) = (0, 0);
     for piece in pieces.iter_mut() {
         piece.chests_before = chests;
         piece.banners_before = banners;
-        let (_, after) = decorate(piece, &mut NoWorld)?;
+        let (_, after) = decorate(piece, &mut NoWorld, settings)?;
         chests = after.chests;
         banners = after.banners;
     }
@@ -2026,6 +2227,13 @@ fn plan_counts(pieces: &mut [Piece]) -> Result<(), Error> {
 /// The assembly is at chunk `(2, 3)` with seed `20261105`, the numbers
 /// `notes.md` records; `cargo test` pins the same ones.
 pub fn status_lines() -> Vec<std::string::String> {
+    status_lines_with(&settings::Settings::default())
+}
+
+/// [`status_lines`] with the settings in force named instead of the defaults:
+/// the readout `/betterdungeons status` answers from the loaded config.
+#[must_use]
+pub fn status_lines_with(settings: &settings::Settings) -> Vec<std::string::String> {
     let mut lines = Vec::new();
     let structure = &pools::STRUCTURE;
     let nether = &pools::NETHER_STRUCTURE;
@@ -2084,10 +2292,22 @@ pub fn status_lines() -> Vec<std::string::String> {
         ));
     }
     lines.push(format!(
-        "  settings: banners <= {}, chests {}..={}",
-        settings::BANNER_MAX_COUNT,
-        settings::CHEST_MIN_COUNT,
-        settings::CHEST_MAX_COUNT
+        "  settings: enableHeads={} enableNetherBlocks={} bannerMaxCount={} \
+         chestMinCount={} chestMaxCount={} enableOreProps={} \
+         smallNetherEnabled={} netherBannerMaxCount={} \
+         witherSkeletonsDropWitherSkulls={} blazesDropBlazeRods={} \
+         zombieDungeonMaxSurfaceStaircaseLength={}",
+        settings.enable_heads,
+        settings.enable_nether_blocks,
+        settings.banner_max_count,
+        settings.chest_min_count,
+        settings.chest_max_count,
+        settings.enable_ore_props,
+        settings.nether_enabled,
+        settings.nether_banner_max_count,
+        settings.wither_skeleton_skull_drops,
+        settings.blaze_rod_drops,
+        settings.zombie_staircase_max_length,
     ));
     lines.push(format!(
         "  gap2: aggregate tag {} ({} structures), biome modifier {} removes {} from {} in {}",
@@ -2151,7 +2371,15 @@ fn config_of(def: &pools::StructureDef) -> Config {
 pub fn sample_assembly() -> Result<Assembly, Error> {
     let config = config_of(&pools::STRUCTURE);
     let mut rng = SplitMix::new(SAMPLE_SEED);
-    assemble(&config, SAMPLE_CHUNK, SAMPLE_SEED, -64, 319, &mut rng)
+    assemble(
+        &config,
+        &settings::Settings::default(),
+        SAMPLE_CHUNK,
+        SAMPLE_SEED,
+        -64,
+        319,
+        &mut rng,
+    )
 }
 
 /// The readout's own nether assembly, from a seed rather than a game.
@@ -2162,7 +2390,15 @@ pub fn sample_assembly() -> Result<Assembly, Error> {
 pub fn sample_nether_assembly() -> Result<Assembly, Error> {
     let config = config_of(&pools::NETHER_STRUCTURE);
     let mut rng = SplitMix::new(SAMPLE_SEED);
-    assemble(&config, SAMPLE_CHUNK, SAMPLE_SEED, -64, 319, &mut rng)
+    assemble(
+        &config,
+        &settings::Settings::default(),
+        SAMPLE_CHUNK,
+        SAMPLE_SEED,
+        -64,
+        319,
+        &mut rng,
+    )
 }
 
 /// The readout's own skeleton assembly, from a seed rather than a game.
@@ -2173,7 +2409,15 @@ pub fn sample_nether_assembly() -> Result<Assembly, Error> {
 pub fn sample_skeleton_assembly() -> Result<Assembly, Error> {
     let config = config_of(&pools::SKELETON_STRUCTURE);
     let mut rng = SplitMix::new(SAMPLE_SEED);
-    assemble(&config, SAMPLE_CHUNK, SAMPLE_SEED, -64, 319, &mut rng)
+    assemble(
+        &config,
+        &settings::Settings::default(),
+        SAMPLE_CHUNK,
+        SAMPLE_SEED,
+        -64,
+        319,
+        &mut rng,
+    )
 }
 
 /// The readout's own zombie assembly, from a seed rather than a game.
@@ -2184,7 +2428,15 @@ pub fn sample_skeleton_assembly() -> Result<Assembly, Error> {
 pub fn sample_zombie_assembly() -> Result<Assembly, Error> {
     let config = config_of(&pools::ZOMBIE_STRUCTURE);
     let mut rng = SplitMix::new(SAMPLE_SEED);
-    assemble(&config, SAMPLE_CHUNK, SAMPLE_SEED, -64, 319, &mut rng)
+    assemble(
+        &config,
+        &settings::Settings::default(),
+        SAMPLE_CHUNK,
+        SAMPLE_SEED,
+        -64,
+        319,
+        &mut rng,
+    )
 }
 
 /// The seed the readout's assembly uses.
@@ -2221,7 +2473,16 @@ mod tests {
     }
 
     fn assembly(seed: i64) -> Assembly {
-        assemble(&config(), [2, 3], seed, -64, 319, &mut SplitMix::new(seed)).expect("assembly")
+        assemble(
+            &config(),
+            &settings::Settings::default(),
+            [2, 3],
+            seed,
+            -64,
+            319,
+            &mut SplitMix::new(seed),
+        )
+        .expect("assembly")
     }
 
     #[test]
@@ -2579,7 +2840,15 @@ mod tests {
         wrong.size = 12;
         assert!(!config_supported(&wrong));
         assert!(matches!(
-            assemble(&wrong, [0, 0], 1, -64, 319, &mut SplitMix::new(1)),
+            assemble(
+                &wrong,
+                &settings::Settings::default(),
+                [0, 0],
+                1,
+                -64,
+                319,
+                &mut SplitMix::new(1)
+            ),
             Err(Error::Unsupported(_))
         ));
 
@@ -2588,7 +2857,15 @@ mod tests {
         let mut other_anchor = config();
         other_anchor.start_jigsaw = Some("betterdungeons:another_anchor".to_owned());
         assert!(matches!(
-            assemble(&other_anchor, [0, 0], 1, -64, 319, &mut SplitMix::new(1)),
+            assemble(
+                &other_anchor,
+                &settings::Settings::default(),
+                [0, 0],
+                1,
+                -64,
+                319,
+                &mut SplitMix::new(1)
+            ),
             Err(Error::Unsupported(_))
         ));
     }
@@ -2601,7 +2878,8 @@ mod tests {
             let mut banners = 0;
             let mut saw_chest = false;
             for piece in &assembly.pieces {
-                let (blocks, _) = decorate(piece, &mut NoWorld).expect("decorated");
+                let (blocks, _) = decorate(piece, &mut NoWorld, &settings::Settings::default())
+                    .expect("decorated");
                 for block in &blocks {
                     match block.payload {
                         Payload::Chest(_) => {
@@ -2635,7 +2913,8 @@ mod tests {
         let assembly = assembly(3);
         let mut chests = 0;
         for piece in &assembly.pieces {
-            let (blocks, _) = decorate(piece, &mut Air).expect("decorated");
+            let (blocks, _) =
+                decorate(piece, &mut Air, &settings::Settings::default()).expect("decorated");
             chests += blocks
                 .iter()
                 .filter(|block| matches!(block.payload, Payload::Chest(_)))
@@ -2644,7 +2923,8 @@ mod tests {
         // `chestMinCount` guarantees one; `chestMaxCount` caps the rest at 20 %
         // per further chest, so a dungeon keeps one or two.
         assert!(
-            (settings::CHEST_MIN_COUNT as usize..=settings::CHEST_MAX_COUNT as usize)
+            (settings::Settings::default().chest_min_count as usize
+                ..=settings::Settings::default().chest_max_count as usize)
                 .contains(&chests),
             "{chests} chests"
         );
@@ -2684,6 +2964,7 @@ mod tests {
         apply(
             step,
             &piece,
+            &settings::Settings::default(),
             [1, 2, 3],
             &mut state,
             &mut payload,
@@ -2755,6 +3036,7 @@ mod tests {
         let applied = apply(
             step,
             &piece,
+            &settings::Settings::default(),
             [3, 30, 3],
             &mut state,
             &mut payload,
@@ -2818,6 +3100,7 @@ mod tests {
         let applied = apply(
             step,
             &piece,
+            &settings::Settings::default(),
             [3, 30, 3],
             &mut state,
             &mut payload,
@@ -2871,6 +3154,7 @@ mod tests {
         apply(
             rule,
             &piece,
+            &settings::Settings::default(),
             [1, 2, 3],
             &mut state,
             &mut payload,
@@ -2901,6 +3185,7 @@ mod tests {
         for seed in 0..32 {
             let assembly = assemble(
                 &nether_config(),
+                &settings::Settings::default(),
                 [2, 3],
                 seed,
                 -64,
@@ -2981,7 +3266,8 @@ mod tests {
             })
             .collect();
         assert!(!markers.is_empty(), "the shell carries the three markers");
-        let (blocks, _) = decorate(&piece, &mut NoWorld).expect("decorated");
+        let (blocks, _) =
+            decorate(&piece, &mut NoWorld, &settings::Settings::default()).expect("decorated");
         for block in &blocks {
             let name = templates::STATES[block.state as usize].name;
             assert!(
@@ -3037,7 +3323,8 @@ mod tests {
     fn decorated_names(assembly: &Assembly) -> Vec<&'static str> {
         let mut names = Vec::new();
         for piece in &assembly.pieces {
-            let (blocks, _) = decorate(piece, &mut NoWorld).expect("decorated");
+            let (blocks, _) =
+                decorate(piece, &mut NoWorld, &settings::Settings::default()).expect("decorated");
             names.extend(
                 blocks
                     .iter()
@@ -3050,7 +3337,8 @@ mod tests {
     fn spawner_mobs(assembly: &Assembly) -> Vec<&'static str> {
         let mut mobs = Vec::new();
         for piece in &assembly.pieces {
-            let (blocks, _) = decorate(piece, &mut NoWorld).expect("decorated");
+            let (blocks, _) =
+                decorate(piece, &mut NoWorld, &settings::Settings::default()).expect("decorated");
             for block in &blocks {
                 match block.payload {
                     Payload::Spawner(mob)
@@ -3067,6 +3355,7 @@ mod tests {
     fn a_skeleton_dungeon_assembles_from_its_start_pool() {
         let assembly = assemble(
             &skeleton_config(),
+            &settings::Settings::default(),
             [2, 3],
             SAMPLE_SEED,
             -64,
@@ -3085,6 +3374,7 @@ mod tests {
     fn a_zombie_dungeon_assembles_from_its_start_pool() {
         let assembly = assemble(
             &zombie_config(),
+            &settings::Settings::default(),
             [2, 3],
             SAMPLE_SEED,
             -64,
@@ -3103,6 +3393,7 @@ mod tests {
     fn skeleton_spawners_carry_skeletons_not_the_pig_placeholder() {
         let assembly = assemble(
             &skeleton_config(),
+            &settings::Settings::default(),
             [2, 3],
             SAMPLE_SEED,
             -64,
@@ -3122,6 +3413,7 @@ mod tests {
     fn zombie_spawners_carry_zombies_not_the_pig_placeholder() {
         let assembly = assemble(
             &zombie_config(),
+            &settings::Settings::default(),
             [2, 3],
             SAMPLE_SEED,
             -64,
@@ -3145,6 +3437,7 @@ mod tests {
     fn the_skeleton_markers_do_not_survive_decoration() {
         let assembly = assemble(
             &skeleton_config(),
+            &settings::Settings::default(),
             [2, 3],
             SAMPLE_SEED,
             -64,
@@ -3168,6 +3461,7 @@ mod tests {
     fn the_zombie_markers_do_not_survive_decoration() {
         let assembly = assemble(
             &zombie_config(),
+            &settings::Settings::default(),
             [2, 3],
             SAMPLE_SEED,
             -64,
@@ -3218,7 +3512,8 @@ mod tests {
             })
             .collect();
         assert!(!glass_positions.is_empty(), "the template marks a spawner");
-        let (blocks, _) = decorate(&piece, &mut NoWorld).expect("decorated");
+        let (blocks, _) =
+            decorate(&piece, &mut NoWorld, &settings::Settings::default()).expect("decorated");
         for pos in &glass_positions {
             let placed = blocks
                 .iter()
@@ -3283,8 +3578,7 @@ mod tests {
                 def.id
             );
         }
-        assert!(vanilla_removal::AGGREGATE_STRUCTURES
-            .contains(&crate::spider::STRUCTURE_ID));
+        assert!(vanilla_removal::AGGREGATE_STRUCTURES.contains(&crate::spider::STRUCTURE_ID));
     }
 
     #[test]
@@ -3314,5 +3608,237 @@ mod tests {
         let text = status_lines().join("\n");
         assert!(text.contains("vanilla_dungeon_removal"), "{text}");
         assert!(text.contains("betterdungeons:better_dungeons"), "{text}");
+    }
+
+    #[test]
+    fn the_default_settings_match_the_jar_config() {
+        // Jar 5.1.4 `ConfigModule` defaults (NeoForge COMMON spec): general
+        // heads/nether-blocks on, small-dungeon banners 2/chests 1..=2/ore
+        // props on, nether banners 2, zombie staircase 20, drops on. The
+        // nether `enabled` default is the one deviation: the jar defaults
+        // it false, this port compiles it on (slice-3 deviation, kept so the
+        // shipped structure generates until a user turns it off).
+        let settings = settings::Settings::default();
+        assert!(settings.enable_heads);
+        assert!(settings.enable_nether_blocks);
+        assert_eq!(settings.banner_max_count, 2);
+        assert_eq!(settings.chest_min_count, 1);
+        assert_eq!(settings.chest_max_count, 2);
+        assert!(settings.enable_ore_props);
+        assert!(settings.nether_enabled);
+        assert_eq!(settings.nether_banner_max_count, 2);
+        assert!(settings.wither_skeleton_skull_drops);
+        assert!(settings.blaze_rod_drops);
+        assert_eq!(settings.zombie_staircase_max_length, 20);
+    }
+
+    #[test]
+    fn a_config_file_parses_each_toggle() {
+        let text = "\
+# YUNG's Better Dungeons settings
+[general]
+enableHeads = false
+enableNetherBlocks = false
+[smallDungeons]
+bannerMaxCount = 3
+chestMinCount = 2
+chestMaxCount = 5
+enableOreProps = false
+[smallNetherDungeons]
+enabled = false
+bannerMaxCount = 4
+witherSkeletonsDropWitherSkulls = false
+blazesDropBlazeRods = false
+[zombieDungeons]
+zombieDungeonMaxSurfaceStaircaseLength = 7
+unknownKey = true
+";
+        let settings = settings::parse(text);
+        assert!(!settings.enable_heads);
+        assert!(!settings.enable_nether_blocks);
+        assert_eq!(settings.banner_max_count, 3);
+        assert_eq!(settings.chest_min_count, 2);
+        assert_eq!(settings.chest_max_count, 5);
+        assert!(!settings.enable_ore_props);
+        assert!(!settings.nether_enabled);
+        assert_eq!(settings.nether_banner_max_count, 4);
+        assert!(!settings.wither_skeleton_skull_drops);
+        assert!(!settings.blaze_rod_drops);
+        assert_eq!(settings.zombie_staircase_max_length, 7);
+        // Empty and malformed text leaves the defaults standing.
+        assert_eq!(settings::parse(""), settings::Settings::default());
+        assert_eq!(
+            settings::parse("enableHeads = nope\nbannerMaxCount = x\n"),
+            settings::Settings::default()
+        );
+    }
+
+    #[test]
+    fn the_formatted_default_config_round_trips_and_names_each_key() {
+        let default = settings::Settings::default();
+        let text = settings::format_settings(&default);
+        assert_eq!(settings::parse(&text), default);
+        for key in [
+            "enableHeads",
+            "enableNetherBlocks",
+            "bannerMaxCount",
+            "chestMinCount",
+            "chestMaxCount",
+            "enableOreProps",
+            "enabled",
+            "witherSkeletonsDropWitherSkulls",
+            "blazesDropBlazeRods",
+            "zombieDungeonMaxSurfaceStaircaseLength",
+        ] {
+            assert!(text.contains(key), "formatted config names {key}: {text}");
+        }
+    }
+
+    #[test]
+    fn banner_counts_clamp_to_the_jars_range() {
+        // The jar defines both banner counts in range 0..=8.
+        let settings = settings::parse(
+            "[smallDungeons]\nbannerMaxCount = 99\n[smallNetherDungeons]\nbannerMaxCount = -3\n",
+        );
+        assert_eq!(settings.banner_max_count, 8);
+        assert_eq!(settings.nether_banner_max_count, 0);
+    }
+
+    #[test]
+    fn heads_disabled_replaces_the_skull_with_cave_air() {
+        let piece = Piece {
+            template: "betterdungeons:small_dungeon/shells/small_shell_5x5",
+            processors: "betterdungeons:small_dungeon/small_dungeon_zombie",
+            rotation: Rotation::None,
+            position: [0, 0, 0],
+            size: [7, 7, 7],
+            depth: 0,
+            seed: 1,
+            chests_before: 0,
+            banners_before: 0,
+            min_y: -64,
+        };
+        let step = pools::PROCESSOR_LISTS
+            .iter()
+            .flat_map(|list| list.steps)
+            .find(|step| step.kind == pools::KIND_HEAD)
+            .expect("the head processor");
+        let skull = cuboid(
+            "minecraft:skeleton_skull",
+            &[("powered", "false"), ("rotation", "5")],
+        )
+        .expect("a skull state");
+        for (heads_on, keeps_skull) in [(true, true), (false, false)] {
+            let settings = settings::Settings {
+                enable_heads: heads_on,
+                ..settings::Settings::default()
+            };
+            let mut state = skull;
+            let mut payload = Payload::Skull;
+            let mut counts = Counts::default();
+            apply(
+                step,
+                &piece,
+                &settings,
+                [1, 2, 3],
+                &mut state,
+                &mut payload,
+                &mut counts,
+                &mut NoWorld,
+            );
+            let name = templates::STATES[state as usize].name;
+            assert_eq!(
+                name == "minecraft:skeleton_skull",
+                keeps_skull,
+                "heads_on={heads_on}: {name}"
+            );
+        }
+    }
+
+    #[test]
+    fn ore_props_and_nether_blocks_off_replace_their_blocks() {
+        let piece = Piece {
+            template: "betterdungeons:small_dungeon/shells/small_shell_5x5",
+            processors: "betterdungeons:small_dungeon/small_dungeon_zombie",
+            rotation: Rotation::None,
+            position: [0, 0, 0],
+            size: [7, 7, 7],
+            depth: 0,
+            seed: 1,
+            chests_before: 0,
+            banners_before: 0,
+            min_y: -64,
+        };
+        let ore_step = pools::PROCESSOR_LISTS
+            .iter()
+            .flat_map(|list| list.steps)
+            .find(|step| step.kind == pools::KIND_ORE)
+            .expect("the ore processor");
+        let ore = state_named("minecraft:gold_ore").expect("an ore state");
+        let off = settings::Settings {
+            enable_ore_props: false,
+            ..settings::Settings::default()
+        };
+        let mut state = ore;
+        let mut payload = Payload::None;
+        let mut counts = Counts::default();
+        apply(
+            ore_step,
+            &piece,
+            &off,
+            [1, 2, 3],
+            &mut state,
+            &mut payload,
+            &mut counts,
+            &mut NoWorld,
+        );
+        assert_eq!(templates::STATES[state as usize].name, "minecraft:cave_air");
+
+        let nether_step = pools::PROCESSOR_LISTS
+            .iter()
+            .flat_map(|list| list.steps)
+            .find(|step| step.kind == pools::KIND_NETHER_BLOCK)
+            .expect("the nether block processor");
+        let soul = state_named("minecraft:soul_sand").expect("a soul sand state");
+        let off = settings::Settings {
+            enable_nether_blocks: false,
+            ..settings::Settings::default()
+        };
+        let mut state = soul;
+        apply(
+            nether_step,
+            &piece,
+            &off,
+            [1, 2, 3],
+            &mut state,
+            &mut payload,
+            &mut counts,
+            &mut NoWorld,
+        );
+        assert_eq!(
+            templates::STATES[state as usize].name,
+            "minecraft:coarse_dirt"
+        );
+    }
+
+    #[test]
+    fn zero_chest_counts_remove_every_chest() {
+        let settings = settings::Settings {
+            chest_min_count: 0,
+            chest_max_count: 0,
+            ..settings::Settings::default()
+        };
+        for seed in 0..8 {
+            let assembly = assembly(seed);
+            for piece in &assembly.pieces {
+                let (blocks, _) = decorate(piece, &mut NoWorld, &settings).expect("decorated");
+                assert!(
+                    blocks
+                        .iter()
+                        .all(|block| !matches!(block.payload, Payload::Chest(_))),
+                    "seed {seed}: a chest survived a 0..=0 chest setting"
+                );
+            }
+        }
     }
 }

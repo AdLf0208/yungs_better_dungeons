@@ -21,7 +21,7 @@ use mod_api::{
 use std::sync::{Arc, Mutex, OnceLock};
 
 /// The mod's id, which is also its resource namespace.
-const MOD_ID: &str = "betterdungeons";
+pub const MOD_ID: &str = "betterdungeons";
 
 /// The structure type's id, the `type` a data-pack structure names.
 pub const TYPE_ID: &str = "small_dungeon_type";
@@ -52,6 +52,40 @@ static SPIDER_KEYS: OnceLock<Vec<BlockKey>> = OnceLock::new();
 
 /// The last reason generation refused, for `/betterdungeons status`.
 static REFUSAL: Mutex<Option<String>> = Mutex::new(None);
+
+/// The registered config's file name, relative to the game's `config/`
+/// folder (or a world's `serverconfig/`, where that copy was read): the
+/// pin's `<mod id>-server.toml` for this mod's `ConfigKind::Server` file.
+pub const CONFIG_FILE: &str = "betterdungeons-server.toml";
+
+/// The settings in force: parsed from the loaded config by the
+/// `config_loading`/`config_reloading` hooks in `lib.rs`, read at generation
+/// time by `find_generation_point`/`post_process`. A static because the
+/// registered structure types are unit structs the game owns, not the
+/// `Hooks` value.
+static SETTINGS: Mutex<runtime::settings::Settings> = Mutex::new(runtime::settings::DEFAULT);
+
+/// The settings in force right now.
+pub fn current_settings() -> runtime::settings::Settings {
+    *SETTINGS.lock().expect("the settings slot is not poisoned")
+}
+
+/// Store the settings parsed from a loaded config file's text.
+pub fn load_config(text: &str) {
+    *SETTINGS.lock().expect("the settings slot is not poisoned") = runtime::settings::parse(text);
+}
+
+/// A server config unloaded (its world stopped): back to the jar defaults
+/// until the next world's config loads.
+pub fn unload_config() {
+    *SETTINGS.lock().expect("the settings slot is not poisoned") = runtime::settings::DEFAULT;
+}
+
+/// The default text registered for the config file: the jar's keys at the
+/// port's defaults.
+pub fn config_default_text() -> String {
+    runtime::settings::format_settings(&runtime::settings::DEFAULT)
+}
 
 /// Register the structure type and request the blocks it places, once at startup.
 pub fn register(r: &mut dyn Registrar, cx: &RegistrationContext) {
@@ -134,6 +168,15 @@ pub struct SmallNetherDungeonType;
 impl StructureType for SmallNetherDungeonType {
     /// Assemble the nether start and its pieces for `context`'s chunk.
     fn find_generation_point(&self, context: &mut dyn GenerationContext) -> Option<FoundStructure> {
+        // `smallNetherDungeons.enabled`: upstream `findGenerationPoint`
+        // returns empty when the toggle is off. The port's default compiles
+        // it on (the slice-3 deviation), so this only fires on an explicit
+        // `enabled = false` in the config file.
+        if !current_settings().nether_enabled {
+            *REFUSAL.lock().expect("the refusal slot is not poisoned") =
+                Some("small nether dungeons disabled by config (enabled=false)".to_owned());
+            return None;
+        }
         match generate(context, &pools::NETHER_STRUCTURE) {
             Ok(found) => Some(found),
             Err(error) => {
@@ -489,8 +532,16 @@ fn generate(
         let mut rng = ContextRandom {
             random: context.random(),
         };
-        runtime::assemble(&config, [chunk.x, chunk.z], seed, min_y, max_y, &mut rng)
-            .map_err(|error| error.to_string())?
+        runtime::assemble(
+            &config,
+            &current_settings(),
+            [chunk.x, chunk.z],
+            seed,
+            min_y,
+            max_y,
+            &mut rng,
+        )
+        .map_err(|error| error.to_string())?
     };
     let states = states(context.metadata()).map_err(|error| error.0)?;
     let states = Arc::new(states);
@@ -527,7 +578,7 @@ impl StructurePiece for SmallDungeonPiece {
     fn post_process(&self, context: &mut dyn PieceContext) -> Result<(), StructureError> {
         let placed = {
             let mut world = ContextWorld { context };
-            let (placed, _) = runtime::decorate(&self.spec, &mut world)
+            let (placed, _) = runtime::decorate(&self.spec, &mut world, &current_settings())
                 .map_err(|error| StructureError(error.to_string()))?;
             placed
         };
@@ -934,7 +985,7 @@ fn usage() -> Vec<String> {
 }
 
 fn status() -> Vec<String> {
-    let mut lines = runtime::status_lines();
+    let mut lines = runtime::status_lines_with(&current_settings());
     if let Some(refusal) = REFUSAL
         .lock()
         .expect("the refusal slot is not poisoned")
