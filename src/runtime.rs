@@ -827,6 +827,10 @@ pub enum Payload {
     /// A tombstone spawner: this entity, with an iron sword in its main hand
     /// (`ZombieTombstoneSpawnerProcessor`).
     SpawnerSword(&'static str),
+    /// A mob spawner of this entity whose spawned mobs roll no death loot:
+    /// the nether spawner-drop toggles stamp `DeathLootTable=minecraft:empty`
+    /// into the SpawnData entity (`SmallNetherDungeonMobSpawner.java:94-100`).
+    SpawnerNoDrops(&'static str),
     /// A skull, as the template left it.
     Skull,
     /// A jukebox.
@@ -1043,10 +1047,11 @@ impl World for NoWorld {
 /// a pin `ConfigKind::Server` file — see `support`). Every key is parsed by
 /// [`settings::parse`], written by [`settings::format_settings`] and named by
 /// the readout; the generation effects are the processor branches in
-/// [`apply`] plus the nether type's `enabled` gate in `support`. Two keys are
-/// parsed and named but have no generation effect at this pin: the two
-/// spawner-drop toggles (the port never modifies a spawned mob's drops) and
-/// the zombie staircase length (its processor is `blocked` since slice 6).
+/// [`apply`] plus the nether type's `enabled` gate in `support`. One key is
+/// parsed and named but has no generation effect at this pin: the zombie
+/// staircase length (its processor is `blocked` since slice 6). The two
+/// spawner-drop toggles stamp an empty death loot table into the nether
+/// spawners' SpawnData at generation, upstream's own mechanism.
 pub mod settings {
     /// The settings at their jar defaults. `nether_enabled` is the one
     /// deviation: the jar defaults the small nether dungeon to off, this port
@@ -1071,11 +1076,12 @@ pub mod settings {
         pub nether_enabled: bool,
         /// `smallNetherDungeons.bannerMaxCount` (jar range 0..=8).
         pub nether_banner_max_count: i32,
-        /// `smallNetherDungeons.witherSkeletonsDropWitherSkulls`: parsed and
-        /// named, no generation effect (`blocked`: no spawner-mob drop hook).
+        /// `smallNetherDungeons.witherSkeletonsDropWitherSkulls`: off stamps
+        /// the wither skeleton spawner's SpawnData with an empty death loot
+        /// table (`settings::suppress_spawner_drops`).
         pub wither_skeleton_skull_drops: bool,
-        /// `smallNetherDungeons.blazesDropBlazeRods`: parsed and named, no
-        /// generation effect (same block as above).
+        /// `smallNetherDungeons.blazesDropBlazeRods`: off stamps the blaze
+        /// spawner's SpawnData the same way.
         pub blaze_rod_drops: bool,
         /// `zombieDungeons.zombieDungeonMaxSurfaceStaircaseLength`: parsed
         /// and named, no generation effect (the staircase processor is
@@ -1102,6 +1108,17 @@ pub mod settings {
         fn default() -> Self {
             DEFAULT
         }
+    }
+
+    /// Whether a mob spawner of `mob` stamps its SpawnData entity with
+    /// `DeathLootTable=minecraft:empty` — upstream's own mechanism
+    /// (`SmallNetherDungeonMobSpawner.java:94-100,141-147`): the toggle
+    /// governs only mobs the small nether dungeon's spawners make, never
+    /// natural or summoned mobs of the same kind.
+    #[must_use]
+    pub fn suppress_spawner_drops(mob: &str, settings: &Settings) -> bool {
+        (mob == "minecraft:blaze" && !settings.blaze_rod_drops)
+            || (mob == "minecraft:wither_skeleton" && !settings.wither_skeleton_skull_drops)
     }
 
     fn bool_value(value: &str) -> Option<bool> {
@@ -1532,7 +1549,11 @@ fn apply(
             if name != "minecraft:spawner" {
                 return Applied::Keep;
             }
-            *payload = Payload::Spawner(step.text);
+            *payload = if settings::suppress_spawner_drops(step.text, settings) {
+                Payload::SpawnerNoDrops(step.text)
+            } else {
+                Payload::Spawner(step.text)
+            };
             Applied::Keep
         }
         pools::KIND_CANDLE => {
@@ -3534,7 +3555,8 @@ mod tests {
                 match block.payload {
                     Payload::Spawner(mob)
                     | Payload::SpawnerTuned(mob)
-                    | Payload::SpawnerSword(mob) => mobs.push(mob),
+                    | Payload::SpawnerSword(mob)
+                    | Payload::SpawnerNoDrops(mob) => mobs.push(mob),
                     _ => {}
                 }
             }
@@ -3621,6 +3643,128 @@ mod tests {
         assert!(
             mobs.contains(&"minecraft:zombie"),
             "the zombie spawner processor ran: {mobs:?}"
+        );
+    }
+
+    fn nether_spawner_payloads(settings: &settings::Settings) -> Vec<Payload> {
+        let mut out = Vec::new();
+        for seed in 0..16 {
+            let assembly = assemble(
+                &nether_config(),
+                settings,
+                [2, 3],
+                SAMPLE_SEED + seed,
+                -64,
+                319,
+                &mut SplitMix::new(SAMPLE_SEED + seed),
+            )
+            .expect("the nether dungeon assembles");
+            for piece in &assembly.pieces {
+                let (blocks, _) = decorate(piece, &mut NoWorld, settings).expect("decorated");
+                out.extend(blocks.into_iter().map(|block| block.payload));
+            }
+        }
+        out
+    }
+
+    #[test]
+    fn spawner_drop_toggles_suppress_only_their_own_mob() {
+        let on = settings::Settings::default();
+        assert!(!settings::suppress_spawner_drops("minecraft:blaze", &on));
+        assert!(!settings::suppress_spawner_drops(
+            "minecraft:wither_skeleton",
+            &on
+        ));
+        assert!(!settings::suppress_spawner_drops("minecraft:skeleton", &on));
+
+        let blaze_off = settings::Settings {
+            blaze_rod_drops: false,
+            ..on
+        };
+        assert!(settings::suppress_spawner_drops(
+            "minecraft:blaze",
+            &blaze_off
+        ));
+        assert!(!settings::suppress_spawner_drops(
+            "minecraft:wither_skeleton",
+            &blaze_off
+        ));
+        assert!(!settings::suppress_spawner_drops(
+            "minecraft:skeleton",
+            &blaze_off
+        ));
+
+        let wither_off = settings::Settings {
+            wither_skeleton_skull_drops: false,
+            ..on
+        };
+        assert!(settings::suppress_spawner_drops(
+            "minecraft:wither_skeleton",
+            &wither_off
+        ));
+        assert!(!settings::suppress_spawner_drops(
+            "minecraft:blaze",
+            &wither_off
+        ));
+        assert!(!settings::suppress_spawner_drops(
+            "minecraft:zombie",
+            &wither_off
+        ));
+    }
+
+    #[test]
+    fn nether_spawner_payloads_follow_the_drop_toggles() {
+        let on = settings::Settings::default();
+        let payloads = nether_spawner_payloads(&on);
+        assert!(
+            payloads.contains(&Payload::Spawner("minecraft:blaze")),
+            "defaults keep a plain blaze spawner: {payloads:?}"
+        );
+        assert!(
+            payloads.contains(&Payload::Spawner("minecraft:wither_skeleton")),
+            "defaults keep a plain wither skeleton spawner: {payloads:?}"
+        );
+        assert!(
+            !payloads
+                .iter()
+                .any(|payload| matches!(payload, Payload::SpawnerNoDrops(_))),
+            "defaults suppress no spawner drops: {payloads:?}"
+        );
+
+        let blaze_off = settings::Settings {
+            blaze_rod_drops: false,
+            ..on
+        };
+        let payloads = nether_spawner_payloads(&blaze_off);
+        assert!(
+            payloads.contains(&Payload::SpawnerNoDrops("minecraft:blaze")),
+            "blazesDropBlazeRods=false stamps the blaze spawner: {payloads:?}"
+        );
+        assert!(
+            !payloads.contains(&Payload::Spawner("minecraft:blaze")),
+            "no plain blaze spawner survives the toggle: {payloads:?}"
+        );
+        assert!(
+            payloads.contains(&Payload::Spawner("minecraft:wither_skeleton")),
+            "the wither toggle is on, its spawner stays plain: {payloads:?}"
+        );
+
+        let wither_off = settings::Settings {
+            wither_skeleton_skull_drops: false,
+            ..on
+        };
+        let payloads = nether_spawner_payloads(&wither_off);
+        assert!(
+            payloads.contains(&Payload::SpawnerNoDrops("minecraft:wither_skeleton")),
+            "witherSkeletonsDropWitherSkulls=false stamps the wither spawner: {payloads:?}"
+        );
+        assert!(
+            !payloads.contains(&Payload::Spawner("minecraft:wither_skeleton")),
+            "no plain wither spawner survives the toggle: {payloads:?}"
+        );
+        assert!(
+            payloads.contains(&Payload::Spawner("minecraft:blaze")),
+            "the blaze toggle is on, its spawner stays plain: {payloads:?}"
         );
     }
 

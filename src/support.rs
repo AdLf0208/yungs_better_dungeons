@@ -620,6 +620,9 @@ impl StructurePiece for SmallDungeonPiece {
                 Payload::Spawner(mob) => {
                     context.block_entity(block.pos, spawner_nbt(mob));
                 }
+                Payload::SpawnerNoDrops(mob) => {
+                    context.block_entity(block.pos, spawner_no_drops_nbt(mob));
+                }
                 Payload::SpawnerTuned(mob) => {
                     context.block_entity(block.pos, spawner_tuned_nbt(mob));
                 }
@@ -883,7 +886,15 @@ fn banner_nbt(banner: runtime::Banner) -> Compound {
 /// A spawner's saved data, in the shape the jar's generic `MobSpawnerProcessor`
 /// writes (slice 1's defaults).
 fn spawner_nbt(mob: &str) -> Compound {
-    spawner_nbt_inner(mob, false, 16, 6, 800)
+    spawner_nbt_inner(mob, false, false, 16, 6, 800)
+}
+
+/// A nether spawner's saved data with its drop toggle off: the SpawnData
+/// entity (potentials and next-spawn copies share it here, as upstream
+/// writes both) carries `DeathLootTable=minecraft:empty`, so mobs this
+/// spawner makes roll no death loot while natural mobs are untouched.
+fn spawner_no_drops_nbt(mob: &str) -> Compound {
+    spawner_nbt_inner(mob, false, true, 16, 6, 800)
 }
 
 /// A slice-6 spawner's saved data: `SkeletonMobSpawnerProcessor` tunes the
@@ -895,25 +906,29 @@ fn spawner_tuned_nbt(mob: &str) -> Compound {
         "minecraft:zombie" => (16, 8, 800),
         _ => (16, 6, 800),
     };
-    spawner_nbt_inner(mob, false, required_range, max_nearby, max_delay)
+    spawner_nbt_inner(mob, false, false, required_range, max_nearby, max_delay)
 }
 
 /// A tombstone spawner's saved data: its skeleton holds an iron sword in its
 /// main hand (`ZombieTombstoneSpawnerProcessor` puts the sword's item-stack
 /// NBT into the entity's `HandItems`).
 fn spawner_sword_nbt(mob: &str) -> Compound {
-    spawner_nbt_inner(mob, true, 16, 6, 800)
+    spawner_nbt_inner(mob, true, false, 16, 6, 800)
 }
 
 fn spawner_nbt_inner(
     mob: &str,
     sword: bool,
+    empty_loot: bool,
     required_range: i16,
     max_nearby: i16,
     max_delay: i16,
 ) -> Compound {
     let entity = || {
         let mut entity = compound([("id", string(mob))]);
+        if empty_loot {
+            entity.insert("DeathLootTable".into(), string("minecraft:empty"));
+        }
         if sword {
             entity.insert(
                 "HandItems".into(),
@@ -1112,6 +1127,59 @@ mod tests {
             panic!("potentials is a list");
         };
         assert_eq!(potentials.len(), 1);
+    }
+
+    #[test]
+    fn a_no_drops_spawner_stamps_the_empty_loot_table_in_both_fields() {
+        // `SmallNetherDungeonMobSpawner.java:94-100,141-147`: with a drop
+        // toggle off, the spawner's SpawnData entity carries
+        // `DeathLootTable=minecraft:empty` in both the potentials and the
+        // next-spawn copy, so only mobs this spawner makes roll no loot.
+        let entity_of = |nbt: &Compound, field: &str| -> Compound {
+            let Tag::Compound(data) = lookup(nbt, field).expect(field) else {
+                panic!("{field} is a compound");
+            };
+            let Tag::Compound(entity) = lookup(data, "entity").expect("entity") else {
+                panic!("entity is a compound");
+            };
+            entity.clone()
+        };
+        let field = "SpawnData";
+        let entity = entity_of(&spawner_no_drops_nbt("minecraft:blaze"), field);
+        assert_eq!(text_of(&entity, "id").as_deref(), Some("minecraft:blaze"));
+        assert_eq!(
+            text_of(&entity, "DeathLootTable").as_deref(),
+            Some("minecraft:empty"),
+            "{field} entity carries the empty death loot table"
+        );
+        let plain = entity_of(&spawner_nbt("minecraft:blaze"), "SpawnData");
+        assert!(
+            text_of(&plain, "DeathLootTable").is_none(),
+            "a plain spawner stamps no death loot table"
+        );
+        let nbt = spawner_no_drops_nbt("minecraft:wither_skeleton");
+        let Tag::List(potentials) = lookup(&nbt, "SpawnPotentials").expect("potentials") else {
+            panic!("potentials is a list");
+        };
+        assert_eq!(potentials.len(), 1);
+        let Tag::Compound(potential) = &potentials[0] else {
+            panic!("the potential is a compound");
+        };
+        let Tag::Compound(entity) = lookup(potential, "data").expect("data") else {
+            panic!("data is a compound");
+        };
+        let Tag::Compound(entity) = lookup(entity, "entity").expect("entity") else {
+            panic!("entity is a compound");
+        };
+        assert_eq!(
+            text_of(entity, "id").as_deref(),
+            Some("minecraft:wither_skeleton")
+        );
+        assert_eq!(
+            text_of(entity, "DeathLootTable").as_deref(),
+            Some("minecraft:empty"),
+            "the potentials entity carries the empty death loot table too"
+        );
     }
 
     #[test]

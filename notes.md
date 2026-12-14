@@ -1557,6 +1557,31 @@ PASS is the evidence, per brief.
 | `liquid_settings ignore_waterlogging` (all five) | tested | this section: config gate + rule unit tests; in-game dry readbacks 8 into a probed water column; control refusal; `SELFTEST=1` `EXIT:1` |
 | `spawn_overrides` packs (skeleton/zombie/spider) | tested (skeleton in game; zombie/spider bundle + content-pinned) | this section: count conversion, built-bundle parse, skeleton watch ≥4 |
 
+## Slice 10 — duplicate spider dispatch gate (no change, no bump)
+
+Skills: superpowers/using-superpowers, writing-plans, test-driven-development, systematic-debugging, verification-before-completion; BeautifulRust/rust-best-practices
+
+Gate-only dispatch (`var/migration/brief-slice-betterdungeons-spiderdungeon.md`, asking for a
+0.2.9 spider slice) landed after slice 4 already shipped this family in full. Slot status first:
+5/5 running on other ports, 14 waiting, no betterdungeons orphan lease to adopt. Evidence:
+`ports/_shared/evidence/betterdungeons/spider-duplicate-gate.log`.
+
+- **Upstream re-cited:** nest cobweb sphere r=3 @0.5 at `SpiderDungeonNestPiece.java:222`
+  (selector `:44`), egg-room r=2 @0.4 at `SpiderDungeonEggRoomPiece.java:208`, rim 15% at
+  `SpiderDungeonPiece.java:33`; threshold ≥10 stands as pinned in slice 4 (93 r=3 candidates).
+- **Pin re-checked at `11cd443`:** `register_structure_type` at `parts/structures.rs:19`;
+  `set_block` outside `chunk_box` still skipped silently (`structure_type.rs:305-307`) — the
+  slice-3/6 `blocked(...)` limit, unchanged; spider glue clips per chunk as shipped.
+- **Already shipped and proven on current bytes:** `src/spider.rs` (full tunnel/nest/egg-room
+  graph), `betterdungeons:spider_dungeon` registered, package **0.2.8** 535,395 B sha256
+  `d30f3cd7…fd6bd97b` unchanged. Canonical legs on these bytes: spider cobweb 0→**484**
+  (`Generated structure "betterdungeons:spider_dungeon"`), control refusal + 0, `SELFTEST`
+  `EXIT:1`; skeleton/zombie (`e2e-new`), nether and config-toggle legs `EXIT:0` in the same set.
+  Both strict gates re-run at this gate: exit 0.
+- **No bump:** 0.2.9 is verified unused and left unused — re-implementing slice 4 or bumping
+  the version string alone would redo verified work / create an evidence-only version, both
+  refused by campaign ruling. Publishable remains the existing 0.2.8 (LGPL-3.0-only).
+
 ## Next slice
 
 **Family:** blocked-symbol re-verification at the next pin — every remaining
@@ -1583,3 +1608,171 @@ staircase cells), with the unmodded control refusing the structure and
 lands: kill a blaze from a placed nether spawner via `ctl` and assert the
 rod drop appears/disappears with `blazesDropBlazeRods` toggled in the
 server config (parsed drop count), same control/`SELFTEST` shape.
+
+## Slice 11 — spawner-drop toggles: generation-time empty death loot table (0.2.9)
+
+Skills: superpowers/using-superpowers, writing-plans, test-driven-development, systematic-debugging, verification-before-completion; BeautifulRust/rust-best-practices
+
+Pin: Horizon `11cd4438f756aa5ed1fb90802dfde0cf7a9e38be` + mixins
+`e59da9094f0c2fdda6c627fe9eff22dec6a906f0`. Class `content`, tier `data` with
+the deep native half. Package **0.2.9**: `betterdungeons.hmod` 536,742 B,
+SHA-256 `4b9033607034843c86f9459cb2cc20aa46759b699c3060bee102b87956ec5d2e`
+(changed from 0.2.8's 535,395 B / `d30f3cd7...`, so the patch bump stands;
+0.2.9 was verified unused against the main entry at slice 10 — re-checked
+in `spawnerdrops/main-entry.log`, head record still 0.2.1). LGPL-3.0-only:
+publishable yes with this source; nothing published by this slice
+(orchestrator appends the Update). Changelog 0.2.9: the
+smallNetherDungeons.blazesDropBlazeRods and witherSkeletonsDropWitherSkulls
+config toggles now take effect for mobs the small nether dungeon spawners
+make (off stamps DeathLootTable minecraft:empty into their SpawnData, so
+they roll no death loot; natural and summoned mobs of the same kinds are
+unaffected), proven in game with toggles on/off parsed drop counts.
+
+Adoption note (provider-outage respawn): the predecessor's gate, TDD red,
+implementation, launcher build and e2e runs 1-9 plus regression loop are
+on disk under `evidence/betterdungeons/spawnerdrops/` and were adopted
+after re-verifying their bytes (run9 `PASS` + `EXIT:0`, selftest
+`FAIL` + `EXIT:1`, all regress legs `PASS`). Its package (83c90333..., 536,760 B)
+is superseded: ladder1 failed clippy on a single-element loop in a
+support test (`support.rs` `for field in ["SpawnData"]`), which this
+respawn fixed minimally (test code only), so every in-game leg below was
+re-run on the final bytes. Slot status first: no orphan betterdungeons
+lease (other ports only); two 0-byte stale slot logs in the owned evidence
+dirs were removed (slice-6 precedent) so the strict e2e gate can pass.
+
+### Gate first — measured, per surface (evidence `spawnerdrops/gate1.log`–`gate5.log`)
+
+| part | measured surface | verdict |
+|---|---|---|
+| upstream semantics | `SmallNetherDungeonMobSpawner.java:94-100` (spawn-potential entity) and `:141-147` (next-spawn entity): with `witherSkeletonsDropWitherSkulls=false` or `blazesDropBlazeRods=false` (defaults true, `ConfigModule.java:30-31`) the spawner stamps `DeathLootTable=minecraft:empty` into the mob's SpawnData. The toggle governs only mobs that spawner makes — it is generation-time stamping, not a death-time filter | the port must stamp, not filter drops |
+| `hook:entity_drop_item` | listen-only; event is `(entity: u32, item, count, pos)` — no kind, no spawn origin | cannot discriminate spawner origin (and arrives per item after the roll) |
+| `hook:loot_drops` / `LootDrops` | context fields `table, dimension, origin, block, entity: Option<(u32, kind)>, player, damage_source, tool, luck, used` (`item/types.rs:122`) — no `SpawnReason`, no spawner position; `hook:living_drops` likewise names only entity/kind/source/drops | death-hook discrimination of dungeon-spawner origin: **not available, and not needed** |
+| `finalize_spawn` (not used) | carries `SpawnReason::Spawner` and `SpawnSource::Block(pos)` (`gate3.log`) — origin exists at spawn time, but upstream's mechanism needs none of it | recorded, not built on |
+| pin consumption of the stamp | the pin loads `DeathLootTable` from entity NBT into `death_loot_table` (`entity_nbt.rs:1997-1999`) and `die` rolls the mob's own table instead of its type's (`mobs/drops.rs:747-757`, test doc `:874-876`) | **GATED**: stamping `minecraft:empty` into the spawner's SpawnData entity suppresses exactly that spawner's mobs |
+| slice-8 config paths | `Settings.wither_skeleton_skull_drops` / `blaze_rod_drops` parsed from `[smallNetherDungeons]` in `betterdungeons-server.toml` (`runtime.rs:1199-1208`), written by `format_settings` (`:1238-1251`), registered as a `ConfigKind::Server` file (`lib.rs:50-55`, `support.rs:59`); already parsed+named since 0.2.7 | both toggles were already wired to the settings slot; only the generation effect was missing |
+
+Verdict: **implement both toggles by generation-time stamping** — upstream's
+own mechanism — and close the slice-8/9
+`blocked(no spawner-mob drop hook; vanilla drops retained)` rows. The zombie
+staircase `blocked(PieceContext::set_block outside chunk_box)` and yungsapi
+`blocked(yungsapi namespace not owned; consumer modifier absent)` rows are
+unchanged this pin (slice-10 re-measurement stands; not re-litigated here).
+
+### TDD red → green (predecessor, adopted)
+
+Red (`spawnerdrops/red.log`, slot exit 101): 14 compile errors —
+`suppress_spawner_drops`, `Payload::SpawnerNoDrops` and
+`spawner_no_drops_nbt` unresolved. Green: **66 unit tests passed**
+(63 + 3 new). The three new tests pin only-their-own-mob suppression
+(`runtime.rs:3671`, blaze off does not suppress wither skeleton or
+skeleton, and vice versa), the payload choice per toggle over real nether
+decorations (`runtime.rs:3716`), and the empty table in both the
+`SpawnData` and `SpawnPotentials` entities with none on a plain spawner
+(`support.rs:1133`, line fixed for clippy by this respawn).
+
+### What changed
+
+- **Pure rule** (`src/runtime.rs`): `settings::suppress_spawner_drops`
+  (`:1119-1122`) — blaze with `blazesDropBlazeRods=false`, wither skeleton
+  with `witherSkeletonsDropWitherSkulls=false`, nothing else. The
+  `KIND_SPAWNER` step (`:1548-1557`) now yields `Payload::SpawnerNoDrops`
+  for a suppressed mob, `Payload::Spawner` otherwise. Settings fields/doc
+  comments updated (`:1079-1085`).
+- **Glue** (`src/support.rs`): `spawner_no_drops_nbt` (`:896-898`) runs
+  `spawner_nbt_inner` with `empty_loot`, which inserts
+  `DeathLootTable=minecraft:empty` into the entity compound built for both
+  `SpawnData` and `SpawnPotentials` (`:929-931`, `:943-960`); dispatch at
+  `:623-625`. No death hook is registered — mobs the spawner makes carry
+  the empty table, natural/summoned mobs never see it.
+- **Unchanged deviation** (slice 3): the wither skeleton spawner's
+  netherite armour / stone sword loadout is still not reproduced; the
+  toggle stamp itself is upstream's `:94-96,141-143` verbatim behaviour.
+
+### Measured in game at `11cd443` on 0.2.9 (`tools/e2e-spawnerdrops.sh`)
+
+One headless run, config flipped mid-run (the pin reloads server configs;
+the readout names the new values). Final-bytes run
+(`spawnerdrops/e2e-run11-local.log`, canonical `e2e-spawnerdrops.log`):
+
+| leg | parsed result |
+|---|---|
+| toggles ON | readout names both toggles `true`; placed blaze spawner at `0 78 0` SpawnData `{entity: {id: "minecraft:blaze"}}` — no `DeathLootTable`; its 3 blazes dropped **3 blaze_rod**. Wither spawner at `1200 85 1200` unstamped; its 2 wither skeletons dropped **2 bone, 1 coal, 0 wither_skeleton_skull** (the skull is a 2.5% roll, logged not asserted). Summoned controls dropped rods=1, bones=1 |
+| toggles OFF (file flipped mid-run, fresh dungeons) | blaze spawner `{entity: {DeathLootTable: "minecraft:empty", id: "minecraft:blaze"}}` at `1792 76 1792`; its 4 blazes dropped **0 blaze_rod**. Wither spawner stamped likewise at `2800 60 2800`; its 4 wither skeletons dropped **0 bone, 0 coal, 0 skull**. Summoned controls still dropped rods=1, bones=1 — natural mobs untouched in both settings |
+| control (no package) | `There is no structure with type "betterdungeons:small_nether_dungeon"`, 0 nether bricks |
+| `SELFTEST=1` | `FAIL: SELFTEST: the toggled-off spawner dropped no blaze_rods, so the assertion is alive` + `E2E EXIT:1` (`e2e-spawnerdrops-selftest.log`) |
+
+The adopted predecessor run9 (`spawnerdrops/e2e-run9.log`) measured the
+same shape on the superseded bytes (5 rods/6 kills on, 0/4 off; bones 3/3
+on, 0/4 off). Headless legs: no screenshot oracle is claimed.
+
+Regressions on 0.2.9, same binary, all `PASS` + `EXIT:0`
+(`spawnerdrops/regress2-*.log`, canonical logs in `betterdungeons-e2e/`):
+slice-1 small identical (20 stone bricks, 4 polished andesite, 107 mossy
+cobblestone, 331 cave air, skeleton spawner, 2 chests); slice-3 nether
+(2082 nether bricks, 57 stairs, blaze spawner); slice-5/6 `e2e-new`
+(skeleton 615 stone bricks / `minecraft:skeleton` spawner; zombie mossy
+delta +2869 / `minecraft:zombie` spawner); spider (**514 cobwebs** this
+draw, ≥10 pinned in slice 4, nearest read back via `ctl block`); gap2
+(plains monster_room/deep removed, own structure places); config
+(heads-off skull sum 0 vs default-on 1); liquid (8 dry readbacks into a
+water column, skeleton pack max=4 in the watch).
+
+### Verification
+
+Ladder (`tools/check.sh`): forwarded first (remote) — unit **66 passed**,
+clippy `-D warnings` clean, fmt clean, build, check exit 0, fits
+`11cd443  made for`; only the known remote-zlib oracle drift
+(`stair2_3.nbt`, slices 2–10) fails content remotely (`CHECK_EXIT:1`,
+`spawnerdrops/ladder2-forwarded.log`). Scoped-local ladder for that exact
+step: `CHECK_EXIT:0`, `CONTENT CHECK:PASS`, package byte-identical across
+the two builds (`spawnerdrops/ladder2-local.log`). Launcher: forwarded
+first failed on the remote box (`ALSA's development files, libudev's
+development files` missing, exit 10, `launcher2-forwarded.log`);
+scoped-local build succeeded (`native-11cd443-e300912c646e`,
+`launcher2-local.log`; first local attempt hit a transient launcher
+cache lock from another job and the immediate retry passed).
+`verify-sdk-package.py betterdungeons` → **1/1**, exit 0
+(`spawnerdrops/verify-package2.log`, sha above). The forwarded e2e step
+failed with the remote missing its built game binary
+(`e2e-run10-forwarded.log`); all e2e legs above are the scoped-local runs
+that follow that logged failure.
+
+### Coverage after this slice
+
+| family | status | proof |
+|---|---|---|
+| `small_dungeon` | tested | slice-1 leg re-run on 0.2.9: identical counts, `PASS` + `EXIT:0` |
+| `skeleton_dungeon` | tested | `e2e-new` re-run on 0.2.9: 615 stone bricks, `minecraft:skeleton` spawner |
+| `zombie_dungeon` | tested | `e2e-new` re-run on 0.2.9: mossy delta +2869, `minecraft:zombie` spawner |
+| `small_nether_dungeon` | tested | nether leg re-run (2082 bricks) + spawner-drop leg this section (blaze/wither spawners from its own pieces) |
+| `spider_dungeon` | tested | spider leg re-run on 0.2.9: 514 cobwebs |
+| skeleton/zombie Java processors | tested, one part blocked | slice 6; staircase row unchanged (below) |
+| aggregate `better_dungeons` tag | tested | slice 7, gap2 leg re-run |
+| `vanilla_dungeon_removal` biome modifier | tested | slice 7, gap2 leg re-run |
+| `remove_basalt_columns_feature_in` / `remove_delta_feature_in` tags | blocked | `blocked(yungsapi namespace not owned; consumer modifier absent)` — unchanged |
+| config `enableHeads` | tested | slice 8, config leg re-run |
+| config other generation toggles | tested (unit) | slice 8 |
+| config spawner-drop toggles | **tested** | this section: on = unstamped, rods 3 / bones 2 (+1 coal); off = `DeathLootTable=minecraft:empty` stamped in SpawnData readbacks, 0 rods in 4 blaze kills and 0 bone/coal/skull in 4 wither kills; summoned controls drop in both settings; `SELFTEST=1` `EXIT:1` |
+| config zombie staircase length | blocked | `blocked(PieceContext::set_block outside chunk_box)` — parsed + named only, unchanged |
+| `liquid_settings` / `spawn_overrides` | tested | slice 9, liquid leg re-run |
+
+## Next slice
+
+**Family:** blocked-symbol re-verification at the next pin — the only
+remaining gaps are the two blocked rows below, so the slice is a pin-surface
+gate first, then the first unblocked part.
+**Exact gap lines:** zombie staircase
+"`blocked(PieceContext::set_block outside chunk_box)` — parsed + named only";
+yungsapi tags "`blocked(yungsapi namespace not owned; consumer modifier absent)`"
+(slice-11 coverage table).
+**Why it fits the tier:** `tier data` with the deep native half; each unblock
+is definition/glue data the port already carries parsed and named, so the
+slice is a surface gate plus, if a symbol lands, wiring the named processor —
+no new mechanics beyond the definitions.
+**In-game assertion:** gate first with a grep log over the new pin
+(`PieceContext` write surface in `structure_type.rs`, a `yungsapi` consumer
+in `surface.json`/SDK). If `set_block` gains an outside-`chunk_box` (or
+cross-chunk) write: place `betterdungeons:zombie_dungeon`, read back the
+surface staircase blocks outside the start chunk via `ctl block` (count
+0→≥1 of the processor's staircase cells), with the unmodded control refusing
+the structure and `SELFTEST=1` inverting to `FAIL`/`EXIT:1`.
