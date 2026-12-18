@@ -5,7 +5,7 @@
 # The package is a flat `.hmod` the launcher compiles into the game, so GAME must name a
 # game the launcher built with it:
 #
-#   ports/tools/launcher-game.sh run betterdungeons
+#   ports/tools/gh-slice.sh (hosted) betterdungeons
 #
 # which builds (or reuses) the export and runs this script inside a build-slot lease with
 # GAME/CTL/CONTROL_GAME/RES/E2E_TMP/SOCK already exported. Everything lives under
@@ -33,7 +33,9 @@
 #     search box empty. Those are the two assertions that must fail there.
 #
 # SELFTEST=1 inverts C's stone-brick assertion (the box must still be empty), which must
-# fail: that proves the assertion is alive.
+# fail: that proves the assertion is alive. The failure line carries the hosted
+# workflow's marker `(selftest, must fail)`, which is how the pipeline tells the
+# required inversion from an unrelated non-zero exit.
 #
 #   GAME=$CONTROL_GAME tools/e2e.sh          # the control leg: must FAIL (EXIT:1)
 #   SELFTEST=1 tools/e2e.sh                  # the inverted assertion: must FAIL
@@ -41,13 +43,17 @@ set -Eeuo pipefail
 trap 'echo "FAILED at line $LINENO: $BASH_COMMAND" >&2' ERR
 
 CLONE=${CLONE:-/home/adlf/Desktop/all_the_mods_10_rust_rewrite}
-PORT=$CLONE/ports/betterdungeons
+# Hosted (gh-slice) adaptation sets PORT=$PWD (the author-repo root); the local
+# CLONE default does not exist on the runner, so fall back to $PWD there —
+# otherwise mkdir -p "$EVIDENCE" (derived from CLONE) dies creating /home/adlf.
+[ -d "$CLONE" ] || CLONE=$PWD
+PORT=${PORT:-$CLONE}
 EVIDENCE=${EVIDENCE:-$CLONE/ports/_shared/evidence/betterdungeons-e2e}
 CTL=${CTL:-/home/adlf/.cache/horizon-e2e/11cd443/betterdungeons/horizon-ctl}
 GAME=${GAME:-/home/adlf/.cache/horizon-e2e/11cd443/betterdungeons/horizon-client}
 CONTROL_GAME=${CONTROL_GAME:-/home/adlf/.cache/horizon-e2e/11cd443/control/horizon-client}
 RES=${RES:-${HORIZON_RES:-/home/adlf/.cache/horizon-e2e/root/data/horizon-launcher/versions/nightly-2026-12-06-11cd443/.local/horizon-client/26.3}}
-SELFTEST=${SELFTEST:-0}
+SELFTEST=${REGFILTER_SELFTEST:-${SELFTEST:-0}}
 LEG=${LEG:-launcher}
 [ "$GAME" = "$CONTROL_GAME" ] && LEG=${LEG_OVERRIDE:-launcher-control}
 SOCK=${SOCK:-${E2E_TMP:-$HOME/.cache/horizon-e2e/scratch}/betterdungeons-$LEG.sock}
@@ -136,7 +142,7 @@ echo "       spawners=$SPAWNERS chests=$CHESTS yellow_glass=$YELLOW cyan_glass=$
 
 if [ "$SELFTEST" = 1 ]; then
     say "selftest: the search box must still be empty (must fail)"
-    [ "$BRICKS" -ge 8 ] && fail "SELFTEST: the dungeon is in the box, so the assertion is alive" || true
+    [ "$BRICKS" -ge 8 ] && fail "SELFTEST: the dungeon is in the box, so the assertion is alive (selftest, must fail)" || true
     echo "SELFTEST unexpectedly found an empty box"
     exit 0
 fi
