@@ -3,8 +3,8 @@
 # port's second own StructureType (`betterdungeons:small_nether_dungeon`, registered
 # through `register_structure_type`).
 #
-#   ports/tools/launcher-game.sh build betterdungeons
-#   eval "$(ports/tools/launcher-game.sh env betterdungeons)"
+#   ports/tools/gh-slice.sh prepare (hosted) betterdungeons
+#   eval "$(ports/tools/hosted workflow env (gh-slice.sh) betterdungeons)"
 #   ports/tools/build-slot.sh run --job e2e-betterdungeons --port ports/betterdungeons \
 #       --step e2e -- bash ports/betterdungeons/tools/e2e-nether.sh
 #
@@ -29,7 +29,7 @@ set -Eeuo pipefail
 trap 'echo "FAILED at line $LINENO: $BASH_COMMAND" >&2' ERR
 
 CLONE=${CLONE:-/home/adlf/Desktop/all_the_mods_10_rust_rewrite}
-PORT=$CLONE/ports/betterdungeons
+PORT=${PORT:-$CLONE}
 EVIDENCE=${EVIDENCE:-$CLONE/ports/_shared/evidence/betterdungeons-e2e}
 CTL=${CTL:-/home/adlf/.cache/horizon-e2e/11cd443/betterdungeons/horizon-ctl}
 GAME=${GAME:-/home/adlf/.cache/horizon-e2e/11cd443/betterdungeons/horizon-client}

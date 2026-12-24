@@ -5,7 +5,7 @@
 # The package is a flat `.hmod` the launcher compiles into the game, so GAME must name a
 # game the launcher built with it:
 #
-#   ports/tools/launcher-game.sh run betterdungeons
+#   ports/tools/gh-slice.sh (hosted) betterdungeons
 #
 # which builds (or reuses) the export and runs this script inside a build-slot lease with
 # GAME/CTL/CONTROL_GAME/RES/E2E_TMP/SOCK already exported. Everything lives under
@@ -29,11 +29,14 @@
 #     package the command does not exist.
 #  D. The control run — the same Nightly without the package, same world name and seed —
 #     reads the command as unknown, answers `/place structure` with
-#     `There is no structure with type "betterdungeons:small_dungeon"`, and leaves the
+#     `Can't find element 'betterdungeons:small_dungeon' of type 'minecraft:worldgen/structure'`
+#     (26.4.1; 26.3 said `There is no structure with type "betterdungeons:small_dungeon"`), and leaves the
 #     search box empty. Those are the two assertions that must fail there.
 #
 # SELFTEST=1 inverts C's stone-brick assertion (the box must still be empty), which must
-# fail: that proves the assertion is alive.
+# fail: that proves the assertion is alive. The failure line carries the hosted
+# workflow's marker `(selftest, must fail)`, which is how the pipeline tells the
+# required inversion from an unrelated non-zero exit.
 #
 #   GAME=$CONTROL_GAME tools/e2e.sh          # the control leg: must FAIL (EXIT:1)
 #   SELFTEST=1 tools/e2e.sh                  # the inverted assertion: must FAIL
@@ -41,13 +44,17 @@ set -Eeuo pipefail
 trap 'echo "FAILED at line $LINENO: $BASH_COMMAND" >&2' ERR
 
 CLONE=${CLONE:-/home/adlf/Desktop/all_the_mods_10_rust_rewrite}
-PORT=$CLONE/ports/betterdungeons
+# Hosted (gh-slice) adaptation sets PORT=$PWD (the author-repo root); the local
+# CLONE default does not exist on the runner, so fall back to $PWD there —
+# otherwise mkdir -p "$EVIDENCE" (derived from CLONE) dies creating /home/adlf.
+[ -d "$CLONE" ] || CLONE=$PWD
+PORT=${PORT:-$CLONE}
 EVIDENCE=${EVIDENCE:-$CLONE/ports/_shared/evidence/betterdungeons-e2e}
-CTL=${CTL:-/home/adlf/.cache/horizon-e2e/11cd443/betterdungeons/horizon-ctl}
-GAME=${GAME:-/home/adlf/.cache/horizon-e2e/11cd443/betterdungeons/horizon-client}
-CONTROL_GAME=${CONTROL_GAME:-/home/adlf/.cache/horizon-e2e/11cd443/control/horizon-client}
-RES=${RES:-${HORIZON_RES:-/home/adlf/.cache/horizon-e2e/root/data/horizon-launcher/versions/nightly-2026-12-06-11cd443/.local/horizon-client/26.3}}
-SELFTEST=${SELFTEST:-0}
+CTL=${CTL:-/home/adlf/Desktop/all_the_mods_10_rust_rewrite/ports/_shared/bin/horizon-ee172b7/horizon-ctl}
+GAME=${GAME:-/home/adlf/.cache/horizon-e2e/ee172b7/betterdungeons/horizon-client}
+CONTROL_GAME=${CONTROL_GAME:-/home/adlf/.cache/horizon-e2e/ee172b7/control/horizon-client}
+RES=${RES:-${HORIZON_RES:-/home/adlf/Desktop/horizon/.local/horizon-client/26.4.1}}
+SELFTEST=${REGFILTER_SELFTEST:-${SELFTEST:-0}}
 LEG=${LEG:-launcher}
 [ "$GAME" = "$CONTROL_GAME" ] && LEG=${LEG_OVERRIDE:-launcher-control}
 SOCK=${SOCK:-${E2E_TMP:-$HOME/.cache/horizon-e2e/scratch}/betterdungeons-$LEG.sock}
@@ -80,6 +87,23 @@ ctl() { "$CTL" --socket "$SOCK" "$@"; }
 fail() { echo "FAIL: $*" >&2; exit 1; }
 say() { echo "== $* =="; }
 count() { ctl find-block "$1" 48 | jq -r '.count'; }
+# Capture a rendered frame in the same default e2e leg; `ctl screenshot` writes the
+# next rendered frame, so wait for the file before asserting or hashing it.
+shot() {
+    local name=$1 path
+    [ -n "${SHOT_DIR:-}" ] || return 0
+    mkdir -p "$SHOT_DIR"
+    path="$SHOT_DIR/$name"
+    rm -f "$path"
+    ctl screenshot "$path" >/dev/null 2>&1 || fail "ctl screenshot failed for $name"
+    for _ in $(seq 15); do
+        [ -s "$path" ] && break
+        ctl wait 2 >/dev/null
+    done
+    [ -s "$path" ] || fail "ctl screenshot wrote no frame for $name"
+    [ "$(stat -c %s "$path")" -ge 1000 ] || fail "screenshot $name is too small to be a rendered frame"
+    echo "  screenshot: $name ($(stat -c %s "$path") B) sha256 $(sha256sum "$path" | cut -d' ' -f1)"
+}
 
 # Every run ends with its status line, so the artefact proves the verdict.
 finish() {
@@ -93,7 +117,7 @@ trap finish EXIT
 
 say "leg $LEG: $GAME"
 rm -f "$SOCK"
-ctl launch --game "$GAME" --headless --resources "$RES" --no-pause >/dev/null
+ctl launch --game "$GAME" --offscreen --resources "$RES" --no-pause >/dev/null
 [ -S "$SOCK" ] || fail "the game did not start: no socket at $SOCK"
 echo "release: $(ctl hello | jq -r '.release')"
 
@@ -117,6 +141,7 @@ BEFORE_SPAWNERS=$(count spawner)
 echo "before: stone_bricks=$BEFORE_BRICKS polished_andesite=$BEFORE_ANDESITE spawners=$BEFORE_SPAWNERS"
 [ "$BEFORE_BRICKS" = 0 ] || fail "stone bricks were already in the search box before the place"
 [ "$BEFORE_ANDESITE" = 0 ] || fail "polished andesite was already in the search box before the place"
+shot betterdungeons-before.png
 
 PLACED=$(ctl command "place structure betterdungeons:small_dungeon $SITE 64 $SITE" | jq -r '.chat | join("\n")')
 echo "place reply: $PLACED"
@@ -136,7 +161,7 @@ echo "       spawners=$SPAWNERS chests=$CHESTS yellow_glass=$YELLOW cyan_glass=$
 
 if [ "$SELFTEST" = 1 ]; then
     say "selftest: the search box must still be empty (must fail)"
-    [ "$BRICKS" -ge 8 ] && fail "SELFTEST: the dungeon is in the box, so the assertion is alive" || true
+    [ "$BRICKS" -ge 8 ] && fail "SELFTEST: the dungeon is in the box, so the assertion is alive (selftest, must fail)" || true
     echo "SELFTEST unexpectedly found an empty box"
     exit 0
 fi
@@ -165,6 +190,15 @@ CHEST_DATA=$(ctl command "data get block $CHEST_POS LootTable" | jq -r '.chat | 
 echo "chest loot: $CHEST_DATA"
 echo "$CHEST_DATA" | grep -q 'minecraft:chests/simple_dungeon' \
     || fail "the chest carries no loot table: $CHEST_DATA"
+
+shot betterdungeons-dungeon.png
+if [ -n "${SHOT_DIR:-}" ]; then
+    BEFORE_SHA=$(sha256sum "$SHOT_DIR/betterdungeons-before.png" | cut -d' ' -f1)
+    AFTER_SHA=$(sha256sum "$SHOT_DIR/betterdungeons-dungeon.png" | cut -d' ' -f1)
+    [ "$BEFORE_SHA" != "$AFTER_SHA" ] \
+        || fail "the rendered frame did not change after placing the dungeon (visual differential failed)"
+    echo "  visual differential: before $BEFORE_SHA -> dungeon $AFTER_SHA (frames differ)"
+fi
 
 say "C. /betterdungeons status"
 STATUS=$(ctl command "betterdungeons status" | jq -r '.chat | join("\n")')
@@ -212,9 +246,10 @@ WITHOUT_BRICKS=$(count stone_bricks)
 echo "without the package: stone_bricks=$WITHOUT_BRICKS"
 echo "$WITHOUT_COMMAND" | grep -q 'Unknown or incomplete command' \
     || fail "the control game answered /betterdungeons status: $WITHOUT_COMMAND"
-echo "$WITHOUT_PLACE" | grep -q 'There is no structure with type "betterdungeons:small_dungeon"' \
+# 26.4.1 names the missing registry element; 26.3 said "There is no structure with type".
+echo "$WITHOUT_PLACE" | grep -qE "Can't find element 'betterdungeons:small_dungeon' of type 'minecraft:worldgen/structure'|There is no structure with type \"betterdungeons:small_dungeon\"" \
     || fail "the control game placed the structure: $WITHOUT_PLACE"
 [ "$WITHOUT_BRICKS" = 0 ] || fail "the control game placed $WITHOUT_BRICKS stone bricks"
 rm -rf "$SCRATCH2" || true
 
-echo "PASS: /betterdungeons status reports the registered type and 5 pieces; /place structure betterdungeons:small_dungeon placed the shell ($BRICKS stone bricks, $ANDESITE polished andesite, $MOSSY mossy cobblestone) with $CAVE_AIR cave air, the yellow and cyan glass processed away, $SPAWNERS spawner carrying a dungeon mob and $CHESTS chests with minecraft:chests/simple_dungeon; the same Nightly without the package answers 'There is no structure with type \"betterdungeons:small_dungeon\"' and places nothing"
+echo "PASS: /betterdungeons status reports the registered type and 5 pieces; /place structure betterdungeons:small_dungeon placed the shell ($BRICKS stone bricks, $ANDESITE polished andesite, $MOSSY mossy cobblestone) with $CAVE_AIR cave air, the yellow and cyan glass processed away, $SPAWNERS spawner carrying a dungeon mob and $CHESTS chests with minecraft:chests/simple_dungeon; the same Nightly without the package answers \"Can't find element 'betterdungeons:small_dungeon' of type 'minecraft:worldgen/structure'\" and places nothing"
