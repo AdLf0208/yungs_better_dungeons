@@ -6,8 +6,8 @@
 # (SmallNetherDungeonMobSpawner.java:94-100,141-147); this port does the
 # same, so only mobs those spawners make are affected.
 #
-#   ports/tools/launcher-game.sh build betterdungeons
-#   eval "$(ports/tools/launcher-game.sh env betterdungeons)"
+#   ports/tools/gh-slice.sh prepare (hosted) betterdungeons
+#   eval "$(ports/tools/hosted workflow env (gh-slice.sh) betterdungeons)"
 #   ports/tools/build-slot.sh e2e --job e2e-betterdungeons --port ports/betterdungeons \
 #       -- tools/e2e-spawnerdrops.sh
 #

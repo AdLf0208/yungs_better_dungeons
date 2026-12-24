@@ -3,8 +3,8 @@
 # port's third own StructureType (`betterdungeons:spider_dungeon`, registered
 # through `register_structure_type`), whose pieces are procedural.
 #
-#   ports/tools/launcher-game.sh build betterdungeons
-#   eval "$(ports/tools/launcher-game.sh env betterdungeons)"
+#   ports/tools/gh-slice.sh prepare (hosted) betterdungeons
+#   eval "$(ports/tools/hosted workflow env (gh-slice.sh) betterdungeons)"
 #   ports/tools/build-slot.sh e2e --job e2e-betterdungeons-spider \
 #       --port ports/betterdungeons -- tools/e2e-spider.sh
 #

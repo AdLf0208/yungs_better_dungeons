@@ -1,13 +1,13 @@
 [package]
 # Port of YUNG's Better Dungeons 1.21.1-NeoForge-5.1.4 (YUNGNICKYOUNG, Acarii;
-# LGPL-3.0-only), Minecraft Java 1.21.1 NeoForge; the port targets Horizon 26.3 at
+# LGPL-3.0-only), Minecraft Java 1.21.1 NeoForge; the port targets Horizon 26.4.1 at
 # the pin in horizon-mod.toml. Clean-room Rust rewrite from the mod's behaviour
 # (notes.md); local-only until publishing is approved, publishable under
 # LGPL-3.0-only with this source.
 #
 # Cargo's name and version are not the mod's identity: horizon-mod.toml is.
 name = "betterdungeons"
-version = "0.2.9"
+version = "0.2.11"
 edition = "2024"
 license = "LGPL-3.0-only"
 description = "YUNG's Better Dungeons for Horizon: the small dungeon, assembled by the port's own structure type"

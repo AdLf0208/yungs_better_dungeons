@@ -1776,3 +1776,3158 @@ cross-chunk) write: place `betterdungeons:zombie_dungeon`, read back the
 surface staircase blocks outside the start chunk via `ctl block` (count
 0→≥1 of the processor's staircase cells), with the unmodded control refusing
 the structure and `SELFTEST=1` inverting to `FAIL`/`EXIT:1`.
+
+## Slice 12 — top-up at 7ec3f5b: blocked re-gate + recut (0.2.10)
+
+Skills: superpowers/using-superpowers, writing-plans, test-driven-development, systematic-debugging, verification-before-completion; BeautifulRust/rust-best-practices
+
+Pin: Horizon `7ec3f5b46c2cd06bff377e8080bffef3e7edff19` + mixins
+`e59da9094f0c2fdda6c627fe9eff22dec6a906f0`, launcher 0.2.110. Class `content`,
+tier `data` with the deep native half. Package **0.2.10**:
+`betterdungeons.hmod` 536,805 B, SHA-256
+`38d5aac27c42ca9da6f5632bde9c7d3337e49785eb7531b5f76ccc2f27f35ec7`
+(changed from 0.2.9's 536,742 B / `4b903360...`, so the patch bump stands;
+0.2.10 verified unused against registry main, whose head record is 0.2.9 with
+that sha). LGPL-3.0-only: publishable yes with this source; nothing published
+by this slice. Changelog 0.2.10: recut at Horizon 7ec3f5b46c; the two blocked
+rows (zombie staircase outside-chunk_box writes, yungsapi consumer tags) were
+re-gated at the new pin and remain blocked with the same symbols; packaged
+src and content are unchanged from 0.2.9 apart from the pin and version
+identity, and the small_dungeon headline leg is re-proven in game at the new
+pin with identical counts.
+
+### Gate first — quoted (evidence `betterdungeons/topup-gate/`)
+
+- Scoped goal source, notes tail Next slice (slice 11): "Family: blocked-symbol
+  re-verification at the next pin — the only remaining gaps are the two blocked
+  rows below"; exact gap lines: zombie staircase
+  "blocked(PieceContext::set_block outside chunk_box) — parsed + named only";
+  yungsapi tags "blocked(yungsapi namespace not owned; consumer modifier
+  absent)".
+- licence-gate: `betterdungeons: LGPL-3.0-only status=ported -> dispatchable`,
+  exit 0. dispatch-gate: `registry -> OURS on main (status=ported): publish an
+  Update, never an Add`, exit 0 (continuation slice; precheck exit 3 is the
+  expected already-ported verdict).
+- Manifest re-measured: version 0.2.9, horizon `11cd4438...` (retired pin) —
+  recut-needed verdict yes. Delivered package sha/size matched slice 11.
+- Merge state: registry PR #2135 `Update betterdungeons 0.2.9` MERGED
+  2026-12-14, main entry head 0.2.9 sha `4b903360...` — no append to any merged
+  branch. Author repo: `AdLf0208/yungs_better_dungeons` (registry `source`),
+  gh repo view exit 0.
+- Resume-check: no prior top-up evidence or report on disk; slice-11 evidence
+  (66 unit tests baseline) adopted, no verified work redone.
+- Blocked re-gate at `7ec3f5b` (`topup-gate/gate-pin.log`): `set_block` outside
+  `chunk_box` still "skipped silently" (SDK
+  `world/structure_type.rs:305-307`, `chunk_box` at `:292`), so
+  `blocked(PieceContext::set_block outside chunk_box)` stands for the zombie
+  staircase; `yungsapi` has 0 hits in `surface.json` and 0 in the SDK crates,
+  so `blocked(yungsapi namespace not owned; consumer modifier absent)` stands.
+  No part of the scoped row is expressible at this pin: no TDD red (nothing to
+  express), audit-close for both parts. Next workable Gaps/coverage row: none —
+  every other gap row is closed by slices 1–11 (coverage table below).
+
+### Recut and harness fixes
+
+- `ports/tools/repin-port.sh betterdungeons --bump patch --apply`: manifest
+  0.2.9 -> 0.2.10, horizon -> `7ec3f5b46c...`, SDK staged from
+  `ports/_shared/sdk/7ec3f5b/` (evidence `topup-gate/repin-apply.log`).
+- `tools/check.sh`: fits build pin `11cd4438...` -> `7ec3f5b46c...` (the only
+  load-bearing retired-pin reference; e2e script cache-path defaults are
+  overridden by the hosted template env and were left as historical defaults).
+- `tools/e2e.sh` hosted-harness fixes, found by two failed hosted runs (below):
+  CLONE falls back to PWD when the local default path does not exist (runner
+  mkdir of the evidence dir failed on `/home/adlf`), and SELFTEST also honours
+  `REGFILTER_SELFTEST` (the branch workflow in run 49666084964 carried that
+  name for the inverted leg). Neither change is packaged (tools/ is not in the
+  .hmod); packaged src/content are byte-identical to 0.2.9 apart from the
+  manifest pin/version lines.
+
+### Verification — hosted, Tier G primary (route quoted)
+
+ROUTE_DECISION backend=github kind=full (GH core 95%, run 49669586161, branch
+`test/github-actions-betterdungeons` at `92c95b1`, repo
+`AdLf0208/yungs_better_dungeons`; no repo creation, no main/PR/publish from
+the workflow). Failed precursor runs, both harness-env only, product legs
+green in each: 49664058946 (e2e died at `mkdir -p "$EVIDENCE"`: cannot create
+`/home/adlf`; unit/clippy/fmt/native-build EXIT:0) and 49666084964 (main e2e
+PASS EXIT:0 but the inverted leg ran PASS because the adopted workflow carried
+`REGFILTER_SELFTEST=1` instead of `SELFTEST=1`).
+
+Final run 49669586161, logs mirrored to
+`ports/_shared/evidence/github-actions-probes/betterdungeons/run-49669586161/`
+and canonical transcripts to `ports/_shared/evidence/betterdungeons-e2e/`:
+
+- unit: `66 passed; 0 failed`, EXIT:0 (baseline from slice 11 intact).
+- clippy `-D warnings`: EXIT:0. fmt: EXIT:0.
+- native build (released launcher 0.2.110): `native-7ec3f5b-dff0aa8601a8 built
+  and selected`, EXIT:0 — the unchanged src compiles at the new pin.
+- in game (entry `tools/e2e.sh`, headless): PASS with identical counts to
+  slice 1 — 20 stone bricks, 4 polished andesite, 107 mossy cobblestone,
+  331 cave air, 1 spawner (dungeon mob), 2 chests
+  `minecraft:chests/simple_dungeon`; control refuses with
+  `There is no structure with type "betterdungeons:small_dungeon"` and 0
+  bricks. `E2E EXIT:0`.
+- SELFTEST inversion: `FAIL: SELFTEST: the dungeon is in the box, so the
+  assertion is alive` + `E2E EXIT:1` (20 stone bricks observed).
+- No e2e-shots artifact was exported (headless harness captured no frames):
+  no screenshot or visual claim is made; pixel/text assertions only, as stated.
+- Secondary legs (nether/spider/config/gap2/liquid/spawnerdrops/e2e-new) are
+  not run by the hosted template (entry script only,
+  `secondary_not_run_hosted` in the prepare log); they stand on slice-11
+  evidence at `11cd443` over byte-identical packaged src/content, with the
+  recut recompile and the headline leg re-proven at `7ec3f5b` above.
+
+Package duty: `cargo horizon-mod build` twice (bare PATH cargo, after
+`rm -f Cargo.lock` each time) byte-identical (`cmp` clean), deployed to the
+port root; `cargo horizon-mod check` exit 0 (native-mod,
+`native-1/7ec3f5b46c.../e59da909...`, for 26.3, 536,805 B);
+`cargo horizon-mod fits --build 7ec3f5b46c...` -> `7ec3f5b made for`, exit 0.
+
+### Coverage after this slice
+
+| family | status | proof |
+|---|---|---|
+| `small_dungeon` | tested | this section: hosted PASS EXIT:0 at 7ec3f5b, identical 20/4/107/331 counts, control refusal, SELFTEST EXIT:1 |
+| `skeleton_dungeon`, `zombie_dungeon` | tested | slice 11 legs on identical packaged src/content; zombie staircase part blocked below |
+| `small_nether_dungeon`, `spider_dungeon` | tested | slice 11 legs on identical packaged src/content |
+| skeleton/zombie Java processors | tested, one part blocked | slice 6; `blocked(PieceContext::set_block outside chunk_box)` re-gated at 7ec3f5b (`structure_type.rs:305-307`), still absent |
+| aggregate tag, `vanilla_dungeon_removal` | tested | slice 7, legs re-run slice 11 |
+| `remove_basalt_columns_feature_in` / `remove_delta_feature_in` tags | blocked | `blocked(yungsapi namespace not owned; consumer modifier absent)` re-gated at 7ec3f5b (0 hits), still absent |
+| config toggles incl. spawner drops | tested | slices 8+11 on identical packaged src/content |
+| `liquid_settings` / `spawn_overrides` | tested | slice 9 on identical packaged src/content |
+
+## Next slice
+
+**Family:** blocked-symbol re-verification at the next pin — the only
+remaining gaps are still the two blocked rows, so the slice is a pin-surface
+gate first, then the first unblocked part.
+**Exact gap lines:** zombie staircase
+"`blocked(PieceContext::set_block outside chunk_box)` — parsed + named only";
+yungsapi tags "`blocked(yungsapi namespace not owned; consumer modifier absent)`"
+(slice-12 coverage table).
+**Why it fits the tier:** `tier data` with the deep native half; each unblock
+is definition/glue data the port already carries parsed and named, so the
+slice is a surface gate plus, if a symbol lands, wiring the named processor —
+no new mechanics beyond the definitions.
+**In-game assertion:** gate first with a grep log over the new pin
+(`PieceContext` write surface in `structure_type.rs`, a `yungsapi` consumer
+in `surface.json`/SDK). If `set_block` gains an outside-`chunk_box` (or
+cross-chunk) write: place `betterdungeons:zombie_dungeon`, read back the
+surface staircase blocks outside the start chunk via `ctl block` (count
+0→≥1 of the processor's staircase cells), with the unmodded control refusing
+the structure and `SELFTEST=1` inverting to `FAIL`/`EXIT:1`.
+
+## Slice 13 — top-up re-gate at 7ec3f5b, second pass: audit-close (0.2.10 unchanged)
+
+Skills: superpowers/using-superpowers, writing-plans, verification-before-completion; BeautifulRust/rust-best-practices
+
+Pin: Horizon `7ec3f5b46c2cd06bff377e8080bffef3e7edff19` + mixins `e59da9094f0c2fdda6c627fe9eff22dec6a906f0`, launcher 0.2.110. Class `content`, tier `data` with the deep native half. **No package change, no version bump**: the tail Next slice row (blocked-symbol re-verification at the next pin) was re-gated a second time at the same pin, both symbols are still absent, and no other Gaps/coverage row is workable. Delivered `betterdungeons.hmod` stays 536,805 B, SHA-256 `38d5aac27c42ca9da6f5632bde9c7d3337e49785eb7531b5f76ccc2f27f35ec7`, version `0.2.10` inside (`topup2-gate/package-identity.log`) — the bytes the registry already has.
+
+### Gate first — quoted (evidence `betterdungeons/topup2-gate/`)
+
+- Scoped goal source, notes tail Next slice (slice 12, verbatim in `gate1.log`): "Family: blocked-symbol re-verification at the next pin — the only remaining gaps are still the two blocked rows"; exact lines: zombie staircase "blocked(PieceContext::set_block outside chunk_box) — parsed + named only"; yungsapi tags "blocked(yungsapi namespace not owned; consumer modifier absent)".
+- licence-gate exit 0: `betterdungeons: LGPL-3.0-only  status=ported -> dispatchable`. dispatch-gate exit 0: `registry -> OURS on main (status=ported): publish an Update, never an Add`.
+- Manifest re-measured: `version = "0.2.10"`, `[native] horizon = "7ec3f5b46c..."`, mixins `e59da909...` — the current pin, so recut-needed **no** (Task 2's already-at-pin branch: no bump, no recut).
+- Merge state (`gate-gh.log`): PR #2425 `Update betterdungeons 0.2.10` MERGED 2026-12-16T00:34:37Z; main entry head record `version = "0.2.10"` sha `38d5aac2...`; no open PR for this id. The delivered package is the published one.
+- Author repo: `AdLf0208/yungs_better_dungeons visibility=PUBLIC default=main` (`gh repo view`); registry `source` the same URL — Tier G not skipped.
+- Resume-check: slice-12 top-up evidence (`topup-gate/`) and hosted run 49669586161 adopted; green on the current package bytes (sha unchanged); no in-flight work for this slice.
+
+### Blocked re-gate at 7ec3f5b, second pass (`topup2-gate/gate-pin.log`)
+
+| part | measured at the pin | verdict |
+|---|---|---|
+| `PieceContext::set_block` outside `chunk_box` | SDK `crates/horizon-mod-vocab/src/world/structure_type.rs:291` "The writable box: a `set_block` outside it is dropped silently", `:292` `fn chunk_box`, `:305-307` "A position outside `chunk_box` is skipped silently" | still `blocked(PieceContext::set_block outside chunk_box)` |
+| yungsapi consumer | `surface.json` 0 hits; SDK crates 0 hits | still `blocked(yungsapi namespace not owned; consumer modifier absent)` |
+
+Neither part is expressible, so there is no TDD red to write and no product to land; no `ctl` assertion can be added this slice. Next workable Gaps/coverage row: **none** — gaps 1–3 and 6–7 are closed by slices 1–11, and gaps 4–5 are recorded deviations (quoted in `topup2-gate/gates.log`: `x_offset_in_chunk`/`z_offset_in_chunk` refused because the jar omits them; saved pieces re-derived from the template, documented not solved).
+
+### Hosted proof — standing run adopted (bytes unchanged)
+
+Tier G primary; no new dispatch, per the brief's unchanged-bytes rule. `gh-slice.sh route betterdungeons --kind full --dry-run` today: `ROUTE_BACKEND=github`, `ROUTE_RATIONALE=circle token invalid/suspended -> GH (probe /me failed; owner action to restore Circle account/token)`, GH core 97% (`topup2-gate/route-verify.log`). Standing run **49669586161** (success, 13m1s, branch `test/github-actions-betterdungeons` @ `92c95b1`, released launcher 0.2.110), mirrored under `github-actions-probes/betterdungeons/run-49669586161/`:
+
+- unit: `test result: ok. 66 passed; 0 failed` EXIT:0 (baseline 66 intact)
+- clippy `-D warnings` EXIT:0; fmt EXIT:0
+- native build: `native-7ec3f5b-dff0aa8601a8 built and selected for its instance.` EXIT:0
+- in-game: `PASS:` (20 stone bricks, 4 polished andesite, 107 mossy cobblestone, 331 cave air, 1 spawner, 2 chests; the same Nightly without the package refuses the structure) `E2E EXIT:0`
+- SELFTEST: `FAIL: SELFTEST: the dungeon is in the box, so the assertion is alive` `E2E EXIT:1`
+- no e2e-shots artifact (headless harness, no frames): no screenshot or visual claim is made; pixel/text assertions only.
+
+### Verification on the final bytes
+
+- `python3 ports/tools/verify-sdk-package.py betterdungeons` → `1/1 package(s) verified`, exit 0; `package matches the tree  every packed file is the tree's bytes` (`topup2-gate/route-verify.log`).
+- `python3 ports/tools/check-slice.py betterdungeons --strict` → `ok betterdungeons: pin, ladder, both verdicts, notes`, exit 0.
+- `python3 ports/tools/check-e2e-logs.py betterdungeons-e2e --strict` → `logs=19 ok=19 missing-exit=0 bad-exit=0`, exit 0; `... betterdungeons --strict` → `logs=40 ok=40 missing-exit=0 bad-exit=0`, exit 0 (`topup2-gate/gates.log`).
+- `python3 ports/tools/check-skills.py --notes betterdungeons` → `SKILLS GATE: PASS`, exit 0.
+- No build artefacts were created (no local build, no new hosted run); nothing to clean. Screenshot PNGs: none (no e2e-shots artifact).
+
+### Coverage after this slice (unchanged from slice 12)
+
+| family | status | proof |
+|---|---|---|
+| `small_dungeon` | tested | standing hosted run 49669586161: PASS EXIT:0, control refusal, SELFTEST EXIT:1 |
+| `skeleton_dungeon`, `zombie_dungeon`, `small_nether_dungeon`, `spider_dungeon` | tested | slice-11 legs; packaged src/content identical to the hosted-proven bytes (sha match) |
+| skeleton/zombie Java processors | tested, one part blocked | `blocked(PieceContext::set_block outside chunk_box)` re-gated this slice, still absent |
+| aggregate tag, `vanilla_dungeon_removal` | tested | slice 7, legs slice 11 |
+| `remove_basalt_columns_feature_in` / `remove_delta_feature_in` tags | blocked | re-gated this slice: 0 yungsapi hits |
+| config toggles, `liquid_settings`, `spawn_overrides` | tested | slices 8/9/11 |
+
+## Next slice
+
+**Family:** blocked-symbol re-verification at the next pin (the same two rows) — exhausted at this pin (slices 12 and 13 gated it twice with identical results), so dispatch it again only after the pin advances or a new Gaps/coverage row appears.
+**Exact gap lines:** zombie staircase "`blocked(PieceContext::set_block outside chunk_box)` — parsed + named only"; yungsapi tags "`blocked(yungsapi namespace not owned; consumer modifier absent)`" (slice-13 coverage table).
+**Why it fits the tier:** `tier data` with the deep native half; each unblock is definition/glue data the port already carries parsed and named, so the slice is a surface gate plus, if a symbol lands, wiring the named processor — no new mechanics beyond the definitions.
+**In-game assertion:** gate first with a grep log over the new pin (`PieceContext` write surface in `structure_type.rs`, a `yungsapi` consumer in `surface.json`/SDK). If `set_block` gains an outside-`chunk_box` (or cross-chunk) write: place `betterdungeons:zombie_dungeon`, read back the surface staircase blocks outside the start chunk via `ctl block` (count 0→≥1 of the processor's staircase cells), with the unmodded control refusing the structure and `SELFTEST=1` inverting to `FAIL`/`EXIT:1`.
+
+## Slice 14 — top-up re-gate at 7ec3f5b, third pass: audit-close (0.2.10 unchanged)
+
+Skills: superpowers/using-superpowers, writing-plans, test-driven-development, systematic-debugging, verification-before-completion; BeautifulRust/rust-best-practices
+
+Pin: Horizon `7ec3f5b46c2cd06bff377e8080bffef3e7edff19` + mixins
+`e59da9094f0c2fdda6c627fe9eff22dec6a906f0`, launcher 0.2.110. Class `content`,
+tier `data` with the deep native half. **No package change, no version bump**: the
+tail Next slice row (blocked-symbol re-verification at the next pin) was re-gated a
+third time at the same pin, both symbols are still absent, and no other
+Gaps/coverage row is workable. Delivered `betterdungeons.hmod` stays 536,805 B,
+SHA-256 `38d5aac27c42ca9da6f5632bde9c7d3337e49785eb7531b5f76ccc2f27f35ec7`,
+version `0.2.10` inside.
+
+### Gate first (evidence `topup3-gate/`)
+
+- licence-gate exit 0: `betterdungeons: LGPL-3.0-only  status=ported -> dispatchable`.
+- dispatch-gate exit 0: `betterdungeons: registry -> OURS on main (status=ported): publish an Update, never an Add`.
+- Manifest: `version = "0.2.10"`, `[native] horizon = "7ec3f5b46c…"`, mixins `e59da909…` — already at the campaign pin; no recut, no bump.
+- Delivered package: 536,805 B, sha above (matches slice 13).
+- Registry: `main` entry head record `0.2.10` sha `38d5aac2…`; no open PR for the id (`gh pr list --search betterdungeons` empty). Author repo `AdLf0208/yungs_better_dungeons` PUBLIC default `main`.
+- Route dry-run today (`topup3-gate/route-dryrun.log`): `ROUTE_BACKEND=groundbox`, `ROUTE_RATIONALE=… active 31 >= limit 20; Cloudflare ineligible …; Sengi third at capacity (active 32/8); Groundbox fourth at capacity (active 14/4) …`, `GH_CORE_PCT=74`.
+
+### Blocked re-gate at 7ec3f5b, third pass (`topup3-gate/gate-pin.log`, full `PieceContext` trait read)
+
+| part | measured at the pin | verdict |
+|---|---|---|
+| `PieceContext::set_block` outside `chunk_box` | SDK `world/structure_type.rs:291` "The writable box: a `set_block` outside it is dropped silently", `:292` `fn chunk_box`, `:305-307` "A position outside `chunk_box` is skipped silently". The full trait (lines 286–329) has exactly one block write, `set_block`; no cross-chunk or forced write method was added. | still `blocked(PieceContext::set_block outside chunk_box)` |
+| yungsapi consumer | `surface.json` 0 hits; SDK crates 0 hits (`grep -rl yungsapi` over `ports/_shared/sdk/7ec3f5b/crates/` empty) | still `blocked(yungsapi namespace not owned; consumer modifier absent)` |
+
+Neither part is expressible → no TDD red, no product landed, no `ctl` assertion
+added. The carried jar is not on this machine any more (searched); no new
+jar-side measurement was needed or made, the re-gate is pin-surface only and
+rests on the recorded jar inventory (slices 6–11). Next workable Gaps/coverage
+row: **none** (gaps 1–3 and 6–7 closed by slices 1–11; gaps 4–5 are recorded
+deviations).
+
+### Hosted evidence (Tier G primary) — standing run adopted, bytes unchanged
+
+No new dispatch: the package bytes and the pin are unchanged, this row was
+already gated twice at the same pin (slices 12 and 13), and the route today is
+saturated (`ROUTE_BACKEND=groundbox`, both managed pools at capacity). Standing
+run **49669586161** (conclusion success, 13m1s, branch
+`test/github-actions-betterdungeons`, released launcher 0.2.110), mirrored at
+`ports/_shared/evidence/github-actions-probes/betterdungeons/run-49669586161/`:
+unit `66 passed; 0 failed` EXIT:0; clippy/fmt EXIT:0; native build
+`native-7ec3f5b-dff0aa8601a8 built and selected` EXIT:0; in-game `PASS:` + `E2E
+EXIT:0`; SELFTEST `FAIL: SELFTEST: the dungeon is in the box, so the assertion
+is alive` + `E2E EXIT:1`.
+
+Visual: headless (no new e2e run this slice: pin surface blocked and package bytes unchanged; the standing hosted run 49669586161 is headless), no frames, no visual claim
+CI: backend=github (ROUTE_DECISION backend=github kind=full, standing run 49669586161, no new dispatch this slice); single backend: no other backend tried
+
+### Verification (fresh, after this section)
+
+- `verify-sdk-package.py betterdungeons` → `1/1 package(s) verified`, exit 0.
+- `check-slice.py betterdungeons --strict` → `ok betterdungeons: pin, ladder, both verdicts, notes`, exit 0.
+- `check-e2e-logs.py betterdungeons-e2e --strict` → `logs=19 ok=19 missing-exit=0 bad-exit=0`, exit 0; `betterdungeons --strict` → `logs=40 ok=40 missing-exit=0 bad-exit=0`, exit 0.
+- `check-skills.py --notes ports/betterdungeons --strict` exit 0; `--vision` and `--ci` on this report and notes exit 0.
+- No build artefacts were created (no local build, no new hosted run); nothing to clean. No screenshot PNGs (no e2e-shots artifact).
+
+### Coverage after this slice (unchanged from slice 13)
+
+| family | status | proof |
+|---|---|---|
+| `small_dungeon` | tested | standing hosted run 49669586161: PASS EXIT:0, control refusal, SELFTEST EXIT:1 |
+| `skeleton_dungeon`, `zombie_dungeon`, `small_nether_dungeon`, `spider_dungeon` | tested | slice-11 legs; packaged src/content identical to the hosted-proven bytes (sha match) |
+| skeleton/zombie Java processors | tested, one part blocked | `blocked(PieceContext::set_block outside chunk_box)` re-gated this slice, still absent |
+| aggregate tag, `vanilla_dungeon_removal` | tested | slice 7, legs slice 11 |
+| `remove_basalt_columns_feature_in` / `remove_delta_feature_in` tags | blocked | re-gated this slice: 0 yungsapi hits |
+| config toggles, `liquid_settings`, `spawn_overrides` | tested | slices 8/9/11 |
+
+## Slice 15 — top-up re-gate at 7ec3f5b, fourth pass: audit-close (0.2.10 unchanged)
+
+Skills: superpowers/using-superpowers, writing-plans, verification-before-completion; BeautifulRust/rust-best-practices
+
+Pin: Horizon `7ec3f5b46c2cd06bff377e8080bffef3e7edff19` + mixins
+`e59da9094f0c2fdda6c627fe9eff22dec6a906f0`, launcher 0.2.110. Class `content`,
+tier `data` with the deep native half. **No package change, no version bump**: the
+tail Next slice row (blocked-symbol re-verification) was re-gated a fourth time at
+the same pin, both symbols are still absent, and no other Gaps/coverage row is
+workable. Delivered `betterdungeons.hmod` stays 536,805 B, SHA-256
+`38d5aac27c42ca9da6f5632bde9c7d3337e49785eb7531b5f76ccc2f27f35ec7`, version `0.2.10`.
+
+### Gate first (evidence `topup4-gate/`)
+
+- licence-gate exit 0: `betterdungeons: LGPL-3.0-only  status=ported -> dispatchable`.
+- dispatch-gate exit 0: `betterdungeons: registry -> OURS on main (status=ported): publish an Update, never an Add`.
+- precheck exit 3 (expected: already ported, continuation only).
+- Manifest: `version = "0.2.10"`, `[native] horizon = "7ec3f5b46c..."`, mixins `e59da909...` - already at the campaign pin; no recut, no bump.
+- Delivered package: 536,805 B, sha above; the registry `main` head record is 0.2.10 with the same sha (`gates.log`), no open PR for the id. Next unused version would be 0.2.11; left unused (no product change).
+- Author repo `AdLf0208/yungs_better_dungeons` PUBLIC default `main`.
+- Route dry-run today (`route-dryrun.log`): `ROUTE_BACKEND=groundbox`, GH core 87%, active 35 >= limit 20, Sengi 52/8 and Groundbox 20/4 at capacity.
+
+### Blocked re-gate at 7ec3f5b, fourth pass (`gate-pin.log`)
+
+| part | measured at the pin | verdict |
+|---|---|---|
+| `PieceContext::set_block` outside `chunk_box` | SDK `world/structure_type.rs:291` "The writable box: a `set_block` outside it is dropped silently", `:292` `fn chunk_box`, `:305-307` "A position outside `chunk_box` is skipped silently". Trait read: `set_block` is the only block write; no cross-chunk/forced variant. | still `blocked(PieceContext::set_block outside chunk_box)` |
+| yungsapi consumer | `surface.json` 0 hits; SDK crates 0 files | still `blocked(yungsapi namespace not owned; consumer modifier absent)` |
+
+Jar side re-measured this pass (the jar is present at
+`ports/_shared/licence-cache/YungsBetterDungeons-1.21.1-NeoForge-5.1.4.jar`, sha256
+`61816c3b...de04`, `jar-and-package.log`): the only yungsapi-namespaced entries are
+the two structure tags `remove_basalt_columns_feature_in.json` /
+`remove_delta_feature_in.json`, each `values: [betterdungeons:small_nether_dungeon]`
+- tags, not modifiers, and their consumer lives in the unported yungsapi library.
+Nothing has changed on either side.
+
+Neither part is expressible -> no TDD red, no product landed, no `ctl` assertion
+added. The brief's candidate families (`spider_dungeon`, aggregate tag/biome
+modifiers) are already ported and tested (slices 4 and 7).
+
+### Hosted evidence (Tier G primary) - standing run adopted, bytes unchanged
+
+No new dispatch: package bytes and pin unchanged, this row was already gated three
+times at the same pin, and today's route is saturated. Standing run **49669586161**
+(success, 13m1s, branch `test/github-actions-betterdungeons` @ `92c95b1`, released
+launcher 0.2.110), mirrored at
+`ports/_shared/evidence/github-actions-probes/betterdungeons/run-49669586161/`:
+unit `66 passed; 0 failed` EXIT:0; clippy/fmt EXIT:0; native build
+`native-7ec3f5b-dff0aa8601a8 built and selected` EXIT:0; in-game `PASS:` + `E2E
+EXIT:0`; SELFTEST `FAIL: SELFTEST: the dungeon is in the box, so the assertion is
+alive` + `E2E EXIT:1`.
+
+Visual: headless (no new e2e run this slice: pin surface blocked and package bytes unchanged; the standing hosted run 49669586161 is headless), no frames, no visual claim
+CI: backend=github (standing run 49669586161, no new dispatch this slice; today's route dry-run ROUTE_BACKEND=groundbox at saturation); single backend: no other backend tried
+
+### Verification (fresh, after this section)
+
+- `verify-sdk-package.py betterdungeons` -> `1/1 package(s) verified`, exit 0.
+- `check-slice.py betterdungeons --strict` -> `ok betterdungeons: pin, ladder, both verdicts, notes`, exit 0.
+- `check-e2e-logs.py betterdungeons-e2e --strict` -> `logs=19 ok=19 missing-exit=0 bad-exit=0`, exit 0; `betterdungeons --strict` -> `logs=40 ok=40 missing-exit=0 bad-exit=0`, exit 0.
+- `check-skills.py --notes ports/betterdungeons --strict` -> `SKILLS GATE: PASS`, exit 0; `--vision` and `--ci` on this section exit 0.
+- No build artefacts were created (no local build, no new hosted run); nothing to clean. No screenshot PNGs (no e2e-shots artifact).
+
+### Coverage after this slice (unchanged from slice 14)
+
+| family | status | proof |
+|---|---|---|
+| `small_dungeon` | tested | standing hosted run 49669586161: PASS EXIT:0, control refusal, SELFTEST EXIT:1 |
+| `skeleton_dungeon`, `zombie_dungeon`, `small_nether_dungeon`, `spider_dungeon` | tested | slice-11 legs; packaged src/content identical to the hosted-proven bytes (sha match) |
+| skeleton/zombie Java processors | tested, one part blocked | `blocked(PieceContext::set_block outside chunk_box)` re-gated this slice, still absent |
+| aggregate tag, `vanilla_dungeon_removal` | tested | slice 7, legs slice 11 |
+| `remove_basalt_columns_feature_in` / `remove_delta_feature_in` tags | blocked | re-gated this slice: 0 yungsapi hits; the jar entries are tags |
+| config toggles, `liquid_settings`, `spawn_overrides` | tested | slices 8/9/11 |
+
+## Next slice
+
+**Family:** blocked-symbol re-verification at the next pin (the same two rows) - exhausted at 7ec3f5b (slices 12-15 gated it four times with identical results); dispatch again only after the pin advances or a new Gaps/coverage row appears.
+**Exact gap lines:** zombie staircase "`blocked(PieceContext::set_block outside chunk_box)` - parsed + named only"; yungsapi tags "`blocked(yungsapi namespace not owned; consumer modifier absent)`" (slice-15 coverage table).
+**Why it fits the tier:** `tier data` with the deep native half; each unblock is definition/glue data the port already carries parsed and named, so the slice is a surface gate plus, if a symbol lands, wiring the named processor - no new mechanics beyond the definitions.
+**In-game assertion:** gate first with a grep log over the new pin (`PieceContext` write surface in `structure_type.rs`, a `yungsapi` consumer in `surface.json`/SDK). If `set_block` gains an outside-`chunk_box` (or cross-chunk) write: place `betterdungeons:zombie_dungeon`, read back the surface staircase blocks outside the start chunk via `ctl block` (count 0->>=1 of the processor's staircase cells), with the unmodded control refusing the structure and `SELFTEST=1` inverting to `FAIL`/`EXIT:1`.
+
+## Slice 16 — top-up re-gate at 7ec3f5b, fifth pass: audit-close (0.2.10 unchanged)
+
+Skills: superpowers/using-superpowers, writing-plans, verification-before-completion; BeautifulRust/rust-best-practices
+
+Pin: Horizon `7ec3f5b46c2cd06bff377e8080bffef3e7edff19` + mixins
+`e59da9094f0c2fdda6c627fe9eff22dec6a906f0`, launcher 0.2.110. Class `content`,
+tier `data` with the deep native half. **No package change, no version bump**: the
+tail Next slice row (blocked-symbol re-verification at the next pin) was re-gated a
+fifth time at the same pin (no pin advance: the manifest and the campaign pin are
+still `7ec3f5b`; `check-pin-updates.py` answered `HTTP Error 403: rate limit
+exceeded`, so upstream movement could not be measured), both symbols are still
+absent, and no other Gaps/coverage row is workable. Delivered `betterdungeons.hmod`
+stays 536,805 B, SHA-256
+`38d5aac27c42ca9da6f5632bde9c7d3337e49785eb7531b5f76ccc2f27f35ec7`, version `0.2.10`.
+
+### Gate first (evidence `topup5-gate/`)
+
+- licence-gate exit 0: `betterdungeons: LGPL-3.0-only  status=ported -> dispatchable`.
+- dispatch-gate exit 0: `betterdungeons: registry -> OURS on main (status=ported): publish an Update, never an Add`.
+- precheck exit 3 (expected: already ported, continuation only).
+- Manifest: `version = "0.2.10"`, `[native] horizon = "7ec3f5b46c..."`, mixins `e59da909...` - already at the campaign pin; no recut, no bump.
+- Delivered package: 536,805 B, sha above; the registry `main` head record is 0.2.10 with the same sha (`registry.log`); PR #2425 `Update betterdungeons 0.2.10` MERGED 2026-12-16T00:34:37Z; no open PR for the id. The next unused version would be 0.2.11; left unused (no product change).
+- Author repo `AdLf0208/yungs_better_dungeons` PUBLIC default `main`.
+- Route dry-run today (`route-dryrun.log`): `ROUTE_BACKEND=groundbox`, GH core 92%, active 51 >= limit 20, Sengi 33/8 and Groundbox 13/4 at capacity.
+- Pin watch: `check-pin-updates.py` -> `pin check failed: HTTP Error 403: rate limit exceeded` (recorded; the campaign pin stays `7ec3f5b` per AGENTS.md).
+
+### Blocked re-gate at 7ec3f5b, fifth pass (`topup5-gate/gate-pin.log`)
+
+| part | measured at the pin | verdict |
+|---|---|---|
+| `PieceContext::set_block` outside `chunk_box` | SDK `world/structure_type.rs:291` "The writable box: a `set_block` outside it is dropped silently", `:292` `fn chunk_box`, `:305-307` "A position outside `chunk_box` is skipped silently". Full trait read: 13 `fn` lines, `set_block` is the only block write; no cross-chunk/forced variant. | still `blocked(PieceContext::set_block outside chunk_box)` |
+| yungsapi consumer | `surface.json` 0 hits; SDK crates 0 files. The pin checkout's `yungsapi` mentions are data forms the engine already reads (`yungsapi:yung_jigsaw`, `yung_single_element`, `yungsapi:altitude`), not the two structure tags; no consumer for `remove_basalt_columns_feature_in`/`remove_delta_feature_in` exists in the pin's crates. | still `blocked(yungsapi namespace not owned; consumer modifier absent)` |
+
+Jar side re-measured (`jar-and-package.log`;
+`ports/_shared/licence-cache/YungsBetterDungeons-1.21.1-NeoForge-5.1.4.jar`, 782,160 B,
+sha256 `61816c3b...de04`): the only yungsapi-namespaced entries are the two
+structure tags, each `values: [betterdungeons:small_nether_dungeon]` - tags, not
+modifiers, and their consumer lives in the unported yungsapi library. The port's
+content root carries only the `betterdungeons` namespace.
+
+Neither part is expressible -> no TDD red, no product landed, no `ctl` assertion
+added.
+
+### Hosted evidence (Tier G primary) - standing run adopted, bytes unchanged
+
+No new dispatch: package bytes and pin unchanged, this row was already gated four
+times at the same pin, and today's route is saturated. Standing run
+**49669586161** (confirmed this slice with `gh run view`:
+`conclusion=success status=completed`, head `92c95b1`, workflow `test-pipeline`;
+`route-decision.txt` `ROUTE_BACKEND=github ROUTE_KIND=full`, 13m1s), mirrored at
+`ports/_shared/evidence/github-actions-probes/betterdungeons/run-49669586161/`:
+unit `66 passed; 0 failed` EXIT:0; clippy/fmt EXIT:0; native build
+`native-7ec3f5b-dff0aa8601a8 built and selected` EXIT:0; in-game `PASS:` + `E2E
+EXIT:0`; SELFTEST `FAIL: SELFTEST: the dungeon is in the box, so the assertion is
+alive` + `E2E EXIT:1`.
+
+Visual: headless (no new e2e run this slice: pin surface blocked and package bytes unchanged; the standing hosted run 49669586161 is headless), no frames, no visual claim
+CI: backend=github (standing run 49669586161, no new dispatch this slice; today's route dry-run ROUTE_BACKEND=groundbox at saturation); single backend: no other backend tried
+
+### Verification (fresh, after this section)
+
+- `verify-sdk-package.py betterdungeons` -> `1/1 package(s) verified`, exit 0.
+- `check-slice.py betterdungeons --strict` -> `ok betterdungeons: pin, ladder, both verdicts, notes`, exit 0.
+- `check-e2e-logs.py betterdungeons-e2e --strict` -> `logs=19 ok=19 missing-exit=0 bad-exit=0`, exit 0; `betterdungeons --strict` -> `logs=40 ok=40 missing-exit=0 bad-exit=0`, exit 0.
+- `check-skills.py --notes ports/betterdungeons --strict` -> `SKILLS GATE: PASS`, exit 0; `--vision` and `--ci` on this section -> exit 0.
+- No build artefacts were created (no local build, no new hosted run); nothing to clean. No screenshot PNGs (no e2e-shots artifact).
+
+### Coverage after this slice (unchanged from slice 15)
+
+| family | status | proof |
+|---|---|---|
+| `small_dungeon` | tested | standing hosted run 49669586161: PASS EXIT:0, control refusal, SELFTEST EXIT:1 |
+| `skeleton_dungeon`, `zombie_dungeon`, `small_nether_dungeon`, `spider_dungeon` | tested | slice-11 legs; packaged src/content identical to the hosted-proven bytes (sha match) |
+| skeleton/zombie Java processors | tested, one part blocked | `blocked(PieceContext::set_block outside chunk_box)` re-gated this slice, still absent |
+| aggregate tag, `vanilla_dungeon_removal` | tested | slice 7, legs slice 11 |
+| `remove_basalt_columns_feature_in` / `remove_delta_feature_in` tags | blocked | re-gated this slice: 0 yungsapi hits; the jar entries are tags with no consumer |
+| config toggles, `liquid_settings`, `spawn_overrides` | tested | slices 8/9/11 |
+
+## Next slice
+
+**Family:** blocked-symbol re-verification at the next pin (the same two rows) - exhausted at 7ec3f5b (slices 12-16 gated it five times with identical results); dispatch again only after the pin advances or a new Gaps/coverage row appears.
+**Exact gap lines:** zombie staircase "`blocked(PieceContext::set_block outside chunk_box)` - parsed + named only"; yungsapi tags "`blocked(yungsapi namespace not owned; consumer modifier absent)`" (slice-16 coverage table).
+**Why it fits the tier:** `tier data` with the deep native half; each unblock is definition/glue data the port already carries parsed and named, so the slice is a surface gate plus, if a symbol lands, wiring the named processor - no new mechanics beyond the definitions.
+**In-game assertion:** gate first with a grep log over the new pin (`PieceContext` write surface in `structure_type.rs`, a `yungsapi` consumer in `surface.json`/SDK). If `set_block` gains an outside-`chunk_box` (or cross-chunk) write: place `betterdungeons:zombie_dungeon`, read back the surface staircase blocks outside the start chunk via `ctl block` (count 0->>=1 of the processor's staircase cells), with the unmodded control refusing the structure and `SELFTEST=1` inverting to `FAIL`/`EXIT:1`.
+
+## Slice 17 — top-up re-gate at 7ec3f5b, sixth pass: audit-close + harness marker fix (0.2.10 unchanged)
+
+Skills: superpowers/using-superpowers, writing-plans, verification-before-completion; BeautifulRust/rust-best-practices
+
+Pin: Horizon `7ec3f5b46c2cd06bff377e8080bffef3e7edff19` + mixins
+`e59da9094f0c2fdda6c627fe9eff22dec6a906f0`, launcher 0.2.110. Class `content`,
+tier `data` with the deep native half. **No package change, no version bump**: the
+tail Next slice row (blocked-symbol re-verification at the next pin) was re-gated a
+sixth time at the campaign pin, both symbols are still absent, and no other
+Gaps/coverage row is workable. Delivered `betterdungeons.hmod` stays 536,805 B,
+SHA-256 `38d5aac27c42ca9da6f5632bde9c7d3337e49785eb7531b5f76ccc2f27f35ec7`,
+version `0.2.10`.
+
+### Gate first (evidence `topup6-gate/`)
+
+- licence-gate exit 0: `betterdungeons: LGPL-3.0-only  status=ported -> dispatchable`.
+- dispatch-gate exit 0: `betterdungeons: registry -> OURS on main (status=ported): publish an Update, never an Add`.
+- precheck exit 3 (expected: already ported, continuation only).
+- Manifest: `version = "0.2.10"`, `[native] horizon = "7ec3f5b46c..."`, mixins `e59da909...`; the `horizon-mod.toml` inside the delivered archive names the same pin and version.
+- Delivered package: 536,805 B, sha above; registry `main` head record is 0.2.10 with the same sha; PR #2425 `Update betterdungeons 0.2.10` MERGED 2026-12-15T23:48:03Z; no open PR for the id. The next unused version would be 0.2.11; left unused (no product change).
+- Author repo `AdLf0208/yungs_better_dungeons` PUBLIC default `main`.
+- Route dry-run today: `ROUTE_BACKEND=github ROUTE_KIND=full ROUTE_RUNNER_LABEL=ubuntu-24.04` (GH active 18/20, core 96%).
+- **Pin watch: upstream MOVED** — `horizon latest 55f0a9075356`, `mixins latest 4b21053b4915`, `PIN MOVED: 1660 commit(s) ahead`. The campaign pin stays `7ec3f5b` per AGENTS.md; a repin audit is the orchestrator's decision before any work on the new surface.
+- Jar census re-measured on the same jar (782,160 B): 227 `.nbt` templates, 33 template-pool JSONs, 12 processor-list JSONs, 5 structure JSONs (the earlier 38/17/6 counted directory entries; the port's own `/betterdungeons status` readout already reports 227/33/12).
+
+### Blocked re-gate at 7ec3f5b, sixth pass (`topup6-gate/gate-pin.log`)
+
+| part | measured at the pin | verdict |
+|---|---|---|
+| `PieceContext::set_block` outside `chunk_box` | SDK `world/structure_type.rs:291` "The writable box: a `set_block` outside it is dropped silently", `:292` `fn chunk_box`, `:305-307` "A position outside `chunk_box` is skipped silently". Full trait read: 13 `fn` lines, `set_block` is the only block write; no cross-chunk/forced variant (file sha256 `6a196f8b...`). | still `blocked(PieceContext::set_block outside chunk_box)` |
+| yungsapi consumer | `surface.json` 0 hits; SDK crates 0 files. The pin checkout's `yungsapi` mentions are the YUNG jigsaw/element forms the engine already reads (`yungsapi:yung_jigsaw`, `yung_single_element`, `yungsapi:altitude`), not the two structure tags; 0 hits for `remove_basalt_columns_feature_in`/`remove_delta_feature_in` in the pin's crates. | still `blocked(yungsapi namespace not owned; consumer modifier absent)` |
+
+Jar side: the only yungsapi-namespaced entries are the two structure tags, each
+`values: [betterdungeons:small_nether_dungeon]` - tags, not modifiers, and their
+consumer lives in the unported yungsapi library. The port's content root carries
+only the `betterdungeons` namespace (`data/`, `assets/`).
+
+Neither part is expressible -> no TDD red, no product landed, no `ctl` assertion added.
+
+### Hosted evidence (Tier G primary) — new run on the exact bytes
+
+Prepared branch `test/github-actions-betterdungeons` at `2983aa0` (its `horizon-mod.toml` sha256 `490427c7...` equals the port's), push-triggered run
+**50401679674**, `test-pipeline`, runner `ubuntu-24.04`, conclusion **success** (ladder and e2e both success). Mirrored to
+`ports/_shared/evidence/github-actions-probes/betterdungeons/run-50401679674/`:
+
+- unit `66 passed; 0 failed`, `EXIT:0`; fmt `EXIT:0`; clippy `-D warnings` `EXIT:0`.
+- native build (released launcher 0.2.110): `native-7ec3f5b-dff0aa8601a8 built and selected for its instance`, `EXIT:0`.
+- in game (entry `tools/e2e.sh`, headless): `PASS: /betterdungeons status reports the registered type and 5 pieces; /place structure betterdungeons:small_dungeon placed the shell (20 stone bricks, 4 polished andesite, 107 mossy cobblestone) with 331 cave air, the yellow and cyan glass processed away, 1 spawner carrying a dungeon mob and 2 chests with minecraft:chests/simple_dungeon; the same Nightly without the package answers 'There is no structure with type "betterdungeons:small_dungeon"' and places nothing` + `E2E EXIT:0`.
+- SELFTEST inversion: `FAIL: SELFTEST: the dungeon is in the box, so the assertion is alive (selftest, must fail)` + `E2E EXIT:1`.
+- Package duty on the runner: build x2 byte-identical (`BUILD_CMP=identical`, both `38d5aac2...`), `cargo horizon-mod check` `CHECK_EXIT=0`, `fits` `FITS_EXIT=0` (`7ec3f5b  made for`); `gh-slice.sh mirror` deployed `hmod-package-50401679674` to `ports/betterdungeons/betterdungeons.hmod` (536,805 B, sha verified against `package-manifest.txt`).
+- Precursor run **50398590907** (same branch before the fix below): ladder success, e2e job failure **only** on the "Inverted SELFTEST leg" step - the inversion itself ran and exited 1, but the canonical workflow accepts it only if the log carries the marker `(selftest, must fail)`, which this port's `e2e.sh` did not print; the step retried 3x and errored. Product legs in that run were green (PASS + `E2E EXIT:0`, package identical).
+
+### Harness fix (tools only, not packaged)
+
+`tools/e2e.sh`'s inverted-assertion failure line now ends with the hosted workflow's
+marker: `FAIL: SELFTEST: ... (selftest, must fail)`. `tools/` is not part of the
+`.hmod`, so the delivered bytes are unchanged (the green run's package sha above
+proves it).
+
+Visual: headless (the port harness launches horizon-client with `--headless` only; it has no `--offscreen`/`ctl screenshot` leg, so no frames exist and no e2e-shots artifact was exported), no frames, no visual claim
+CI: backend=github (route dry-run ROUTE_BACKEND=github ROUTE_KIND=full ROUTE_RUNNER_LABEL=ubuntu-24.04, GH active 18/20 core 96%; hosted run 50401679674 on ubuntu-24.04, push-triggered from the prepared branch); single backend: no other backend tried
+
+### Verification (fresh, after this section)
+
+- `verify-sdk-package.py betterdungeons` -> `1/1 package(s) verified`, exit 0.
+- `check-slice.py betterdungeons --strict` -> `ok betterdungeons: pin, ladder, both verdicts, notes`, exit 0.
+- `check-e2e-logs.py betterdungeons --strict` -> `logs=40 ok=40 missing-exit=0 bad-exit=0`, exit 0; `betterdungeons-e2e --strict` -> `logs=19 ok=19 missing-exit=0 bad-exit=0`, exit 0.
+- `check-skills.py --notes ports/betterdungeons --strict` -> `SKILLS GATE: PASS`, exit 0; `--vision` and `--ci` on this section -> exit 0.
+- No local build was run (hosted only); `ports/betterdungeons/target/` (711 MB from an earlier session) was deleted after the run, no export cache or screenshot PNGs were created.
+
+### Coverage after this slice (unchanged from slice 16)
+
+| family | status | proof |
+|---|---|---|
+| `small_dungeon` | tested | hosted run 50401679674: PASS EXIT:0, control refusal, SELFTEST EXIT:1 |
+| `skeleton_dungeon`, `zombie_dungeon`, `small_nether_dungeon`, `spider_dungeon` | tested | slice-11 legs; packaged src/content identical to the hosted-proven bytes (sha match) |
+| skeleton/zombie Java processors | tested, one part blocked | `blocked(PieceContext::set_block outside chunk_box)` re-gated this slice, still absent |
+| aggregate tag, `vanilla_dungeon_removal` | tested | slice 7, legs slice 11 |
+| `remove_basalt_columns_feature_in` / `remove_delta_feature_in` tags | blocked | re-gated this slice: 0 yungsapi hits; the jar entries are tags with no consumer |
+| config toggles, `liquid_settings`, `spawn_overrides` | tested | slices 8/9/11 |
+
+## Next slice
+
+**Family:** blocked-symbol re-verification at the next pin (the same two rows) after the orchestrator's repin audit - upstream has now MOVED 1,660 commits past the campaign pin (`horizon latest 55f0a9075356`, `mixins latest 4b21053b4915`), so the re-gate is due at whatever pin the audit adopts; if the audit stays on 7ec3f5b, this row stays exhausted and no slice is queued.
+**Exact gap lines:** zombie staircase "`blocked(PieceContext::set_block outside chunk_box)` - parsed + named only"; yungsapi tags "`blocked(yungsapi namespace not owned; consumer modifier absent)`".
+**Why it fits the tier:** `tier data` with the deep native half; each unblock is definition/glue data the port already carries parsed and named, so the slice is a surface gate plus, if a symbol lands, wiring the named processor - no new mechanics beyond the definitions.
+**In-game assertion:** gate first with the grep log (`PieceContext` write surface in `structure_type.rs`, a `yungsapi` consumer in `surface.json`/SDK). If `set_block` gains an outside-`chunk_box` (or cross-chunk) write: place `betterdungeons:zombie_dungeon`, read back the surface staircase blocks outside the start chunk via `ctl block` (count 0->>=1 of the processor's staircase cells), with the unmodded control refusing the structure and `SELFTEST=1` inverting to `FAIL`/`EXIT:1`.
+
+## Slice 18 — top-up re-gate at 7ec3f5b, seventh pass: audit-close (0.2.10 unchanged)
+
+Skills: superpowers/using-superpowers, writing-plans, verification-before-completion; BeautifulRust/rust-best-practices
+
+Pin: Horizon `7ec3f5b46c2cd06bff377e8080bffef3e7edff19` + mixins
+`e59da9094f0c2fdda6c627fe9eff22dec6a906f0`, launcher 0.2.110. Class `content`,
+tier `data` with the deep native half. **No package change, no version bump**: the
+tail Next slice row (blocked-symbol re-verification at the next pin) was re-gated a
+seventh time at the campaign pin, both symbols are still absent, and no other
+Gaps/coverage row is workable. Delivered `betterdungeons.hmod` stays 536,805 B,
+SHA-256 `38d5aac27c42ca9da6f5632bde9c7d3337e49785eb7531b5f76ccc2f27f35ec7`,
+version `0.2.10`.
+
+### Gate first (evidence `topup7-gate/`)
+
+- licence-gate exit 0: `betterdungeons: LGPL-3.0-only  status=ported -> dispatchable`.
+- dispatch-gate exit 0: `betterdungeons: registry -> OURS on main (status=ported): publish an Update, never an Add`.
+- precheck-mod exit 3 (expected: already ported, continuation only).
+- Manifest: `version = "0.2.10"`, `[native] horizon = "7ec3f5b46c..."`, mixins `e59da909...`;
+  the `horizon-mod.toml` inside the delivered archive names the same pin and version
+  (`gate1.log`).
+- Delivered package: 536,805 B, sha above; registry `main` head record is 0.2.10 with the
+  same sha; PR #2425 `Update betterdungeons 0.2.10` MERGED 2026-12-16T00:34:37Z; no open PR
+  for the id (`registry.log`). The next unused version would be 0.2.11; left unused (no
+  product change).
+- Author repo `AdLf0208/yungs_better_dungeons` PUBLIC default `main`.
+- Route dry-run today (`route-dryrun.log`): `ROUTE_BACKEND=github ROUTE_KIND=full
+  ROUTE_RUNNER_LABEL=ubuntu-24.04`, `ROUTE_RATIONALE=github primary (... GH active 19/20, GH core 83%)`.
+- **Pin watch: upstream MOVED** - `horizon latest 66f5deab32b8`, `mixins latest 4b21053b4915`,
+  `PIN MOVED: 1661 commit(s) ahead` (`pin-watch.log`). The campaign pin stays `7ec3f5b` per
+  AGENTS.md; a repin audit is the orchestrator's decision, not this slice's.
+
+### Blocked re-gate at 7ec3f5b, seventh pass (`topup7-gate/gate-pin.log`)
+
+| part | measured at the pin | verdict |
+|---|---|---|
+| `PieceContext::set_block` outside `chunk_box` | SDK `world/structure_type.rs` (sha256 `6a196f8b...`): `:291` "The writable box: a `set_block` outside it is dropped silently", `:292` `fn chunk_box`, `:305-307` "A position outside `chunk_box` is skipped silently". Full trait read: `set_block` is the only block write; no cross-chunk/forced variant. | still `blocked(PieceContext::set_block outside chunk_box)` |
+| yungsapi consumer | `surface.json` 0 hits; SDK crates 0 files naming `yungsapi`; 0 consumer hits for `remove_basalt_columns_feature_in`/`remove_delta_feature_in` in the SDK crates and in the pin checkout's crates. Jar-side (same jar, 782,160 B, sha256 `61816c3b...de04`): the only yungsapi-namespaced entries are the two structure tags, each `values: [betterdungeons:small_nether_dungeon]` (`jar-census.log`). | still `blocked(yungsapi namespace not owned; consumer modifier absent)` |
+
+Neither part is expressible -> no TDD red, no product landed, no `ctl` assertion added.
+
+### Hosted evidence (Tier G primary) - standing green run adopted, no new dispatch
+
+Run **50401679674** (`test-pipeline`, `ubuntu-24.04`, conclusion success, created
+2026-12-18T22:27:54Z) on branch `test/github-actions-betterdungeons` @ `2983aa0`, re-checked
+this slice: the branch's `horizon-mod.toml` sha256 `490427c7...` equals the port's, and the
+run's own `hmod-package-50401679674` artifact sha `38d5aac2...` equals the delivered package's
+(`hosted-adopt.log`). The branch's `tools/e2e.sh` differs from the port's in one line only,
+an unused `PORT` assignment (`PORT` is never read by the script), so the harness is
+operationally identical. No new dispatch was made: the pin and the package bytes are
+unchanged, this row was already gated six times at this pin, the port's own record says it is
+exhausted until the pin advances or a gap row appears, and GitHub was at 19/20 active jobs -
+a duplicate run would prove nothing new and take a slot from a real slice.
+
+Mirrored at `ports/_shared/evidence/github-actions-probes/betterdungeons/run-50401679674/`:
+unit `66 passed; 0 failed` `EXIT:0`; fmt/clippy `EXIT:0`; native build
+`native-7ec3f5b-dff0aa8601a8 built and selected` `EXIT:0`; in-game `PASS:` + `E2E EXIT:0`;
+SELFTEST `FAIL: SELFTEST: the dungeon is in the box, so the assertion is alive (selftest,
+must fail)` + `E2E EXIT:1`; package build x2 byte-identical (`38d5aac2...`), `CHECK_EXIT=0`,
+`FITS_EXIT=0` (`7ec3f5b  made for`).
+
+Visual: headless (the port harness launches horizon-client with `--headless` only and has no `--offscreen`/`ctl screenshot` leg, so no frames exist; the adopted hosted run 50401679674 exported no e2e-shots artifact), no frames, no visual claim
+CI: backend=github (ROUTE_DECISION backend=github kind=full; today's route dry-run ROUTE_BACKEND=github ROUTE_KIND=full ROUTE_RUNNER_LABEL=ubuntu-24.04 at GH active 19/20 core 83%; adopted standing hosted run 50401679674 on branch 2983aa0, no new dispatch this slice); single backend: no other backend tried
+
+### Verification (fresh, after this section)
+
+- `verify-sdk-package.py betterdungeons` -> `1/1 package(s) verified`, exit 0.
+- `check-slice.py betterdungeons --strict` -> `ok betterdungeons: pin, ladder, both verdicts, notes`, exit 0.
+- `check-e2e-logs.py betterdungeons-e2e --strict` -> `logs=19 ok=19 missing-exit=0 bad-exit=0`, exit 0; `betterdungeons --strict` -> `logs=40 ok=40 missing-exit=0 bad-exit=0`, exit 0.
+- `check-skills.py --notes ports/betterdungeons --strict` -> `SKILLS GATE: PASS`, exit 0; `--vision` and `--ci` on this section -> exit 0.
+- No local build was run (hosted only, no new hosted run); no export cache or screenshot PNGs were created; nothing to clean.
+
+### Coverage after this slice (unchanged from slice 17)
+
+| family | status | proof |
+|---|---|---|
+| `small_dungeon` | tested | standing hosted run 50401679674: PASS EXIT:0, control refusal, SELFTEST EXIT:1 |
+| `skeleton_dungeon`, `zombie_dungeon`, `small_nether_dungeon`, `spider_dungeon` | tested | slice-11 legs; packaged src/content identical to the hosted-proven bytes (sha match) |
+| skeleton/zombie Java processors | tested, one part blocked | `blocked(PieceContext::set_block outside chunk_box)` re-gated this slice, still absent |
+| aggregate tag, `vanilla_dungeon_removal` | tested | slice 7, legs slice 11 |
+| `remove_basalt_columns_feature_in` / `remove_delta_feature_in` tags | blocked | re-gated this slice: 0 yungsapi hits; the jar entries are tags with no consumer |
+| config toggles, `liquid_settings`, `spawn_overrides` | tested | slices 8/9/11 |
+
+## Next slice
+
+**Family:** blocked-symbol re-verification at the next pin (the same two rows) - exhausted at 7ec3f5b (slices 12-18 gated it seven times with identical results); dispatch again only after the pin advances (upstream is now 1,661 commits ahead, `horizon latest 66f5deab32b8`) or a new Gaps/coverage row appears.
+**Exact gap lines:** zombie staircase "`blocked(PieceContext::set_block outside chunk_box)` - parsed + named only"; yungsapi tags "`blocked(yungsapi namespace not owned; consumer modifier absent)`" (slice-18 coverage table).
+**Why it fits the tier:** `tier data` with the deep native half; each unblock is definition/glue data the port already carries parsed and named, so the slice is a surface gate plus, if a symbol lands, wiring the named processor - no new mechanics beyond the definitions.
+**In-game assertion:** gate first with a grep log over the new pin (`PieceContext` write surface in `structure_type.rs`, a `yungsapi` consumer in `surface.json`/SDK). If `set_block` gains an outside-`chunk_box` (or cross-chunk) write: place `betterdungeons:zombie_dungeon`, read back the surface staircase blocks outside the start chunk via `ctl block` (count 0->>=1 of the processor's staircase cells), with the unmodded control refusing the structure and `SELFTEST=1` inverting to `FAIL`/`EXIT:1`.
+
+## Slice 19 — top-up re-gate at 7ec3f5b, eighth pass: audit-close (0.2.10 unchanged)
+
+Skills: superpowers/using-superpowers, writing-plans, test-driven-development, systematic-debugging, verification-before-completion; BeautifulRust/rust-best-practices
+
+Pin: Horizon `7ec3f5b46c2cd06bff377e8080bffef3e7edff19` + mixins
+`e59da9094f0c2fdda6c627fe9eff22dec6a906f0`, launcher 0.2.110 (the campaign pin
+in AGENTS.md and this port's manifest; no newer pin checkout exists under
+`ports/_shared/pins/`). Class `content`, tier `data` with the deep native half.
+**No package change, no version bump**: the tail Next slice row
+(blocked-symbol re-verification at the next pin, after the orchestrator's
+repin audit) was re-gated an eighth time at the campaign pin, both symbols are
+still absent, and no other Gaps/coverage row is workable. Delivered
+`betterdungeons.hmod` stays 536,805 B, SHA-256
+`38d5aac27c42ca9da6f5632bde9c7d3337e49785eb7531b5f76ccc2f27f35ec7`, version `0.2.10`.
+
+### Gate first (evidence `topup8-gate/`)
+
+- licence-gate exit 0: `betterdungeons: LGPL-3.0-only  status=ported -> dispatchable`.
+- dispatch-gate exit 0: `betterdungeons: registry -> OURS on main (status=ported): publish an Update, never an Add`.
+- precheck-mod exit 3 (expected: already ported, continuation only; `DO NOT DISPATCH` for a new port).
+- Manifest: `version = "0.2.10"`, `[native] horizon = "7ec3f5b46c..."`, mixins `e59da909...`; the `horizon-mod.toml` inside the delivered archive names the same pin and version (`package-identity.log`).
+- Delivered package: 536,805 B, sha above; registry `main` head record is 0.2.10 with the same sha (`main-entry-versions.log`); PR #2425 `Update betterdungeons 0.2.10` MERGED 2026-12-15T23:48:03Z; no open PR for the id (`registry-prs.log`). The next unused version would be 0.2.11; left unused (no product change).
+- Author repo `AdLf0208/yungs_better_dungeons` PUBLIC default `main`.
+- Route dry-run today (`route-dryrun.log`): `ROUTE_BACKEND=github ROUTE_KIND=full ROUTE_RUNNER_LABEL=ubuntu-24.04`, `ROUTE_RATIONALE=github primary (... GH active 15/20, GH core 98%)`.
+
+### Blocked re-gate at 7ec3f5b, eighth pass (`gate-pin-setblock.log`, `gate-pin-yungsapi.log`, `gate-pin-impl.log`)
+
+| part | measured at the pin | verdict |
+|---|---|---|
+| `PieceContext::set_block` outside `chunk_box` | SDK `world/structure_type.rs` (sha256 `6a196f8b...`, unchanged): `:291` "The writable box: a `set_block` outside it is dropped silently", `:292` `fn chunk_box`, `:305-307` "A position outside `chunk_box` is skipped silently". Full trait read: `set_block` is the only block write; no cross-chunk/forced variant. The engine's own `Placing` impl (pin `crates/horizon-client/src/game/modding/native_structure_types.rs:183-191`) still returns `false` for a position outside `chunk_box`, so the doc and the code agree. | still `blocked(PieceContext::set_block outside chunk_box)` |
+| yungsapi consumer | `surface.json` 0 hits; SDK crates 0 files naming `yungsapi`; 0 consumer hits for `remove_basalt_columns_feature_in`/`remove_delta_feature_in` in the SDK crates and in the pin checkout's crates. Jar side (same jar, 782,160 B, sha256 `61816c3b...de04`): the only yungsapi-namespaced entries are the two structure tags, each `values: [betterdungeons:small_nether_dungeon]` (`jar-census.log`). | still `blocked(yungsapi namespace not owned; consumer modifier absent)` |
+
+Neither part is expressible -> no TDD red, no product landed, no `ctl`
+assertion added.
+
+### Hosted evidence (Tier G primary) - standing green run adopted, no new dispatch
+
+Run **50401679674** (`test-pipeline`, `ubuntu-24.04`, conclusion success,
+created 2026-12-18T22:27:54Z) on branch `test/github-actions-betterdungeons` @
+`2983aa0`, re-verified this slice (`hosted-adopt.log`, `branch-state.log`): the
+branch head is the run's head, the branch's `horizon-mod.toml` sha256
+`490427c7...` equals the port's, and the run's `hmod-package-50401679674`
+artifact sha `38d5aac2...` equals the delivered package. No new dispatch was
+made: the pin and the package bytes are unchanged, this row was already gated
+seven times at this pin, and a duplicate run would prove nothing new while
+taking a GitHub slot from a real slice.
+
+Mirrored at `ports/_shared/evidence/github-actions-probes/betterdungeons/run-50401679674/`:
+unit `66 passed; 0 failed` `EXIT:0`; fmt/clippy `EXIT:0` (0 warnings); native
+build `native-7ec3f5b-dff0aa8601a8 built and selected for its instance.`
+`EXIT:0`; in-game `PASS:` + `E2E EXIT:0`; SELFTEST
+`FAIL: SELFTEST: the dungeon is in the box, so the assertion is alive (selftest, must fail)`
++ `E2E EXIT:1`; package build x2 byte-identical (`38d5aac2...`),
+`CHECK_EXIT=0`, `FITS_EXIT=0` (`7ec3f5b  made for`).
+
+Visual: headless (the port harness launches horizon-client with `--headless` only and has no `--offscreen`/`ctl screenshot` leg, so no frames exist; the adopted hosted run 50401679674 exported no e2e-shots artifact), no frames, no visual claim
+CI: backend=github (adopted standing hosted run 50401679674, no new dispatch this slice; today's route dry-run ROUTE_BACKEND=github ROUTE_KIND=full ROUTE_RUNNER_LABEL=ubuntu-24.04 at GH active 15/20, GH core 98%); single backend: no other backend tried
+
+### Verification (fresh, after this section)
+
+- `verify-sdk-package.py betterdungeons` -> `1/1 package(s) verified`, exit 0.
+- `check-slice.py betterdungeons --strict` -> `ok betterdungeons: pin, ladder, both verdicts, notes`, exit 0.
+- `check-e2e-logs.py betterdungeons-e2e --strict` -> `logs=19 ok=19 missing-exit=0 bad-exit=0`, exit 0; `betterdungeons --strict` -> `logs=40 ok=40 missing-exit=0 bad-exit=0`, exit 0.
+- `check-skills.py --notes ports/betterdungeons --strict` -> `SKILLS GATE: PASS`, exit 0; `--vision` and `--ci` on this section -> exit 0.
+- No local build was run (hosted only, no new hosted run); no export cache or screenshot PNGs were created; nothing to clean.
+
+### Coverage after this slice (unchanged from slice 18)
+
+| family | status | proof |
+|---|---|---|
+| `small_dungeon` | tested | standing hosted run 50401679674: PASS EXIT:0, control refusal, SELFTEST EXIT:1 |
+| `skeleton_dungeon`, `zombie_dungeon`, `small_nether_dungeon`, `spider_dungeon` | tested | slice-11 legs; packaged src/content identical to the hosted-proven bytes (sha match) |
+| skeleton/zombie Java processors | tested, one part blocked | `blocked(PieceContext::set_block outside chunk_box)` re-gated this slice, still absent |
+| aggregate tag, `vanilla_dungeon_removal` | tested | slice 7, legs slice 11 |
+| `remove_basalt_columns_feature_in` / `remove_delta_feature_in` tags | blocked | re-gated this slice: 0 yungsapi hits; the jar entries are tags with no consumer |
+| config toggles, `liquid_settings`, `spawn_overrides` | tested | slices 8/9/11 |
+
+## Next slice
+
+**Family:** blocked-symbol re-verification at the next pin (the same two rows) - exhausted at 7ec3f5b (slices 12-19 gated it eight times with identical results); dispatch again only after the pin advances (upstream is 1,661 commits ahead, `horizon latest 66f5deab32b8`) or a new Gaps/coverage row appears.
+**Exact gap lines:** zombie staircase "`blocked(PieceContext::set_block outside chunk_box)` - parsed + named only"; yungsapi tags "`blocked(yungsapi namespace not owned; consumer modifier absent)`" (slice-19 coverage table).
+**Why it fits the tier:** `tier data` with the deep native half; each unblock is definition/glue data the port already carries parsed and named, so the slice is a surface gate plus, if a symbol lands, wiring the named processor - no new mechanics beyond the definitions.
+**In-game assertion:** gate first with a grep log over the new pin (`PieceContext` write surface in `structure_type.rs`, a `yungsapi` consumer in `surface.json`/SDK). If `set_block` gains an outside-`chunk_box` (or cross-chunk) write: place `betterdungeons:zombie_dungeon`, read back the surface staircase blocks outside the start chunk via `ctl block` (count 0->>=1 of the processor's staircase cells), with the unmodded control refusing the structure and `SELFTEST=1` inverting to `FAIL`/`EXIT:1`.
+
+## Slice 20 — top-up re-gate at 7ec3f5b, ninth pass: audit-close (0.2.10 unchanged)
+
+Skills: superpowers/using-superpowers, writing-plans, verification-before-completion; BeautifulRust/rust-best-practices
+
+Pin: Horizon `7ec3f5b46c2cd06bff377e8080bffef3e7edff19` + mixins
+`e59da9094f0c2fdda6c627fe9eff22dec6a906f0`, launcher 0.2.110. Class `content`,
+tier `data` with the deep native half. **No package change, no version bump**: the
+tail Next slice row (blocked-symbol re-verification at the next pin) was re-gated a
+ninth time at the campaign pin, both symbols are still absent, and no other
+Gaps/coverage row is workable. Delivered `betterdungeons.hmod` stays 536,805 B,
+SHA-256 `38d5aac27c42ca9da6f5632bde9c7d3337e49785eb7531b5f76ccc2f27f35ec7`,
+version `0.2.10`.
+
+### Gate first (evidence `topup9-gate/`)
+
+- licence-gate exit 0: `betterdungeons: LGPL-3.0-only  status=ported -> dispatchable`.
+- dispatch-gate exit 0: `betterdungeons: registry -> OURS on main (status=ported): publish an Update, never an Add`.
+- precheck-mod exit 3 (expected: already ported, continuation only).
+- Manifest: `version = "0.2.10"`, `[native] horizon = "7ec3f5b46c..."`, mixins `e59da909...`; the
+  `horizon-mod.toml` inside the delivered archive names the same pin and version
+  (`package-identity.log`).
+- Delivered package: 536,805 B, sha above; registry `main` head record is 0.2.10 with the
+  same sha (`registry.log`); no open PR for the id; author repo
+  `AdLf0208/yungs_better_dungeons` PUBLIC default `main`. The next unused version would be
+  0.2.11; left unused (no product change).
+- Route dry-run today (`route-dryrun.log`): `ROUTE_BACKEND=github ROUTE_KIND=full
+  ROUTE_RUNNER_LABEL=ubuntu-24.04`, `ROUTE_RATIONALE=github primary (... GH active 18/20,
+  GH core 95%)`.
+- **Pin watch: upstream MOVED** - `horizon latest 66f5deab32b8`, `mixins latest
+  4b21053b4915`, `PIN MOVED: 1661 commit(s) ahead` (`pin-watch.log`). The campaign pin
+  stays `7ec3f5b` per AGENTS.md; a repin audit is the orchestrator's decision, not this
+  slice's.
+
+### Blocked re-gate at 7ec3f5b, ninth pass (`gate-pin-setblock.log`, `gate-pin-yungsapi.log`, `gate-pin-impl.log`)
+
+| part | measured at the pin | verdict |
+|---|---|---|
+| `PieceContext::set_block` outside `chunk_box` | SDK `world/structure_type.rs` (sha256 `6a196f8b...`, unchanged): `:291` "The writable box: a `set_block` outside it is dropped silently", `:292` `fn chunk_box`, `:305-307` "A position outside `chunk_box` is skipped silently". Full trait read: 13 `fn` lines, `set_block` is the only block write; no cross-chunk/forced variant. The engine's `Placing` impl (pin `crates/horizon-client/src/game/modding/native_structure_types.rs:183-191`) returns `false` outside the box, so the doc and the code agree. | still `blocked(PieceContext::set_block outside chunk_box)` |
+| yungsapi consumer | `surface.json` 0 hits; SDK crates 0 files naming `yungsapi`; 0 consumer hits for `remove_basalt_columns_feature_in`/`remove_delta_feature_in` in the SDK crates and in the pin checkout's crates. Jar side (same jar, 782,160 B, sha256 `61816c3b...de04`): the only yungsapi-namespaced entries are the two structure tags, each `values: [betterdungeons:small_nether_dungeon]` (`jar-census.log`, `jar-tags.log`); 227 templates / 33 pools / 12 processor lists / 5 structure definitions re-measured. | still `blocked(yungsapi namespace not owned; consumer modifier absent)` |
+
+Neither part is expressible -> no TDD red, no product landed, no `ctl` assertion added.
+
+### Hosted evidence (Tier G primary) - standing green run adopted, no new dispatch
+
+Run **50401679674** (`test-pipeline`, `ubuntu-24.04`, conclusion success, created
+2026-12-18T22:27:54Z) on branch `test/github-actions-betterdungeons` @ `2983aa0`,
+re-verified this slice (`hosted-adopt.log`): the branch head is the run's head, the
+branch's `horizon-mod.toml` sha256 `490427c7...` equals the port's, and the run's
+`hmod-package-50401679674` artifact exists with the delivered package's sha in
+`package-manifest.txt` (`PACKAGE_SHA256=38d5aac2...`, `BUILD_CMP=identical`,
+`CHECK_EXIT=0`, `FITS_EXIT=0`). No new dispatch was made: the pin and the package
+bytes are unchanged, this row was already gated eight times at this pin, and a
+duplicate run would prove nothing new while taking a GitHub slot from a real slice.
+
+Mirrored at `ports/_shared/evidence/github-actions-probes/betterdungeons/run-50401679674/`:
+unit `66 passed; 0 failed` `EXIT:0`; fmt/clippy `EXIT:0` (0 warnings); native build
+`native-7ec3f5b-dff0aa8601a8 built and selected for its instance.` `EXIT:0`; in-game
+`PASS:` + `E2E EXIT:0`; SELFTEST `FAIL: SELFTEST: the dungeon is in the box, so the
+assertion is alive (selftest, must fail)` + `E2E EXIT:1`; package check
+`betterdungeons 0.2.10 (native-mod, format native-1/7ec3f5b46c.../e59da909..., for 26.3)`
+and fits `7ec3f5b  made for`.
+
+Visual: headless (the port harness launches horizon-client with `--headless` only and has no `--offscreen`/`ctl screenshot` leg, so no frames exist; the adopted hosted run 50401679674 exported no e2e-shots artifact), no frames, no visual claim
+CI: backend=github (ROUTE_DECISION backend=github kind=full; today's route dry-run ROUTE_BACKEND=github ROUTE_KIND=full ROUTE_RUNNER_LABEL=ubuntu-24.04 at GH active 18/20, GH core 95%; adopted standing hosted run 50401679674 on branch 2983aa0, no new dispatch this slice); single backend: no other backend tried
+
+### Verification (fresh, after this section)
+
+- `verify-sdk-package.py betterdungeons` -> `1/1 package(s) verified`, exit 0.
+- `check-slice.py betterdungeons --strict` -> `ok betterdungeons: pin, ladder, both verdicts, notes`, exit 0.
+- `check-e2e-logs.py betterdungeons --strict` -> `logs=40 ok=40 missing-exit=0 bad-exit=0`, exit 0; `betterdungeons-e2e --strict` -> `logs=19 ok=19 missing-exit=0 bad-exit=0`, exit 0.
+- `check-skills.py --notes ports/betterdungeons --strict` -> `SKILLS GATE: PASS`, exit 0; `--vision` and `--ci` on this section -> exit 0.
+- No local build was run (hosted only, no new hosted run); no export cache or screenshot PNGs were created; nothing to clean.
+
+### Coverage after this slice (unchanged from slice 19)
+
+| family | status | proof |
+|---|---|---|
+| `small_dungeon` | tested | standing hosted run 50401679674: PASS EXIT:0, control refusal, SELFTEST EXIT:1 |
+| `skeleton_dungeon`, `zombie_dungeon`, `small_nether_dungeon`, `spider_dungeon` | tested | slice-11 legs; packaged src/content identical to the hosted-proven bytes (sha match) |
+| skeleton/zombie Java processors | tested, one part blocked | `blocked(PieceContext::set_block outside chunk_box)` re-gated this slice, still absent |
+| aggregate tag, `vanilla_dungeon_removal` | tested | slice 7, legs slice 11 |
+| `remove_basalt_columns_feature_in` / `remove_delta_feature_in` tags | blocked | re-gated this slice: 0 yungsapi hits; the jar entries are tags with no consumer |
+| config toggles, `liquid_settings`, `spawn_overrides` | tested | slices 8/9/11 |
+
+## Next slice
+
+**Family:** blocked-symbol re-verification at the next pin (the same two rows) - exhausted at 7ec3f5b (slices 12-20 gated it nine times with identical results); dispatch again only after the pin advances (upstream is 1,661 commits ahead, `horizon latest 66f5deab32b8`) or a new Gaps/coverage row appears.
+**Exact gap lines:** zombie staircase "`blocked(PieceContext::set_block outside chunk_box)` - parsed + named only"; yungsapi tags "`blocked(yungsapi namespace not owned; consumer modifier absent)`" (slice-20 coverage table).
+**Why it fits the tier:** `tier data` with the deep native half; each unblock is definition/glue data the port already carries parsed and named, so the slice is a surface gate plus, if a symbol lands, wiring the named processor - no new mechanics beyond the definitions.
+**In-game assertion:** gate first with a grep log over the new pin (`PieceContext` write surface in `structure_type.rs`, a `yungsapi` consumer in `surface.json`/SDK). If `set_block` gains an outside-`chunk_box` (or cross-chunk) write: place `betterdungeons:zombie_dungeon`, read back the surface staircase blocks outside the start chunk via `ctl block` (count 0->>=1 of the processor's staircase cells), with the unmodded control refusing the structure and `SELFTEST=1` inverting to `FAIL`/`EXIT:1`.
+
+## Slice 21 — top-up at 7ec3f5b, tenth pass after the repin audit: blocked re-gate (0.2.10 unchanged)
+
+Skills: superpowers/using-superpowers, writing-plans, verification-before-completion; BeautifulRust/rust-best-practices
+
+Pin: Horizon `7ec3f5b46c2cd06bff377e8080bffef3e7edff19` + mixins
+`e59da9094f0c2fdda6c627fe9eff22dec6a906f0`, launcher 0.2.110. Class `content`,
+tier `data` with the deep native half. **No package change, no version bump**: the
+tail Next slice row (blocked-symbol re-verification at the next pin, after the
+orchestrator's repin audit) was re-gated a tenth time at the campaign pin -
+upstream is now 1,661 commits ahead, but no newer pin checkout exists under
+`ports/_shared/pins/` and this slice's brief and the manifest both name
+`7ec3f5b` - both symbols are still absent, and no other Gaps/coverage row is
+workable. Delivered `betterdungeons.hmod` stays 536,805 B, SHA-256
+`38d5aac27c42ca9da6f5632bde9c7d3337e49785eb7531b5f76ccc2f27f35ec7`, version `0.2.10`.
+
+### Gate first (evidence `topup10-gate/`)
+
+- licence-gate exit 0: `betterdungeons: LGPL-3.0-only  status=ported -> dispatchable`.
+- dispatch-gate exit 0: `betterdungeons: registry -> OURS on main (status=ported): publish an Update, never an Add`.
+- precheck-mod exit 3 (expected: already ported, continuation only).
+- Manifest: `version = "0.2.10"`, `[native] horizon = "7ec3f5b46c..."`, mixins `e59da909...`; the `horizon-mod.toml` inside the delivered archive names the same pin and version (`package-identity.log`).
+- Delivered package: 536,805 B, sha above; registry `main` head record is 0.2.10 with the same sha (`registry.log`); no open PR for the id (`registry-prs.log`). The next unused version would be 0.2.11; left unused (no product change). Author repo `AdLf0208/yungs_better_dungeons` PUBLIC default `main`.
+- Route dry-run today (`route-dryrun.log`): `ROUTE_BACKEND=github ROUTE_KIND=full ROUTE_RUNNER_LABEL=ubuntu-24.04`, `ROUTE_RATIONALE=github primary (... GH active 8/20, GH core 89%)`.
+- **Pin watch: upstream MOVED** - `horizon latest 66f5deab32b8`, `mixins latest 4b21053b4915`, `PIN MOVED: 1661 commit(s) ahead` (`pin-watch.log`, exit 2). The campaign pin stays `7ec3f5b` per AGENTS.md; the repin audit is the orchestrator's decision, and this slice's brief and manifest still name `7ec3f5b`.
+
+### Blocked re-gate at 7ec3f5b, tenth pass (`gate-pin-setblock.log`, `gate-pin-yungsapi.log`)
+
+| part | measured at the pin | verdict |
+|---|---|---|
+| `PieceContext::set_block` outside `chunk_box` | SDK `world/structure_type.rs` (sha256 `6a196f8b...`, unchanged): `:291` "The writable box: a `set_block` outside it is dropped silently", `:292` `fn chunk_box`, `:305-307` "A position outside `chunk_box` is skipped silently". Full trait read: 13 `fn` lines, `set_block` is the only block write; no cross-chunk/forced variant. The engine's `Placing` impl (pin `crates/horizon-client/src/game/modding/native_structure_types.rs:183-191`) returns `false` outside the box, so the doc and the code agree. | still `blocked(PieceContext::set_block outside chunk_box)` |
+| yungsapi consumer | `surface.json` 0 hits; SDK crates 0 files naming `yungsapi`; 0 consumer hits for `remove_basalt_columns_feature_in`/`remove_delta_feature_in` in the SDK crates and in the pin checkout's crates. The pin checkout's `yungsapi` mentions are the YUNG jigsaw/element forms the engine already reads (`yungsapi:yung_jigsaw`, `yungsapi:yung_single_element`, `yungsapi:altitude`, ...), not the two structure tags. | still `blocked(yungsapi namespace not owned; consumer modifier absent)` |
+
+Jar census re-measured on the same jar (`jar-census.log`;
+`ports/_shared/licence-cache/YungsBetterDungeons-1.21.1-NeoForge-5.1.4.jar`,
+782,160 B, sha256 `61816c3b...de04`): 482 entries, 227 `.nbt` templates, 33
+template-pool JSONs, 12 processor-list JSONs, 5 structure definitions (3
+`yungsapi:yung_jigsaw`, 2 mod-owned), 5 structure sets, 8 loot tables, 5 biome
+tags, 7 lang files; the only yungsapi-namespaced entries are the two structure
+tags, each `values: [betterdungeons:small_nether_dungeon]`.
+
+Neither part is expressible -> no TDD red, no product landed, no `ctl` assertion
+added. `README.md` is embedded in the package (4,431 B) and was left untouched:
+any edit would change product bytes and force a version bump this evidence-only
+slice does not need; the notes remain the detailed record (`Cargo.toml`'s crate
+version is likewise not the mod identity - `horizon-mod.toml` is).
+
+### Hosted evidence (Tier G primary) - new run on the unchanged bytes
+
+`gh-slice.sh prepare` re-pushed `test/github-actions-betterdungeons` (`800f520`)
+and `gh-slice.sh dispatch` started run **50414302702** (`test-pipeline`,
+`ubuntu-24.04`, conclusion **success**, ladder and e2e both success), routed by
+`ROUTE_DECISION backend=github kind=full runner_label=ubuntu-24.04` (GH active
+10/20, core 89%). Mirrored to
+`ports/_shared/evidence/github-actions-probes/betterdungeons/run-50414302702/`:
+
+- unit `66 passed; 0 failed` `EXIT:0`; fmt `EXIT:0`; clippy `-D warnings` `EXIT:0` (0 warnings).
+- native build (released launcher 0.2.110): `native-7ec3f5b-dff0aa8601a8 built and selected for its instance.` `EXIT:0`.
+- in game (entry `tools/e2e.sh`, headless): `PASS: /betterdungeons status reports the registered type and 5 pieces; /place structure betterdungeons:small_dungeon placed the shell (20 stone bricks, 4 polished andesite, 107 mossy cobblestone) with 331 cave air, the yellow and cyan glass processed away, 1 spawner carrying a dungeon mob and 2 chests with minecraft:chests/simple_dungeon; the same Nightly without the package answers 'There is no structure with type "betterdungeons:small_dungeon"' and places nothing` + `E2E EXIT:0`.
+- SELFTEST inversion: `FAIL: SELFTEST: the dungeon is in the box, so the assertion is alive (selftest, must fail)` + `E2E EXIT:1`.
+- Package duty on the runner: build x2 byte-identical (`BUILD_CMP=identical`, both `38d5aac2...`), `cargo horizon-mod check` `EXIT:0` (`betterdungeons 0.2.10 (native-mod, format native-1/7ec3f5b46c.../e59da909..., for 26.3)`), `fits` `EXIT:0` (`7ec3f5b  made for`); `gh-slice.sh mirror` deployed `hmod-package-50414302702` to `ports/betterdungeons/betterdungeons.hmod` (536,805 B, sha verified against `package-manifest.txt`).
+- No e2e-shots artifact was exported (headless harness, no frames): no screenshot or visual claim is made.
+
+Visual: headless (the port harness launches horizon-client with `--headless` only and has no `--offscreen`/`ctl screenshot` leg; the hosted run 50414302702 exported no e2e-shots artifact), no frames, no visual claim
+CI: backend=github (ROUTE_DECISION backend=github kind=full runner_label=ubuntu-24.04; hosted run 50414302702 on ubuntu-24.04); single backend: no other backend tried
+
+### Verification (fresh, after this section)
+
+- `verify-sdk-package.py betterdungeons` -> `1/1 package(s) verified`, exit 0.
+- `check-slice.py betterdungeons --strict` -> `ok betterdungeons: pin, ladder, both verdicts, notes`, exit 0.
+- `check-e2e-logs.py betterdungeons-e2e --strict` -> `logs=19 ok=19 missing-exit=0 bad-exit=0`, exit 0; `betterdungeons --strict` -> `logs=40 ok=40 missing-exit=0 bad-exit=0`, exit 0.
+- `check-skills.py --notes ports/betterdungeons --strict` -> `SKILLS GATE: PASS`, exit 0; `--vision` and `--ci` on this notes section and on the report -> exit 0 each.
+- No local build was run (hosted only); no export cache or screenshot PNGs were created; the temporary prepare clone is removed by `gh-slice.sh`; nothing to clean.
+
+### Coverage after this slice (unchanged from slice 20)
+
+| family | status | proof |
+|---|---|---|
+| `small_dungeon` | tested | hosted run 50414302702: PASS EXIT:0, control refusal, SELFTEST EXIT:1 |
+| `skeleton_dungeon`, `zombie_dungeon`, `small_nether_dungeon`, `spider_dungeon` | tested | slice-11 legs; packaged src/content identical to the hosted-proven bytes (sha match) |
+| skeleton/zombie Java processors | tested, one part blocked | `blocked(PieceContext::set_block outside chunk_box)` re-gated this slice, still absent |
+| aggregate tag, `vanilla_dungeon_removal` | tested | slice 7, legs slice 11 |
+| `remove_basalt_columns_feature_in` / `remove_delta_feature_in` tags | blocked | re-gated this slice: 0 yungsapi hits; the jar entries are tags with no consumer |
+| config toggles, `liquid_settings`, `spawn_overrides` | tested | slices 8/9/11 |
+
+## Next slice
+
+**Family:** blocked-symbol re-verification at the next pin (the same two rows) - exhausted at 7ec3f5b (slices 12-21 gated it ten times with identical results); dispatch again only after the pin advances (upstream is 1,661 commits ahead, `horizon latest 66f5deab32b8`) or a new Gaps/coverage row appears.
+**Exact gap lines:** zombie staircase "`blocked(PieceContext::set_block outside chunk_box)` - parsed + named only"; yungsapi tags "`blocked(yungsapi namespace not owned; consumer modifier absent)`" (slice-21 coverage table).
+**Why it fits the tier:** `tier data` with the deep native half; each unblock is definition/glue data the port already carries parsed and named, so the slice is a surface gate plus, if a symbol lands, wiring the named processor - no new mechanics beyond the definitions.
+**In-game assertion:** gate first with a grep log over the new pin (`PieceContext` write surface in `structure_type.rs`, a `yungsapi` consumer in `surface.json`/SDK). If `set_block` gains an outside-`chunk_box` (or cross-chunk) write: place `betterdungeons:zombie_dungeon`, read back the surface staircase blocks outside the start chunk via `ctl block` (count 0->>=1 of the processor's staircase cells), with the unmodded control refusing the structure and `SELFTEST=1` inverting to `FAIL`/`EXIT:1`.
+
+## Slice 22 — top-up re-gate at 7ec3f5b, eleventh pass: audit-close (0.2.10 unchanged)
+
+Skills: superpowers/using-superpowers, writing-plans, test-driven-development, systematic-debugging, verification-before-completion; BeautifulRust/rust-best-practices
+
+Pin: Horizon `7ec3f5b46c2cd06bff377e8080bffef3e7edff19` + mixins
+`e59da9094f0c2fdda6c627fe9eff22dec6a906f0`, launcher 0.2.110. Class `content`,
+tier `data` with the deep native half. **No package change, no version bump**: the
+tail Next slice row (blocked-symbol re-verification at the next pin) was re-gated an
+eleventh time at the campaign pin, both symbols are still absent, and no other
+Gaps/coverage row is workable. Delivered `betterdungeons.hmod` stays 536,805 B,
+SHA-256 `38d5aac27c42ca9da6f5632bde9c7d3337e49785eb7531b5f76ccc2f27f35ec7`, version `0.2.10`.
+
+### Gate first (evidence `topup11-gate/`)
+
+- licence-gate exit 0: `betterdungeons: LGPL-3.0-only  status=ported -> dispatchable`.
+- dispatch-gate exit 0: `betterdungeons: registry -> OURS on main (status=ported): publish an Update, never an Add`.
+- precheck-mod exit 3 (expected: already ported, continuation only).
+- Manifest: `version = "0.2.10"`, `[native] horizon = "7ec3f5b46c..."`, mixins `e59da909...`; the `horizon-mod.toml` inside the delivered archive names the same pin and version.
+- Delivered package: 536,805 B, sha above; registry `main` head record is 0.2.10 with the same sha (`main-entry.toml`); PR #2425 `Update betterdungeons 0.2.10` MERGED 2026-12-16T00:34:37Z; no open PR for the id (`registry-prs.log`). The next unused version would be 0.2.11; left unused (no product change). Author repo `AdLf0208/yungs_better_dungeons` PUBLIC default `main`.
+- Route dry-run (`route-dryrun.log`): `ROUTE_BACKEND=github ROUTE_KIND=full ROUTE_RUNNER_LABEL=ubuntu-24.04`, GH active 14/20, GH core 91%.
+
+### Blocked re-gate at 7ec3f5b, eleventh pass (`gate-pin-setblock.log`, `gate-pin-yungsapi.log`)
+
+| part | measured at the pin | verdict |
+|---|---|---|
+| `PieceContext::set_block` outside `chunk_box` | SDK `world/structure_type.rs` (sha256 `6a196f8b...`, unchanged): `:291` "The writable box: a `set_block` outside it is dropped silently", `:292` `fn chunk_box`, `:305-307` "A position outside `chunk_box` is skipped silently". Full trait read: 13 `fn` lines, `set_block` is the only block write; no cross-chunk/forced variant. The engine's `Placing` impl (pin `crates/horizon-client/src/game/modding/native_structure_types.rs:183-191`, sha256 `2655bb0b...`) returns `false` outside the box, so the doc and the code agree. | still `blocked(PieceContext::set_block outside chunk_box)` |
+| yungsapi consumer | `surface.json` 0 hits; SDK crates 0 files naming `yungsapi`; 0 consumer hits for `remove_basalt_columns_feature_in`/`remove_delta_feature_in` in the SDK crates and in the pin checkout's crates. Jar side (same jar, 782,160 B, sha256 `61816c3b...de04`): the only yungsapi-namespaced entries are the two structure tags, each `values: [betterdungeons:small_nether_dungeon]` (`jar-census.log`); census 227 templates / 33 pools / 12 processor lists / 5 structure definitions re-measured. | still `blocked(yungsapi namespace not owned; consumer modifier absent)` |
+
+Neither part is expressible -> no TDD red, no product landed, no `ctl` assertion
+added. The brief's candidate families are already ported and tested (slices 4, 7, 8,
+9 and 11).
+
+### Hosted evidence (Tier G primary) - standing green run adopted, no new dispatch
+
+Run **50414302702** (`test-pipeline`, `ubuntu-24.04`, conclusion success, created
+2026-12-18T23:57:13Z) on branch `test/github-actions-betterdungeons` @ `800f520`,
+re-verified this slice (`hosted-adopt.log`, `gh run view`): the branch head is the run's
+head, the branch's `horizon-mod.toml` sha256 `490427c7...` equals the port's, and the
+run's `hmod-package-50414302702` manifest carries the delivered package's sha
+(`PACKAGE_SHA256=38d5aac2...`, `BUILD_CMP=identical`, `CHECK_EXIT=0`, `FITS_EXIT=0`).
+No new dispatch was made: the pin and the package bytes are unchanged, this row was
+already gated ten times at this pin, and a duplicate run would prove nothing new while
+taking a GitHub slot from a real slice.
+
+Mirrored at `ports/_shared/evidence/github-actions-probes/betterdungeons/run-50414302702/`:
+unit `66 passed; 0 failed` `EXIT:0`; fmt/clippy `EXIT:0` (0 warnings); native build
+`native-7ec3f5b-dff0aa8601a8 built and selected for its instance.` `EXIT:0`; in-game
+`PASS:` + `E2E EXIT:0`; SELFTEST `FAIL: SELFTEST: the dungeon is in the box, so the
+assertion is alive (selftest, must fail)` + `E2E EXIT:1`.
+
+Visual: headless (the port harness launches horizon-client with `--headless` only and has no `--offscreen`/`ctl screenshot` leg, so no frames exist; the adopted hosted run 50414302702 exported no e2e-shots artifact), no frames, no visual claim
+CI: backend=github (ROUTE_DECISION backend=github kind=full runner_label=ubuntu-24.04; today's route dry-run ROUTE_BACKEND=github ROUTE_KIND=full ROUTE_RUNNER_LABEL=ubuntu-24.04 at GH active 14/20, GH core 91%; adopted standing hosted run 50414302702 on branch 800f520, no new dispatch this slice); single backend: no other backend tried
+
+### Verification (fresh, after this section; `topup11-gate/gates.log`)
+
+- `check-slice.py betterdungeons --strict` -> `ok betterdungeons: pin, ladder, both verdicts, notes`, exit 0.
+- `check-e2e-logs.py betterdungeons --strict` -> `logs=40 ok=40 missing-exit=0 bad-exit=0`, exit 0; `betterdungeons-e2e --strict` -> `logs=19 ok=19 missing-exit=0 bad-exit=0`, exit 0.
+- `check-skills.py --notes ports/betterdungeons --strict` -> `SKILLS GATE: PASS`, exit 0; `--vision` and `--ci` on this section -> exit 0 each.
+- `verify-sdk-package.py betterdungeons` -> `1/1 package(s) verified`, exit 0 (package 536,805 B, sha above; hosted provenance run 50414302702; `CHECK_EXIT=0`, `FITS_EXIT=0`; tests `66 passed, 0 failed`; clippy 0 warnings).
+- Coverage after this slice: unchanged from slice 21 (both blocked rows re-gated, no family changed).
+- No local build was run (hosted only, no new hosted run); no export cache or screenshot PNGs were created; nothing to clean.
+
+## Slice 23 — top-up re-gate at 7ec3f5b, twelfth pass: audit-close (0.2.10 unchanged)
+
+Skills: superpowers/using-superpowers, writing-plans, test-driven-development, systematic-debugging, verification-before-completion; BeautifulRust/rust-best-practices
+
+Pin: Horizon `7ec3f5b46c2cd06bff377e8080bffef3e7edff19` + mixins `e59da9094f0c2fdda6c627fe9eff22dec6a906f0`, launcher 0.2.110. Class `content`, tier `data` with the deep native half. **No package change, no version bump**: the tail Next slice row (blocked-symbol re-verification at the next pin) was re-gated a twelfth time at the campaign pin, both symbols are still absent, and no other Gaps/coverage row is workable. Delivered `betterdungeons.hmod` stays 536,805 B, SHA-256 `38d5aac27c42ca9da6f5632bde9c7d3337e49785eb7531b5f76ccc2f27f35ec7`, version `0.2.10`.
+
+### Gate first (evidence `topup12-gate/`)
+
+- licence-gate exit 0: `betterdungeons: LGPL-3.0-only  status=ported -> dispatchable` (`licence-gate.log`).
+- dispatch-gate exit 0: `betterdungeons: registry -> OURS on main (status=ported): publish an Update, never an Add` (`dispatch-gate.log`).
+- precheck-mod exit 3 (expected: already ported, continuation only; `precheck.log`).
+- Manifest: `version = "0.2.10"`, `[native] horizon = "7ec3f5b46c..."`, mixins `e59da909...`; the `horizon-mod.toml` inside the delivered archive names the same pin and version; port manifest sha256 `490427c7...` (`package-identity.log`).
+- Delivered package: 536,805 B, sha above; registry `main` head record is 0.2.10 with the same sha (`main-entry.toml`); no open PR for the id (`registry-prs.log`, empty). The next unused version would be 0.2.11; left unused (no product change). Author repo `AdLf0208/yungs_better_dungeons` PUBLIC default `main`.
+- Route dry-run today (`route-dryrun.log`): `ROUTE_BACKEND=github ROUTE_KIND=full ROUTE_RUNNER_LABEL=ubuntu-24.04`; `ROUTE_RATIONALE` = GH queued fallback (GH circuit-open, queue-stalled backlog 52 >= 20; Cloudflare platform-ineligible; Sengi credits-exhausted; Groundbox quota-exhausted; CircleCI token invalid/suspended), GH core 84%.
+- Pin watch (`pin-watch.log`, exit 2): `horizon pin 7ec3f5b46c2c`, `horizon latest 5980eaec40e9`, `mixins latest 4b21053b4915`, `PIN MOVED: 1801 commit(s) ahead`; the hook/helper delta is not measurable here (no `native-hooks.json` at one end), so a repin audit is required before work on the new surface. The campaign pin stays `7ec3f5b` per AGENTS.md; the repin decision is the orchestrator's.
+
+### Blocked re-gate at 7ec3f5b, twelfth pass (`gate-pin-setblock.log`, `gate-pin-yungsapi.log`)
+
+| part | measured at the pin | verdict |
+|---|---|---|
+| `PieceContext::set_block` outside `chunk_box` | SDK `world/structure_type.rs` (sha256 `6a196f8b...`, unchanged): `:291` "The writable box: a `set_block` outside it is dropped silently", `:292` `fn chunk_box`, `:305-307` "A position outside `chunk_box` is skipped silently". Full trait read: 13 `fn` lines, `set_block` is the only block write; no cross-chunk/forced variant. The engine's `Placing` impl (pin `crates/horizon-client/src/game/modding/native_structure_types.rs:183-191`, sha256 `2655bb0b...`) returns `false` outside the box, so the doc and the code agree. | still `blocked(PieceContext::set_block outside chunk_box)` |
+| yungsapi consumer | `surface.json` 0 hits; SDK crates 0 files naming `yungsapi`; 0 consumer hits for `remove_basalt_columns_feature_in`/`remove_delta_feature_in` in the SDK crates and in the pin checkout's crates. The pin checkout's `yungsapi` mentions (6 files, all `horizon-port-pack` carry code for the YUNG jigsaw/element forms the engine already reads) are not the two structure tags. Jar side (same jar, 782,160 B, sha256 `61816c3b...de04`): 482 entries, 227 templates, 33 pools, 12 processor lists, 5 structure definitions, 6 structure sets; the only yungsapi-namespaced entries are the two structure tags, each `values: [betterdungeons:small_nether_dungeon]` (`jar-census.log`). | still `blocked(yungsapi namespace not owned; consumer modifier absent)` |
+
+Neither part is expressible -> no TDD red, no product landed, no `ctl` assertion added.
+
+### Hosted evidence (Tier G primary) - standing green run adopted, no new dispatch
+
+Run **50414302702** (`test-pipeline`, `ubuntu-24.04`, conclusion success, created 2026-12-18T23:57:13Z) on branch `test/github-actions-betterdungeons` @ `800f520`, re-verified this slice (`hosted-adopt.log`): `gh run view` reports headSha `800f520` (the branch head), and the branch's `horizon-mod.toml` sha256 `490427c7...` equals the port's. Its `hmod-package-50414302702` manifest carries the delivered package's sha (`PACKAGE_SHA256=38d5aac2...`, `BUILD_CMP=identical`, `CHECK_EXIT=0`, `FITS_EXIT=0`). No new dispatch was made: the pin and the package bytes are unchanged, this row was already gated eleven times at this pin, and today's route is a 52-run GH queue with every other backend unavailable - a duplicate run would prove nothing new.
+
+Mirrored at `ports/_shared/evidence/github-actions-probes/betterdungeons/run-50414302702/`: unit `66 passed; 0 failed` `EXIT:0`; fmt/clippy `EXIT:0` (0 warnings); native build `native-7ec3f5b-dff0aa8601a8 built and selected for its instance.` `EXIT:0`; in-game `PASS:` + `E2E EXIT:0`; SELFTEST `FAIL: SELFTEST: the dungeon is in the box, so the assertion is alive (selftest, must fail)` + `E2E EXIT:1`.
+
+Visual: headless (blocked re-verification: no in-game leg ran this slice - both gap symbols still absent at 7ec3f5b, package bytes unchanged; the adopted standing hosted run 50414302702 is headless and exported no e2e-shots artifact), no frames, no visual claim
+CI: backend=github (ROUTE_DECISION backend=github kind=full runner_label=ubuntu-24.04; adopted standing hosted run 50414302702 on branch 800f520, no new dispatch this slice; today's route dry-run ROUTE_BACKEND=github at a 52-run queued backlog); single backend: no other backend tried
+
+### Verification (fresh, after this section; `topup12-gate/gates.log`)
+
+- `verify-sdk-package.py betterdungeons` -> `1/1 package(s) verified`, exit 0.
+- `check-slice.py betterdungeons --strict` -> `ok betterdungeons: pin, ladder, both verdicts, notes`, exit 0; with `--shots` also exit 0 (`..., notes, shots`).
+- `check-e2e-logs.py betterdungeons --strict` -> `logs=40 ok=40 missing-exit=0 bad-exit=0`, exit 0; `betterdungeons-e2e --strict` -> `logs=19 ok=19 missing-exit=0 bad-exit=0`, exit 0.
+- `check-e2e-logs.py betterdungeons --strict --shots` -> exit 1 with `NO-CAPTURE betterdungeons in-game harness has no screenshot call` and `NO-SHOTS ... green in-game e2e log(s) but no shots-manifest.txt/verdict with sha256`: the port's harness launches `--headless` only, and the green in-game evidence (standing run 50414302702) exported no frames. This slice ran no in-game leg, so no frames could be captured here; the harness capture fix belongs to the next in-game slice and is recorded as a gap, not claimed.
+- `check-skills.py --notes ports/betterdungeons --strict` -> `SKILLS GATE: PASS`, exit 0; `--vision` and `--ci` on this section and on the slice report -> exit 0 each.
+- No local build was run (hosted only, no new hosted run); no export cache or screenshot PNGs were created; nothing to clean.
+
+### Coverage after this slice (unchanged from slice 22)
+
+| family | status | proof |
+|---|---|---|
+| `small_dungeon` | tested | standing hosted run 50414302702: PASS EXIT:0, control refusal, SELFTEST EXIT:1 |
+| `skeleton_dungeon`, `zombie_dungeon`, `small_nether_dungeon`, `spider_dungeon` | tested | slice-11 legs; packaged src/content identical to the hosted-proven bytes (sha match) |
+| skeleton/zombie Java processors | tested, one part blocked | `blocked(PieceContext::set_block outside chunk_box)` re-gated this slice, still absent |
+| aggregate tag, `vanilla_dungeon_removal` | tested | slice 7, legs slice 11 |
+| `remove_basalt_columns_feature_in` / `remove_delta_feature_in` tags | blocked | re-gated this slice: 0 yungsapi consumer hits; the jar entries are tags with no consumer |
+| config toggles, `liquid_settings`, `spawn_overrides` | tested | slices 8/9/11 |
+
+## Slice 24 — top-up re-gate at 7ec3f5b, thirteenth pass: audit-close (0.2.10 unchanged)
+
+Skills: superpowers/using-superpowers, writing-plans, test-driven-development, systematic-debugging, verification-before-completion; BeautifulRust/rust-best-practices
+
+Pin: Horizon `7ec3f5b46c2cd06bff377e8080bffef3e7edff19` + mixins `e59da9094f0c2fdda6c627fe9eff22dec6a906f0`, launcher 0.2.110. Class `content`, tier `data` with the deep native half. **No package change, no version bump**: the tail Next slice row (blocked-symbol re-verification at the next pin) was re-gated a thirteenth time at the campaign pin, both symbols are still absent, and no other Gaps/coverage row is workable. Delivered `betterdungeons.hmod` stays 536,805 B, SHA-256 `38d5aac27c42ca9da6f5632bde9c7d3337e49785eb7531b5f76ccc2f27f35ec7`, version `0.2.10`.
+
+### Gate first (evidence `topup13-gate/`)
+
+- licence-gate exit 0: `betterdungeons: LGPL-3.0-only  status=ported -> dispatchable` (`licence-gate.log`).
+- dispatch-gate exit 0: `betterdungeons: registry -> OURS on main (status=ported): publish an Update, never an Add` (`dispatch-gate.log`).
+- precheck-mod exit 3 (expected: already ported, continuation only; `precheck.log`).
+- Manifest: `version = "0.2.10"`, `[native] horizon = "7ec3f5b46c..."`, mixins `e59da909...`; the `horizon-mod.toml` inside the delivered archive names the same pin and version; port manifest sha256 `490427c7...` (`package-identity.log`).
+- Delivered package: 536,805 B, sha above; registry `main` head record is 0.2.10 with the same sha (`main-entry.toml`); PR #2425 `Update betterdungeons 0.2.10` MERGED 2026-12-16T00:34:37Z; no open PR for the id (`registry.log`). The next unused version would be 0.2.11; left unused (no product change). Author repo `AdLf0208/yungs_better_dungeons` PUBLIC default `main`.
+- Route dry-run today (`route-dryrun.log`): `ROUTE_BACKEND=github ROUTE_KIND=full ROUTE_RUNNER_LABEL=ubuntu-24.04`; `ROUTE_RATIONALE` = GH queued fallback (github queued backlog 31 >= 20; Sengi at capacity 9/8; Groundbox quota-exhausted; CircleCI token invalid/suspended; Cloudflare platform-ineligible), GH core 91%.
+- Pin watch (`pin-watch.log`, exit 2): `horizon latest 652d41260c04`, `mixins latest 4b21053b4915`, `PIN MOVED: 2118 commit(s) ahead`; the hook/helper delta is not measurable here (no `native-hooks.json` at one end). No newer pin checkout exists under `ports/_shared/pins/`; the campaign pin stays `7ec3f5b` per AGENTS.md and this slice's brief/manifest, and a repin audit is the orchestrator's decision.
+
+### Blocked re-gate at 7ec3f5b, thirteenth pass (`gate-pin-setblock.log`, `gate-pin-yungsapi.log`)
+
+| part | measured at the pin | verdict |
+|---|---|---|
+| `PieceContext::set_block` outside `chunk_box` | SDK `world/structure_type.rs` (sha256 `6a196f8b...`, unchanged): `:291` "The writable box: a `set_block` outside it is dropped silently", `:292` `fn chunk_box`, `:305-307` "A position outside `chunk_box` is skipped silently". Full trait read: 13 `fn` lines, `set_block` is the only block write; no cross-chunk/forced variant. The engine's `Placing` impl (pin `crates/horizon-client/src/game/modding/native_structure_types.rs:183-191`) returns `false` outside the box, so the doc and the code agree. | still `blocked(PieceContext::set_block outside chunk_box)` |
+| yungsapi consumer | `surface.json` 0 hits; SDK crates 0 files naming `yungsapi`; 0 consumer hits for `remove_basalt_columns_feature_in`/`remove_delta_feature_in` in the SDK crates and in the pin checkout's crates. The pin checkout's `yungsapi` mentions (6 files, all `horizon-port-pack` carry code for the YUNG jigsaw/element forms the engine already reads) are not the two structure tags. Jar side (same jar, 782,160 B, sha256 `61816c3b...de04`): 482 entries, 227 `.nbt` templates, 33 template pools, 12 processor lists, 5 structure definitions (+ the aggregate tag and 2 non-structure JSONs in that folder), 5 structure-set files; the only yungsapi-namespaced entries are the two structure tags, each `values: [betterdungeons:small_nether_dungeon]` (`jar-census.log`). | still `blocked(yungsapi namespace not owned; consumer modifier absent)` |
+
+Neither part is expressible -> no TDD red, no product landed, no `ctl` assertion added. The brief's candidate families are already ported and tested (slices 4, 7, 8, 9 and 11).
+
+### Hosted evidence (Tier G primary) - standing green run adopted, no new dispatch
+
+Run **50414302702** (`test-pipeline`, `ubuntu-24.04`, conclusion success, created 2026-12-18T23:57:13Z) on branch `test/github-actions-betterdungeons` @ `800f520`, re-verified this slice (`hosted-adopt.log`): `git ls-remote` reports the branch head `800f520` (the run's headSha), and the branch's `horizon-mod.toml` sha256 `490427c7...` equals the port's. Its `hmod-package-50414302702` manifest carries the delivered package's sha (`PACKAGE_SHA256=38d5aac2...`, `PACKAGE_SIZE=536805`, `BUILD_CMP=identical`, `CHECK_EXIT=0`, `FITS_EXIT=0`). No new dispatch was made: the pin and the package bytes are unchanged, this row was already gated twelve times at this pin, and today's route is a 31-run GH queue with every other backend unavailable/at capacity - a duplicate run would prove nothing new while taking a runner slot from a real slice.
+
+Mirrored at `ports/_shared/evidence/github-actions-probes/betterdungeons/run-50414302702/`: unit `66 passed; 0 failed` `EXIT:0`; fmt/clippy `EXIT:0` (0 warnings); native build `native-7ec3f5b-dff0aa8601a8 built and selected for its instance.` `EXIT:0`; in-game `PASS:` + `E2E EXIT:0`; SELFTEST `FAIL: SELFTEST: the dungeon is in the box, so the assertion is alive (selftest, must fail)` + `E2E EXIT:1`.
+
+Visual: headless (blocked re-verification: no in-game leg ran this slice - both gap symbols still absent at 7ec3f5b, package bytes unchanged; the adopted standing hosted run 50414302702 is headless and exported no e2e-shots artifact), no frames, no visual claim
+CI: backend=github (ROUTE_DECISION backend=github kind=full runner_label=ubuntu-24.04; adopted standing hosted run 50414302702 on branch 800f520, no new dispatch this slice; today's route dry-run ROUTE_BACKEND=github at a 31-run queued backlog); single backend: no other backend tried
+
+### Verification (fresh, after this section; `topup13-gate/gates.log`)
+
+- `check-slice.py betterdungeons --strict` -> `ok betterdungeons: pin, ladder, both verdicts, notes`, exit 0.
+- `check-e2e-logs.py betterdungeons --strict` -> `logs=40 ok=40 missing-exit=0 bad-exit=0`, exit 0; `betterdungeons-e2e --strict` -> `logs=19 ok=19 missing-exit=0 bad-exit=0`, exit 0.
+- `check-skills.py --notes ports/betterdungeons --strict` -> `SKILLS GATE: PASS`, exit 0; `--vision` and `--ci` on this section -> exit 0 each.
+- `verify-sdk-package.py betterdungeons` -> `1/1 package(s) verified`, exit 0 (package 536,805 B, sha above; hosted provenance run 50414302702; `CHECK_EXIT=0`, `FITS_EXIT=0`; tests `66 passed, 0 failed`; clippy 0 warnings).
+- `check-slice.py betterdungeons --strict --shots` -> exit 0 (`..., notes, shots`); `check-e2e-logs.py betterdungeons --strict --shots` -> **exit 1** with `NO-CAPTURE` (the port's in-game harness has no screenshot call and launches `--headless` only) and `NO-SHOTS` (green in-game logs but no shots manifest). This slice ran no in-game leg, so no frames could be captured; the harness capture fix belongs to the next in-game slice and is recorded as a gap, not claimed.
+- No local build was run (hosted only, no new hosted run); no export cache or screenshot PNGs were created; nothing to clean.
+
+### Coverage after this slice (unchanged from slice 23)
+
+| family | status | proof |
+|---|---|---|
+| `small_dungeon` | tested | standing hosted run 50414302702: PASS EXIT:0, control refusal, SELFTEST EXIT:1 |
+| `skeleton_dungeon`, `zombie_dungeon`, `small_nether_dungeon`, `spider_dungeon` | tested | slice-11 legs; packaged src/content identical to the hosted-proven bytes (sha match) |
+| skeleton/zombie Java processors | tested, one part blocked | `blocked(PieceContext::set_block outside chunk_box)` re-gated this slice, still absent |
+| aggregate tag, `vanilla_dungeon_removal` | tested | slice 7, legs slice 11 |
+| `remove_basalt_columns_feature_in` / `remove_delta_feature_in` tags | blocked | re-gated this slice: 0 yungsapi consumer hits; the jar entries are tags with no consumer |
+| config toggles, `liquid_settings`, `spawn_overrides` | tested | slices 8/9/11 |
+
+## Next slice
+
+**Family:** blocked-symbol re-verification at the next pin (the same two rows) - exhausted at 7ec3f5b (slices 12-24 gated it thirteen times with identical results); dispatch again only after the pin advances (upstream is 2,118 commits ahead, `horizon latest 652d41260c04`) or a new Gaps/coverage row appears.
+**Exact gap lines:** zombie staircase "`blocked(PieceContext::set_block outside chunk_box)` - parsed + named only"; yungsapi tags "`blocked(yungsapi namespace not owned; consumer modifier absent)`" (slice-24 coverage table).
+**Why it fits the tier:** `tier data` with the deep native half; each unblock is definition/glue data the port already carries parsed and named, so the slice is a surface gate plus, if a symbol lands, wiring the named processor - no new mechanics beyond the definitions.
+**In-game assertion:** gate first with a grep log over the new pin (`PieceContext` write surface in `structure_type.rs`, a `yungsapi` consumer in `surface.json`/SDK). If `set_block` gains an outside-`chunk_box` (or cross-chunk) write: place `betterdungeons:zombie_dungeon`, read back the surface staircase blocks outside the start chunk via `ctl block` (count 0->>=1 of the processor's staircase cells), with the unmodded control refusing the structure and `SELFTEST=1` inverting to `FAIL`/`EXIT:1`.
+
+## Slice 25 — top-up re-gate at 7ec3f5b, fourteenth pass: audit-close (0.2.10 unchanged)
+
+Skills: superpowers/using-superpowers, writing-plans, verification-before-completion; BeautifulRust/rust-best-practices
+
+Pin: Horizon `7ec3f5b46c2cd06bff377e8080bffef3e7edff19` + mixins `e59da9094f0c2fdda6c627fe9eff22dec6a906f0`, launcher 0.2.110. Class `content`, tier `data` with the deep native half. **No package change, no version bump**: the tail Next slice row (blocked-symbol re-verification at the next pin) was re-gated a fourteenth time at the campaign pin, both symbols are still absent, and no other Gaps/coverage row is workable. Delivered `betterdungeons.hmod` stays 536,805 B, SHA-256 `38d5aac27c42ca9da6f5632bde9c7d3337e49785eb7531b5f76ccc2f27f35ec7`, version `0.2.10`.
+
+### Gate first (evidence `topup14-gate/`)
+
+- licence-gate exit 0: `betterdungeons: LGPL-3.0-only  status=ported -> dispatchable` (`licence-gate.log`).
+- dispatch-gate exit 0: `betterdungeons: registry -> OURS on main (status=ported): publish an Update, never an Add` (`dispatch-gate.log`).
+- precheck-mod exit 3 (expected: already ported, continuation only; `precheck.log`).
+- Manifest: `version = "0.2.10"`, `[native] horizon = "7ec3f5b46c..."`, mixins `e59da909...`, game 26.3; the `horizon-mod.toml` inside the delivered archive names the same pin and version; port manifest sha256 `490427c7...` (`package-identity.log`).
+- Delivered package: 536,805 B, sha above; registry `main` head record is 0.2.10 with the same sha (`registry.log`); PR #2425 `Update betterdungeons 0.2.10` MERGED 2026-12-15T23:48:03Z; no open PR for the id (`registry.log`). The next unused version would be 0.2.11; left unused (no product change).
+- Author repo (`author-repo.log`): `AdLf0208/yungs_better_dungeons` PUBLIC default `main`; Tier G not skipped.
+- Ownership: the only `betterdungeons` session on this box is this one (`opencode api GET /api/session` + `/api/session/active`), so no other writer owns the port.
+- Route dry-run today (`route-dryrun.log`): `ROUTE_BACKEND=github ROUTE_KIND=full ROUTE_RUNNER_LABEL=ubuntu-24.04`; `ROUTE_RATIONALE` = GH queued fallback (github queued backlog 28 >= 20; sengi queued backlog 4 >= 4; groundbox unavailable quota-exhausted; circle unavailable token invalid/suspended; cloudflare ineligible platform boundary), GH core 87%.
+- Pin watch (`pin-watch.log`, exit 2): `horizon latest 652d41260c04`, `mixins latest 4b21053b4915`, `PIN MOVED: 2118 commit(s) ahead`; the hook/helper delta is not measurable here (no `native-hooks.json` at one end). The campaign pin stays `7ec3f5b` per AGENTS.md; the repin decision is the orchestrator's.
+
+### Blocked re-gate at 7ec3f5b, fourteenth pass (`gate-pin-setblock.log`, `gate-pin-yungsapi.log`, `gate-pin-impl.log`)
+
+| part | measured at the pin | verdict |
+|---|---|---|
+| `PieceContext::set_block` outside `chunk_box` | SDK `world/structure_type.rs` (sha256 `6a196f8b...`, unchanged): `:291` "The writable box: a `set_block` outside it is dropped silently", `:292` `fn chunk_box`, `:305-307` "A position outside `chunk_box` is skipped silently". Full trait read: 13 `fn` lines, `set_block` is the only block write; no cross-chunk/forced variant. The engine's `Placing` impl (pin `crates/horizon-client/src/game/modding/native_structure_types.rs:183-191`, sha256 `2655bb0b...`) returns `false` outside the box, so the doc and the code agree. | still `blocked(PieceContext::set_block outside chunk_box)` |
+| yungsapi consumer | `surface.json` 0 hits; SDK crates 0 files naming `yungsapi`; 0 consumer hits for `remove_basalt_columns_feature_in`/`remove_delta_feature_in` in the SDK crates and in the pin checkout's crates. The pin checkout's `yungsapi` mentions (6 files, all `horizon-port-pack` carry code and the YUNG jigsaw/element forms the engine already reads) are not the two structure tags. Jar side (same jar, 782,160 B, sha256 `61816c3b...de04`, `jar-census.log`): 482 entries, 227 `.nbt` templates, 33 template pools, 12 processor lists, 5 structure definitions (plus the aggregate tag and the 2 yungsapi tags in that folder), 5 structure sets, 8 loot tables, 5 biome tags, 7 lang files; the only yungsapi-namespaced entries are the two structure tags, each `values: [betterdungeons:small_nether_dungeon]`. | still `blocked(yungsapi namespace not owned; consumer modifier absent)` |
+
+Neither part is expressible -> no TDD red, no product landed, no `ctl` assertion added. The brief's candidate families are already ported and tested (slices 4, 7, 8, 9 and 11). The harness inspection before any edit (`--offscreen` / `ctl screenshot` / `SHOT_DIR`) found only `--headless` launches in `tools/e2e*.sh`; no harness change is made in this evidence-only slice, and the inherited `NO-CAPTURE` shots gap stays disclosed for the next in-game slice.
+
+### Hosted evidence (Tier G primary) - standing green run adopted, no new dispatch
+
+Run **50414302702** (`test-pipeline`, `ubuntu-24.04`, conclusion success, created 2026-12-18T23:57:13Z) on branch `test/github-actions-betterdungeons` @ `800f520`, re-verified this slice (`hosted-adopt.log`): `gh run view` reports conclusion success with headSha `800f520` and `git ls-remote` reports the same branch head; the branch's `horizon-mod.toml` sha256 `490427c7...` equals the port's; its `hmod-package-50414302702` manifest carries the delivered package's sha (`PACKAGE_SHA256=38d5aac2...`, `PACKAGE_SIZE=536805`, `BUILD_CMP=identical`, `CHECK_EXIT=0`, `FITS_EXIT=0`). No new dispatch was made: the pin and the package bytes are unchanged, this row was already gated thirteen times at this pin, and today's route is a queued GitHub fallback with every other backend unavailable/at capacity - a duplicate run would prove nothing new while taking a runner slot from a real slice.
+
+Mirrored at `ports/_shared/evidence/github-actions-probes/betterdungeons/run-50414302702/`: unit `66 passed; 0 failed` `EXIT:0`; fmt/clippy `EXIT:0` (0 warnings); native build `native-7ec3f5b-dff0aa8601a8 built and selected for its instance.` `EXIT:0`; in-game `PASS:` + `E2E EXIT:0`; SELFTEST `FAIL: SELFTEST: the dungeon is in the box, so the assertion is alive (selftest, must fail)` + `E2E EXIT:1`.
+
+Visual: headless (blocked re-verification: no in-game leg ran this slice - both gap symbols still absent at 7ec3f5b, package bytes unchanged; the adopted standing hosted run 50414302702 is headless and exported no e2e-shots artifact), no frames, no visual claim
+CI: backend=github (ROUTE_DECISION backend=github kind=full runner_label=ubuntu-24.04; adopted standing hosted run 50414302702 on branch 800f520, no new dispatch this slice; today's route dry-run ROUTE_BACKEND=github at a 28-run queued backlog); single backend: no other backend tried
+
+### Verification (fresh, after this section; `topup14-gate/gates.log`)
+
+- `verify-sdk-package.py betterdungeons` -> `1/1 package(s) verified`, exit 0 (package 536,805 B, sha above; hosted provenance run 50414302702; `CHECK_EXIT=0`, `FITS_EXIT=0`; tests `66 passed, 0 failed`; clippy 0 warnings; skills gate PASS).
+- `check-slice.py betterdungeons --strict` -> `ok betterdungeons: pin, ladder, both verdicts, notes`, exit 0; with `--shots` also exit 0 (`..., notes, shots`).
+- `check-e2e-logs.py betterdungeons --strict` -> `logs=40 ok=40 missing-exit=0 bad-exit=0`, exit 0; `betterdungeons-e2e --strict` -> `logs=19 ok=19 missing-exit=0 bad-exit=0`, exit 0.
+- `check-skills.py --notes ports/betterdungeons --strict` -> `SKILLS GATE: PASS`, exit 0; `--vision` on this section -> `Visual line valid (mod=betterdungeons)`, exit 0; `--ci` -> `CI backend line valid`, exit 0.
+- `check-e2e-logs.py betterdungeons --strict --shots` -> **exit 1** with `NO-CAPTURE betterdungeons in-game harness has no screenshot call` and `NO-SHOTS betterdungeons green in-game e2e log(s) but no shots-manifest.txt/verdict with sha256`: the port's harness launches `--headless` only, and the green in-game evidence (standing run 50414302702) exported no frames. This slice ran no in-game leg, so no frames could be captured here; the harness capture fix belongs to the next in-game slice and is recorded as a gap, not claimed.
+- No local build was run (hosted only, no new hosted run); no export cache or screenshot PNGs were created; nothing to clean.
+
+### Coverage after this slice (unchanged from slice 24)
+
+| family | status | proof |
+|---|---|---|
+| `small_dungeon` | tested | standing hosted run 50414302702: PASS EXIT:0, control refusal, SELFTEST EXIT:1 |
+| `skeleton_dungeon`, `zombie_dungeon`, `small_nether_dungeon`, `spider_dungeon` | tested | slice-11 legs; packaged src/content identical to the hosted-proven bytes (sha match) |
+| skeleton/zombie Java processors | tested, one part blocked | `blocked(PieceContext::set_block outside chunk_box)` re-gated this slice, still absent |
+| aggregate tag, `vanilla_dungeon_removal` | tested | slice 7, legs slice 11 |
+| `remove_basalt_columns_feature_in` / `remove_delta_feature_in` tags | blocked | re-gated this slice: 0 yungsapi consumer hits; the jar entries are tags with no consumer |
+| config toggles, `liquid_settings`, `spawn_overrides` | tested | slices 8/9/11 |
+
+## Next slice
+
+**Family:** blocked-symbol re-verification at the next pin (the same two rows) - exhausted at 7ec3f5b (slices 12-25 gated it fourteen times with identical results); dispatch again only after the pin advances (upstream is 2,118 commits ahead, `horizon latest 652d41260c04`) or a new Gaps/coverage row appears.
+**Exact gap lines:** zombie staircase "`blocked(PieceContext::set_block outside chunk_box)` - parsed + named only"; yungsapi tags "`blocked(yungsapi namespace not owned; consumer modifier absent)`" (slice-25 coverage table).
+**Why it fits the tier:** `tier data` with the deep native half; each unblock is definition/glue data the port already carries parsed and named, so the slice is a surface gate plus, if a symbol lands, wiring the named processor - no new mechanics beyond the definitions.
+**In-game assertion:** gate first with a grep log over the new pin (`PieceContext` write surface in `structure_type.rs`, a `yungsapi` consumer in `surface.json`/SDK). If `set_block` gains an outside-`chunk_box` (or cross-chunk) write: place `betterdungeons:zombie_dungeon`, read back the surface staircase blocks outside the start chunk via `ctl block` (count 0->>=1 of the processor's staircase cells), with the unmodded control refusing the structure and `SELFTEST=1` inverting to `FAIL`/`EXIT:1`.
+
+## Slice 26 — top-up re-gate at 7ec3f5b, fifteenth pass: audit-close (0.2.10 unchanged)
+
+Skills: superpowers/using-superpowers, writing-plans, verification-before-completion; BeautifulRust/rust-best-practices
+
+Pin: Horizon `7ec3f5b46c2cd06bff377e8080bffef3e7edff19` + mixins `e59da9094f0c2fdda6c627fe9eff22dec6a906f0`, launcher 0.2.110. Class `content`, tier `data` with the deep native half. **No package change, no version bump**: the tail Next slice row (blocked-symbol re-verification at the next pin) was re-gated a fifteenth time at the campaign pin; both symbols are still absent and no other Gaps/coverage row is workable. Delivered `betterdungeons.hmod` stays 536,805 B, SHA-256 `38d5aac27c42ca9da6f5632bde9c7d3337e49785eb7531b5f76ccc2f27f35ec7`, version `0.2.10`.
+
+### Gate first (evidence `topup15-gate/`)
+
+- licence-gate exit 0: `betterdungeons: LGPL-3.0-only  status=ported -> dispatchable` (`licence-gate.log`).
+- dispatch-gate exit 0: `betterdungeons: registry -> OURS on main (status=ported): publish an Update, never an Add` (`dispatch-gate.log`).
+- precheck-mod exit 3 (expected: already ported, continuation only; `precheck.log`).
+- Manifest (`package-identity.log`): `version = "0.2.10"`, `[native] horizon = "7ec3f5b46c..."`, mixins `e59da909...`, game 26.3; the `horizon-mod.toml` inside the delivered archive names the same pin and version; port manifest sha256 `490427c7...`.
+- Delivered package: 536,805 B, sha above; registry `main` head record 0.2.10 with the same sha; no open PR for the id (`registry.log`). The next unused version would be 0.2.11; left unused (no product change). Author repo `AdLf0208/yungs_better_dungeons` PUBLIC default `main`.
+- Ownership (`ownership.log`): two sessions carry the title "betterdungeons topup slice"; this one (`ses_d6430a56...`) is ACTIVE and the other (`ses_d6438f2f...`) is idle, so no other live writer owns the port.
+- Route dry-run today (`route-dryrun.log`): availability-aware least-utilization selected `ROUTE_BACKEND=sengi` (GitHub circuit-open: queue-stalled run 50959322321; Groundbox quota-exhausted; CircleCI token invalid/suspended; Cloudflare platform-ineligible), GH core 82%. No new dispatch this slice.
+- Pin watch (`pin-watch.log`, exit 2): `horizon latest 652d41260c04`, `mixins latest 4b21053b4915`, `PIN MOVED: 2118 commit(s) ahead`; the hook/helper delta is not measurable here (no `native-hooks.json` at one end). The campaign pin stays `7ec3f5b` per AGENTS.md; the repin decision is the orchestrator's.
+
+### Blocked re-gate at 7ec3f5b, fifteenth pass (`gate-pin-setblock.log`, `gate-pin-yungsapi.log`)
+
+| part | measured at the pin | verdict |
+|---|---|---|
+| `PieceContext::set_block` outside `chunk_box` | SDK `world/structure_type.rs` (sha256 `6a196f8b...`, unchanged): `:291` "The writable box: a `set_block` outside it is dropped silently", `:292` `fn chunk_box`, `:305-307` "A position outside `chunk_box` is skipped silently". Full trait read: 13 `fn` lines in the `PieceContext` region, `set_block` is the only block write; no cross-chunk/forced variant. The engine's `Placing` impl (pin `crates/horizon-client/src/game/modding/native_structure_types.rs:183-191`, sha256 `2655bb0b...`) returns `false` outside the box, so the doc and the code agree. | still `blocked(PieceContext::set_block outside chunk_box)` |
+| yungsapi consumer | `surface.json` 0 hits; SDK crates 0 files naming `yungsapi`; 0 consumer hits for `remove_basalt_columns_feature_in`/`remove_delta_feature_in` in the SDK crates and in the pin checkout's crates. The pin checkout's `yungsapi` mentions (6 files, all `horizon-port-pack` carry code and the YUNG jigsaw/element forms the engine already reads) are not the two structure tags. Jar side (same jar, 782,160 B, sha256 `61816c3b...de04`, `jar-census.log`): 482 entries, 227 `.nbt` templates re-measured; the only yungsapi-namespaced entries are the two structure tags, each `values: [betterdungeons:small_nether_dungeon]`. | still `blocked(yungsapi namespace not owned; consumer modifier absent)` |
+
+Neither part is expressible -> no TDD red, no product landed, no `ctl` assertion added. The harness inspection before any edit found only `--headless` launches in `tools/e2e*.sh` (`--offscreen` / `ctl screenshot` / `SHOT_DIR` absent); no harness change in this evidence-only slice, and the inherited `NO-CAPTURE` shots gap stays disclosed for the next in-game slice.
+
+### Hosted evidence (Tier G primary) - standing green run adopted, no new dispatch
+
+Run **50414302702** (`test-pipeline`, `ubuntu-24.04`, conclusion success, created 2026-12-18T23:57:13Z) on branch `test/github-actions-betterdungeons` @ `800f520`, re-verified this slice (`hosted-adopt.log`, `branch-manifest.log`): `gh run view` reports conclusion success with headSha `800f520`, `git ls-remote` reports the same branch head, the branch's `horizon-mod.toml` (fetched raw) has sha256 `490427c7...` equal to the port's, and its `hmod-package-50414302702` manifest carries the delivered package's sha (`PACKAGE_SHA256=38d5aac2...`, `PACKAGE_SIZE=536805`, `BUILD_CMP=identical`, `CHECK_EXIT=0`, `FITS_EXIT=0`). Mirrored logs re-read: unit `66 passed; 0 failed` `EXIT:0`; fmt/clippy `EXIT:0`; native build `native-7ec3f5b-dff0aa8601a8 built and selected for its instance.` `EXIT:0`; in-game `PASS:` + `E2E EXIT:0`; SELFTEST `FAIL: SELFTEST: the dungeon is in the box, so the assertion is alive (selftest, must fail)` + `E2E EXIT:1`. No new dispatch was made: the pin and the package bytes are unchanged, the row was already gated fourteen times at this pin, and today's route is GitHub circuit-open with Sengi selected - a duplicate run would prove nothing new while taking a runner slot from a real slice.
+
+Visual: headless (blocked re-verification: no in-game leg ran this slice - both gap symbols still absent at 7ec3f5b, package bytes unchanged; the adopted standing hosted run 50414302702 is headless and exported no e2e-shots artifact), no frames, no visual claim
+CI: backend=github (adopted standing hosted run 50414302702, ROUTE_DECISION backend=github kind=full runner_label=ubuntu-24.04; no new dispatch this slice; today's availability-aware route dry-run selected ROUTE_BACKEND=sengi with GitHub circuit-open); single backend: no other backend tried
+
+### Verification (fresh, after this section; `topup15-gate/`)
+
+- `verify-sdk-package.py betterdungeons` -> `1/1 package(s) verified`, exit 0 (package 536,805 B, sha above; hosted provenance run 50414302702; `CHECK_EXIT=0`, `FITS_EXIT=0`; tests `66 passed, 0 failed`; clippy 0 warnings; skills gate PASS).
+- `check-slice.py betterdungeons --strict` -> `ok betterdungeons: pin, ladder, both verdicts, notes`, exit 0; `--strict --shots` -> exit 0 (`..., notes, shots`).
+- `check-e2e-logs.py betterdungeons --strict` -> `logs=40 ok=40 missing-exit=0 bad-exit=0`, exit 0; `betterdungeons-e2e --strict` -> `logs=19 ok=19 missing-exit=0 bad-exit=0`, exit 0.
+- `check-skills.py --notes ports/betterdungeons --strict` -> `SKILLS GATE: PASS`, exit 0; `--vision` and `--ci` on this section -> exit 0 each.
+- `check-e2e-logs.py betterdungeons --strict --shots` -> **exit 1** with `NO-CAPTURE betterdungeons in-game harness has no screenshot call` and `NO-SHOTS betterdungeons green in-game e2e log(s) but no shots-manifest.txt/verdict with sha256`: the port's harness launches `--headless` only, and the green in-game evidence (standing run 50414302702) exported no frames. This slice ran no in-game leg, so no frames could be captured here; the harness capture fix belongs to the next in-game slice and is recorded as a gap, not claimed.
+- No local build was run (hosted only, no new hosted run); no export cache or screenshot PNGs were created; nothing to clean.
+
+### Coverage after this slice (unchanged from slice 25)
+
+| family | status | proof |
+|---|---|---|
+| `small_dungeon` | tested | standing hosted run 50414302702: PASS EXIT:0, control refusal, SELFTEST EXIT:1 |
+| `skeleton_dungeon`, `zombie_dungeon`, `small_nether_dungeon`, `spider_dungeon` | tested | slice-11 legs; packaged src/content identical to the hosted-proven bytes (sha match) |
+| skeleton/zombie Java processors | tested, one part blocked | `blocked(PieceContext::set_block outside chunk_box)` re-gated this slice, still absent |
+| aggregate tag, `vanilla_dungeon_removal` | tested | slice 7, legs slice 11 |
+| `remove_basalt_columns_feature_in` / `remove_delta_feature_in` tags | blocked | re-gated this slice: 0 yungsapi consumer hits; the jar entries are tags with no consumer |
+| config toggles, `liquid_settings`, `spawn_overrides` | tested | slices 8/9/11 |
+
+## Next slice
+
+**Family:** blocked-symbol re-verification at the next pin (the same two rows) - exhausted at 7ec3f5b (slices 12-26 gated it fifteen times with identical results); dispatch again only after the pin advances (upstream is 2,118 commits ahead, `horizon latest 652d41260c04`) or a new Gaps/coverage row appears.
+**Exact gap lines:** zombie staircase "`blocked(PieceContext::set_block outside chunk_box)` - parsed + named only"; yungsapi tags "`blocked(yungsapi namespace not owned; consumer modifier absent)`" (slice-26 coverage table).
+**Why it fits the tier:** `tier data` with the deep native half; each unblock is definition/glue data the port already carries parsed and named, so the slice is a surface gate plus, if a symbol lands, wiring the named processor - no new mechanics beyond the definitions.
+**In-game assertion:** gate first with a grep log over the new pin (`PieceContext` write surface in `structure_type.rs`, a `yungsapi` consumer in `surface.json`/SDK). If `set_block` gains an outside-`chunk_box` (or cross-chunk) write: place `betterdungeons:zombie_dungeon`, read back the surface staircase blocks outside the start chunk via `ctl block` (count 0->>=1 of the processor's staircase cells), with the unmodded control refusing the structure and `SELFTEST=1` inverting to `FAIL`/`EXIT:1`.
+
+## Slice 27 — top-up re-gate at 7ec3f5b, sixteenth pass: audit-close (0.2.10 unchanged)
+
+Skills: superpowers/using-superpowers, writing-plans, test-driven-development, verification-before-completion; BeautifulRust/rust-best-practices
+
+Pin: Horizon `7ec3f5b46c2cd06bff377e8080bffef3e7edff19` + mixins `e59da9094f0c2fdda6c627fe9eff22dec6a906f0`, launcher 0.2.110. Class `content`, tier `data` with the deep native half. **No package change, no version bump**: the tail Next slice row (blocked-symbol re-verification at the next pin) was re-gated a sixteenth time at the campaign pin; both symbols are still absent and no other Gaps/coverage row is workable. Delivered `betterdungeons.hmod` stays 536,805 B, SHA-256 `38d5aac27c42ca9da6f5632bde9c7d3337e49785eb7531b5f76ccc2f27f35ec7`, version `0.2.10`.
+
+### Gate first (evidence `topup16-gate/`)
+
+- licence-gate exit 0: `betterdungeons: LGPL-3.0-only  status=ported -> dispatchable` (`licence-gate.log`).
+- dispatch-gate exit 0: `betterdungeons: licence -> LGPL-3.0-only: ok` + `betterdungeons: registry -> OURS on main (status=ported): publish an Update, never an Add` (`dispatch-gate.log`).
+- precheck-mod exit 3 (expected: already ported, continuation only; `precheck.log`).
+- Manifest (`package-identity.log`): `version = "0.2.10"`, `[native] horizon = "7ec3f5b46c..."`, mixins `e59da909...`, game 26.3; the `horizon-mod.toml` inside the delivered archive names the same pin and version; port manifest sha256 `490427c7...` -> already at the campaign pin, no recut, no bump.
+- Delivered package: 536,805 B, sha above; registry `main` head record `0.2.10` with the same sha (`registry.log`); no open PR for the id (`registry.log`, empty list); author repo `AdLf0208/yungs_better_dungeons` PUBLIC default `main` (`registry.log`). The next unused version would be 0.2.11; left unused (no product change).
+- Ownership (`ownership.log`): two sessions carry the title "betterdungeons topup slice"; this one (`ses_d64280f5...`) is running and the other (`ses_d6430a56...`) is not active, so no other live writer owns the port.
+- Route dry-run today (`route-dryrun.log`): availability-aware least-utilization selected `ROUTE_BACKEND=sengi` (GitHub circuit-open: queue-stalled run 50960822473, age 1807 s; Groundbox quota-exhausted; CircleCI token invalid/suspended; Cloudflare platform-ineligible), GH core 76%, GH active 47 runs / 13 jobs. No new dispatch this slice.
+- Pin watch (`pin-watch.log`, exit 2): `horizon latest 652d41260c04`, `mixins latest 4b21053b4915`, `PIN MOVED: 2118 commit(s) ahead`; hooks/helpers not measurable (no `native-hooks.json` at one end). The campaign pin stays `7ec3f5b` per AGENTS.md; the repin audit is the orchestrator's decision.
+
+### Blocked re-gate at 7ec3f5b, sixteenth pass (`gate-pin-setblock.log`, `gate-pin-yungsapi.log`)
+
+| part | measured at the pin | verdict |
+|---|---|---|
+| `PieceContext::set_block` outside `chunk_box` | SDK `world/structure_type.rs` (sha256 `6a196f8b...`, unchanged): `:291` "The writable box: a `set_block` outside it is dropped silently", `:292` `fn chunk_box`, `:305-307` "A position outside `chunk_box` is skipped silently". Full trait region read: 13 `fn` lines, `set_block` is the only block write in the file; no cross-chunk/forced variant. The engine's `Placing` impl (pin `crates/horizon-client/src/game/modding/native_structure_types.rs:183-191`, sha256 `2655bb0b...`) returns `false` outside the box, so the doc and the code agree. | still `blocked(PieceContext::set_block outside chunk_box)` |
+| yungsapi consumer | `surface.json` 0 hits; SDK crates 0 files naming `yungsapi`; 0 consumer hits for `remove_basalt_columns_feature_in`/`remove_delta_feature_in` in the SDK crates and in the pin checkout's crates. The pin checkout's `yungsapi` mentions (6 files, all `horizon-port-pack` carry code and the YUNG jigsaw/element forms the engine already reads) are not the two structure tags. Jar side (same jar, 782,160 B, sha256 `61816c3b...de04`, `jar-census.log`): 482 entries, 227 `.nbt` templates, 33 template pools, 12 processor lists, 5 structure definitions (+ the aggregate tag and the 2 yungsapi tags in that folder), 5 structure-set files, 8 loot tables, 5 biome tags, 7 lang files; the only yungsapi-namespaced entries are the two structure tags, each `values: [betterdungeons:small_nether_dungeon]`. | still `blocked(yungsapi namespace not owned; consumer modifier absent)` |
+
+Neither part is expressible -> no TDD red, no product landed, no `ctl` assertion added. Harness inspection before any edit (`harness-inspection.log`): every `tools/e2e*.sh` launches `--headless` only; `--offscreen`, `ctl screenshot` and `SHOT_DIR` are absent, so no capture can be added without an in-game slice that changes the harness, and this evidence-only slice makes no harness change; the inherited `NO-CAPTURE` shots gap stays disclosed for the next in-game slice.
+
+### Hosted evidence (Tier G primary) - standing green run adopted, no new dispatch
+
+Run **50414302702** (`test-pipeline`, `ubuntu-24.04`, conclusion success, created 2026-12-18T23:57:13Z) on branch `test/github-actions-betterdungeons` @ `800f520`, re-verified this slice (`hosted-adopt.log`): `gh run view` reports conclusion success with headSha `800f520`, `git ls-remote` reports the same branch head, the branch's `horizon-mod.toml` (fetched raw) has sha256 `490427c7...` equal to the port's, and its `hmod-package-50414302702` manifest carries the delivered package's sha (`PACKAGE_SHA256=38d5aac2...`, `PACKAGE_SIZE=536805`, `BUILD_CMP=identical`, `CHECK_EXIT=0`, `FITS_EXIT=0`). The run's artifacts are `e2e-logs-50414302702`, `hmod-package-50414302702`, `ladder-logs-50414302702` - no e2e-shots artifact. Mirrored logs re-read (`hosted-logs-quoted.log`): unit `66 passed; 0 failed` `EXIT:0`; fmt/clippy `EXIT:0`; native build `native-7ec3f5b-dff0aa8601a8 built and selected for its instance.` `EXIT:0`; in-game `PASS:` + `E2E EXIT:0`; SELFTEST `FAIL: SELFTEST: the dungeon is in the box, so the assertion is alive (selftest, must fail)` + `E2E EXIT:1`; package check `betterdungeons 0.2.10 (native-mod, format native-1/7ec3f5b46c.../e59da909..., for 26.3)` and fits `7ec3f5b  made for`. No new dispatch was made: the pin and the package bytes are unchanged, the row was already gated fifteen times at this pin, and today's route has GitHub circuit-open with Sengi selected - a duplicate run would prove nothing new while taking a runner slot from a real slice.
+
+Visual: headless (blocked re-verification: no in-game leg ran this slice - both gap symbols still absent at 7ec3f5b, package bytes unchanged; the adopted standing hosted run 50414302702 is headless and exported no e2e-shots artifact), no frames, no visual claim
+CI: backend=github (adopted standing hosted run 50414302702, ROUTE_DECISION backend=github kind=full runner_label=ubuntu-24.04; no new dispatch this slice; today's availability-aware route dry-run selected ROUTE_BACKEND=sengi with GitHub circuit-open); single backend: no other backend tried
+
+### Verification (fresh, after this section; `topup16-gate/`)
+
+- `verify-sdk-package.py betterdungeons` -> `1/1 package(s) verified`, exit 0 (package 536,805 B, sha above; hosted provenance run 50414302702; `CHECK_EXIT=0`, `FITS_EXIT=0`; tests `66 passed, 0 failed`; clippy 0 warnings; skills gate PASS).
+- `check-slice.py betterdungeons --strict` -> `ok betterdungeons: pin, ladder, both verdicts, notes`, exit 0; `--strict --shots` -> exit 0 (`..., notes, shots`).
+- `check-e2e-logs.py betterdungeons --strict` -> `logs=40 ok=40 missing-exit=0 bad-exit=0`, exit 0; `betterdungeons-e2e --strict` -> `logs=19 ok=19 missing-exit=0 bad-exit=0`, exit 0.
+- `check-skills.py --notes ports/betterdungeons --strict` -> `SKILLS GATE: PASS`, exit 0; `--vision` and `--ci` on this section -> exit 0 each.
+- `check-e2e-logs.py betterdungeons --strict --shots` -> **exit 1** with `NO-CAPTURE betterdungeons in-game harness has no screenshot call` and `NO-SHOTS betterdungeons green in-game e2e log(s) but no shots-manifest.txt/verdict with sha256`: the port's harness launches `--headless` only, and the green in-game evidence (standing run 50414302702) exported no frames. This slice ran no in-game leg, so no frames could be captured here; the harness capture fix belongs to the next in-game slice and is recorded as a gap, not claimed.
+- No local build was run (hosted only, no new hosted run); no export cache or screenshot PNGs were created; nothing to clean.
+
+### Coverage after this slice (unchanged from slice 26)
+
+| family | status | proof |
+|---|---|---|
+| `small_dungeon` | tested | standing hosted run 50414302702: PASS EXIT:0, control refusal, SELFTEST EXIT:1 |
+| `skeleton_dungeon`, `zombie_dungeon`, `small_nether_dungeon`, `spider_dungeon` | tested | slice-11 legs; packaged src/content identical to the hosted-proven bytes (sha match) |
+| skeleton/zombie Java processors | tested, one part blocked | `blocked(PieceContext::set_block outside chunk_box)` re-gated this slice, still absent |
+| aggregate tag, `vanilla_dungeon_removal` | tested | slice 7, legs slice 11 |
+| `remove_basalt_columns_feature_in` / `remove_delta_feature_in` tags | blocked | re-gated this slice: 0 yungsapi consumer hits; the jar entries are tags with no consumer |
+| config toggles, `liquid_settings`, `spawn_overrides` | tested | slices 8/9/11 |
+
+## Next slice
+
+**Family:** blocked-symbol re-verification at the next pin (the same two rows) - exhausted at 7ec3f5b (slices 12-27 gated it sixteen times with identical results); dispatch again only after the pin advances (upstream is 2,118 commits ahead, `horizon latest 652d41260c04`) or a new Gaps/coverage row appears.
+**Exact gap lines:** zombie staircase "`blocked(PieceContext::set_block outside chunk_box)` - parsed + named only"; yungsapi tags "`blocked(yungsapi namespace not owned; consumer modifier absent)`" (slice-27 coverage table).
+**Why it fits the tier:** `tier data` with the deep native half; each unblock is definition/glue data the port already carries parsed and named, so the slice is a surface gate plus, if a symbol lands, wiring the named processor - no new mechanics beyond the definitions.
+**In-game assertion:** gate first with a grep log over the new pin (`PieceContext` write surface in `structure_type.rs`, a `yungsapi` consumer in `surface.json`/SDK). If `set_block` gains an outside-`chunk_box` (or cross-chunk) write: place `betterdungeons:zombie_dungeon`, read back the surface staircase blocks outside the start chunk via `ctl block` (count 0->>=1 of the processor's staircase cells), with the unmodded control refusing the structure and `SELFTEST=1` inverting to `FAIL`/`EXIT:1`.
+
+## Slice 28 — top-up re-gate at 7ec3f5b, seventeenth pass: audit-close (0.2.10 unchanged)
+
+Skills: superpowers/using-superpowers, writing-plans, verification-before-completion; BeautifulRust/rust-best-practices
+
+Pin: Horizon `7ec3f5b46c2cd06bff377e8080bffef3e7edff19` + mixins `e59da9094f0c2fdda6c627fe9eff22dec6a906f0`, launcher 0.2.110. Class `content`, tier `data` with the deep native half. **No package change, no version bump**: the tail Next slice row (blocked-symbol re-verification at the next pin) was re-gated a seventeenth time at the campaign pin; both symbols are still absent and no other Gaps/coverage row is workable. Delivered `betterdungeons.hmod` stays 536,805 B, SHA-256 `38d5aac27c42ca9da6f5632bde9c7d3337e49785eb7531b5f76ccc2f27f35ec7`, version `0.2.10`.
+
+### Gate first (evidence `topup17-gate/`)
+
+- licence-gate exit 0: `betterdungeons: LGPL-3.0-only  status=ported -> dispatchable` (`gates.log`).
+- dispatch-gate exit 0: `betterdungeons: licence -> LGPL-3.0-only: ok` + `betterdungeons: registry -> OURS on main (status=ported): publish an Update, never an Add` (`gates.log`).
+- precheck-mod exit 3 (expected: already ported, continuation only; `gates.log`).
+- Manifest (`package-identity.log`): `version = "0.2.10"`, `[native] horizon = "7ec3f5b46c..."`, mixins `e59da909...`, game 26.3; the `horizon-mod.toml` inside the delivered archive names the same pin and version; port manifest sha256 `490427c7...` -> already at the campaign pin, no recut, no bump.
+- Delivered package: 536,805 B, sha above; registry `main` head record `0.2.10` with the same sha (the head `[[versions]]` read back from `mods/betterdungeons.toml`), no open PR for the id (`gh pr list` empty); author repo `AdLf0208/yungs_better_dungeons` PUBLIC default `main`. The next unused version would be 0.2.11; left unused (no product change).
+- Ownership (`ownership.log`): one session carries the title "betterdungeons topup slice" and it is this one (active), so no other live writer owns the port.
+- Route dry-run today (`route-dryrun.log`): availability-aware least-utilization selected `ROUTE_BACKEND=sengi` (GitHub circuit-open: queue-stalled run 50960822473 age 1807 s; Groundbox quota-exhausted; CircleCI token invalid/suspended; Cloudflare platform-ineligible), GH core 68%, GH active 40 runs / 10 jobs. No new dispatch this slice.
+- Pin watch: the fresh check did not complete on today's network (two attempts timed out, 90 s and 240 s; `pin-watch.log`), so the last recorded measurement (slice 27) stands: `horizon latest 652d41260c04`, `mixins latest 4b21053b4915`, `PIN MOVED: 2118 commit(s) ahead`. The campaign pin stays `7ec3f5b` per AGENTS.md; the repin audit is the orchestrator's decision.
+
+### Blocked re-gate at 7ec3f5b, seventeenth pass (`gate-pin-setblock.log`, `gate-pin-yungsapi.log`)
+
+| part | measured at the pin | verdict |
+|---|---|---|
+| `PieceContext::set_block` outside `chunk_box` | SDK `world/structure_type.rs` (sha256 `6a196f8b...`, unchanged): `:291` "The writable box: a `set_block` outside it is dropped silently", `:292` `fn chunk_box`, `:305-307` "A position outside `chunk_box` is skipped silently". Full trait region read: `set_block` is the only block write, no cross-chunk/forced variant. The engine's `Placing` impl (pin `crates/horizon-client/src/game/modding/native_structure_types.rs:183-191`, sha256 `2655bb0b...`) returns `false` outside the box, so the doc and the code agree. | still `blocked(PieceContext::set_block outside chunk_box)` |
+| yungsapi consumer | `surface.json` 0 hits; SDK crates 0 files naming `yungsapi`; 0 consumer hits for `remove_basalt_columns_feature_in`/`remove_delta_feature_in` in the SDK crates and in the pin checkout's crates. The pin checkout's `yungsapi` mentions (6 files, all `horizon-port-pack` carry code and the YUNG jigsaw/element forms the engine already reads) are not the two structure tags. Jar side (`YungsBetterDungeons-1.21.1-NeoForge-5.1.4.jar`, 782,160 B, sha256 `61816c3b...de04`, `jar-census.log`): 482 entries, 227 `.nbt` templates, 33 template pools, 12 processor lists, 5 structure sets, 8 loot tables, 5 biome tags, 7 lang files; the only yungsapi-namespaced entries are the two structure tags, each `values: [betterdungeons:small_nether_dungeon]`. | still `blocked(yungsapi namespace not owned; consumer modifier absent)` |
+
+Neither part is expressible -> no TDD red, no product landed, no `ctl` assertion added. Harness inspection before any edit (`harness-inspection.log`): every `tools/e2e*.sh` launches `--headless` only; `--offscreen`, `ctl screenshot` and `SHOT_DIR` are absent, so the inherited `NO-CAPTURE` shots gap stays disclosed for the next in-game slice and no harness change is made in this evidence-only slice.
+
+### Hosted evidence (Tier G primary) - standing green run adopted, no new dispatch
+
+Run **50414302702** (`test-pipeline`, `ubuntu-24.04`, conclusion success, created 2026-12-18T23:57:13Z) on branch `test/github-actions-betterdungeons` @ `800f520`, re-verified this slice (`hosted-adopt.log`): `gh run view` reports conclusion success with headSha `800f520` = `git ls-remote` branch head; the branch's `horizon-mod.toml` (fetched raw) has sha256 `490427c7...` equal to the port's; its `hmod-package-50414302702` manifest carries the delivered package's sha (`PACKAGE_SHA256=38d5aac2...`, `PACKAGE_SIZE=536805`, `BUILD_CMP=identical`, `CHECK_EXIT=0`, `FITS_EXIT=0`). Mirrored logs re-read: unit `66 passed; 0 failed` `EXIT:0`; fmt/clippy `EXIT:0`; native build `native-7ec3f5b-dff0aa8601a8 built and selected for its instance.` `EXIT:0`; in-game `PASS:` + `E2E EXIT:0`; SELFTEST `FAIL: SELFTEST: the dungeon is in the box, so the assertion is alive (selftest, must fail)` + `E2E EXIT:1`. No new dispatch was made: the pin and the package bytes are unchanged, the row was already gated sixteen times at this pin, and today's route is GitHub circuit-open with Sengi selected - a duplicate run would prove nothing new while taking a runner slot from a real slice.
+
+Visual: headless (blocked re-verification: no in-game leg ran this slice - both gap symbols still absent at 7ec3f5b, package bytes unchanged; the adopted standing hosted run 50414302702 is headless and exported no e2e-shots artifact), no frames, no visual claim
+CI: backend=github (adopted standing hosted run 50414302702, ROUTE_DECISION backend=github kind=full runner_label=ubuntu-24.04; no new dispatch this slice; today's availability-aware route dry-run selected ROUTE_BACKEND=sengi with GitHub circuit-open); single backend: no other backend tried
+
+### Verification (fresh, after this section; `topup17-gate/gates-pre-record.log`)
+
+- `verify-sdk-package.py betterdungeons` -> `1/1 package(s) verified`, exit 0 (package 536,805 B, sha above; hosted provenance run 50414302702; `CHECK_EXIT=0`, `FITS_EXIT=0`; tests `66 passed, 0 failed`; clippy 0 warnings; skills gate PASS).
+- `check-slice.py betterdungeons --strict` -> `ok betterdungeons: pin, ladder, both verdicts, notes`, exit 0; `--strict --shots` -> exit 0 (`..., notes, shots`).
+- `check-e2e-logs.py betterdungeons --strict` -> `logs=40 ok=40 missing-exit=0 bad-exit=0`, exit 0; `betterdungeons-e2e --strict` -> `logs=19 ok=19 missing-exit=0 bad-exit=0`, exit 0.
+- `check-skills.py --notes ports/betterdungeons --strict` -> `SKILLS GATE: PASS`, exit 0; `--vision` and `--ci` on this section -> exit 0 each.
+- `check-e2e-logs.py betterdungeons --strict --shots` -> **exit 1** with `NO-CAPTURE` (the in-game harness has no screenshot call; it launches `--headless` only) and `NO-SHOTS` (green in-game logs but no shots manifest), `shot-problems=2`. This slice ran no in-game leg, so no frames could be captured; the harness capture fix plus a hosted in-game run belongs to the next in-game slice and is recorded as a gap, not claimed.
+- No local build was run (hosted only, no new hosted run); no export cache or screenshot PNGs were created; nothing to clean.
+
+### Coverage after this slice (unchanged from slice 27)
+
+| family | status | proof |
+|---|---|---|
+| `small_dungeon` | tested | standing hosted run 50414302702: PASS EXIT:0, control refusal, SELFTEST EXIT:1 |
+| `skeleton_dungeon`, `zombie_dungeon`, `small_nether_dungeon`, `spider_dungeon` | tested | slice-11 legs; packaged src/content identical to the hosted-proven bytes (sha match) |
+| skeleton/zombie Java processors | tested, one part blocked | `blocked(PieceContext::set_block outside chunk_box)` re-gated this slice, still absent |
+| aggregate tag, `vanilla_dungeon_removal` | tested | slice 7, legs slice 11 |
+| `remove_basalt_columns_feature_in` / `remove_delta_feature_in` tags | blocked | re-gated this slice: 0 yungsapi consumer hits; the jar entries are tags with no consumer |
+| config toggles, `liquid_settings`, `spawn_overrides` | tested | slices 8/9/11 |
+
+## Next slice
+
+**Family:** blocked-symbol re-verification at the next pin (the same two rows) - exhausted at 7ec3f5b (slices 12-28 gated it seventeen times with identical results); dispatch again only after the pin advances (last measured upstream 2,118 commits ahead, `horizon latest 652d41260c04`) or a new Gaps/coverage row appears.
+**Exact gap lines:** zombie staircase "`blocked(PieceContext::set_block outside chunk_box)` - parsed + named only"; yungsapi tags "`blocked(yungsapi namespace not owned; consumer modifier absent)`" (slice-28 coverage table).
+**Why it fits the tier:** `tier data` with the deep native half; each unblock is definition/glue data the port already carries parsed and named, so the slice is a surface gate plus, if a symbol lands, wiring the named processor - no new mechanics beyond the definitions.
+**In-game assertion:** gate first with a grep log over the new pin (`PieceContext` write surface in `structure_type.rs`, a `yungsapi` consumer in `surface.json`/SDK). If `set_block` gains an outside-`chunk_box` (or cross-chunk) write: place `betterdungeons:zombie_dungeon`, read back the surface staircase blocks outside the start chunk via `ctl block` (count 0->>=1 of the processor's staircase cells), with the unmodded control refusing the structure and `SELFTEST=1` inverting to `FAIL`/`EXIT:1`.
+
+## Slice 29 — top-up re-gate at 7ec3f5b, eighteenth pass: audit-close (0.2.10 unchanged)
+
+Skills: superpowers/using-superpowers, writing-plans, verification-before-completion; BeautifulRust/rust-best-practices
+
+Pin: Horizon `7ec3f5b46c2cd06bff377e8080bffef3e7edff19` + mixins `e59da9094f0c2fdda6c627fe9eff22dec6a906f0`, launcher 0.2.110. Class `content`, tier `data` with the deep native half. **No package change, no version bump**: the tail Next slice row (blocked-symbol re-verification at the next pin) was re-gated an eighteenth time at the campaign pin; both symbols are still absent and no other Gaps/coverage row is workable. Delivered `betterdungeons.hmod` stays 536,805 B, SHA-256 `38d5aac27c42ca9da6f5632bde9c7d3337e49785eb7531b5f76ccc2f27f35ec7`, version `0.2.10`.
+
+### Gate first (evidence `topup18-gate/`)
+
+- licence-gate exit 0: `betterdungeons: LGPL-3.0-only  status=ported -> dispatchable` (`gates.log`).
+- dispatch-gate exit 0: `betterdungeons: licence -> LGPL-3.0-only: ok` + `betterdungeons: registry -> OURS on main (status=ported): publish an Update, never an Add` (`gates.log`).
+- precheck-mod exit 3 (expected: already ported, continuation only; `gates.log`).
+- Manifest (`package-identity.log`): `version = "0.2.10"`, `[native] horizon = "7ec3f5b46c..."`, mixins `e59da909...`, game 26.3; the `horizon-mod.toml` inside the delivered archive names the same pin and version; port manifest sha256 `490427c7...` -> already at the campaign pin, no recut, no bump.
+- Delivered package: 536,805 B, sha above; registry `main` head record `0.2.10` with the same sha (the head `[[versions]]` read back from `mods/betterdungeons.toml`), no open PR for the id (`gh pr list` empty); author repo `AdLf0208/yungs_better_dungeons` PUBLIC default `main` (`registry.log`). The next unused version would be 0.2.11; left unused (no product change).
+- Ownership (`ownership.log`): one session carries the title "betterdungeons topup slice" and it is this one (`ses_d6411a50...`, active), so no other live writer owns the port.
+- Route dry-run today (`route-dryrun.log`): availability-aware least-utilization selected `ROUTE_BACKEND=sengi` (GitHub circuit-open: queue-stalled run 50963432843 age 1813 s; Groundbox quota-exhausted; CircleCI token invalid/suspended; Cloudflare platform-ineligible), GH core 94%, GH active 38 runs / 15 jobs, Sengi 7/8. No new dispatch this slice.
+- Pin watch (`pin-watch.log`): the fresh check did not complete on today's network (timed out after 150 s), so the last recorded measurement (slice 27) stands: `horizon latest 652d41260c04`, `mixins latest 4b21053b4915`, `PIN MOVED: 2,118 commit(s) ahead`. The campaign pin stays `7ec3f5b` per AGENTS.md; the repin audit is the orchestrator's decision.
+
+### Blocked re-gate at 7ec3f5b, eighteenth pass (`gate-pin-setblock.log`, `gate-pin-yungsapi.log`)
+
+| part | measured at the pin | verdict |
+|---|---|---|
+| `PieceContext::set_block` outside `chunk_box` | SDK `world/structure_type.rs` (sha256 `6a196f8b...`, unchanged): `:291` "The writable box: a `set_block` outside it is dropped silently", `:292` `fn chunk_box`, `:305-307` "A position outside `chunk_box` is skipped silently". Full trait region read: 13 `fn` lines, `set_block` is the only block write, no cross-chunk/forced variant. The engine's `Placing` impl (pin `crates/horizon-client/src/game/modding/native_structure_types.rs`, sha256 `2655bb0b...`) returns `false` outside the box, so the doc and the code agree. | still `blocked(PieceContext::set_block outside chunk_box)` |
+| yungsapi consumer | `surface.json` 0 hits; SDK crates 0 files naming `yungsapi`; 0 consumer hits for `remove_basalt_columns_feature_in`/`remove_delta_feature_in` in the SDK crates and in the pin checkout's crates. The pin checkout's `yungsapi` mentions (6 files: `horizon-port-pack` `legacy_structure_mods/mod.rs`, `pipeline.rs`, `yung.rs`; `horizon-world` `pillars.rs`, `start.rs`, `jigsaw.rs`) are the YUNG jigsaw/element forms the engine already reads, not the two structure tags. Jar side (`YungsBetterDungeons-1.21.1-NeoForge-5.1.4.jar`, 782,160 B, sha256 `61816c3b...de04`, `jar-census.log`): 482 entries, 227 `.nbt` templates, 33 template pools, 12 processor lists, 8 `worldgen/structure` files (5 structure definitions + the aggregate tag + the 2 yungsapi tags), 5 structure sets, 8 loot tables, 5 biome tags, 7 lang files; the only yungsapi-namespaced entries are the two structure tags, each `replace: false`, `values: [betterdungeons:small_nether_dungeon]`. | still `blocked(yungsapi namespace not owned; consumer modifier absent)` |
+
+Neither part is expressible -> no TDD red, no product landed, no `ctl` assertion added. Harness inspection before any edit (`harness-inspection.log`): every `tools/e2e*.sh` launches `--headless` only; `--offscreen`, `ctl screenshot` and `SHOT_DIR` are absent, so the inherited `NO-CAPTURE` shots gap stays disclosed for the next in-game slice and no harness change is made in this evidence-only slice.
+
+### Hosted evidence (Tier G primary) - standing green run adopted, no new dispatch
+
+Run **50414302702** (`test-pipeline`, `ubuntu-24.04`, conclusion success, created 2026-12-18T23:57:13Z) on branch `test/github-actions-betterdungeons` @ `800f520`, re-verified this slice (`hosted-adopt.log`, `hosted-logs-quoted.log`): `gh run view` reports conclusion success with headSha `800f520` = `git ls-remote` branch head; the branch's `horizon-mod.toml` (fetched raw) has sha256 `490427c7...` equal to the port's; its `hmod-package-50414302702` manifest carries the delivered package's sha (`PACKAGE_SHA256=38d5aac2...`, `PACKAGE_SIZE=536805`, `BUILD_CMP=identical`, `CHECK_EXIT=0`, `FITS_EXIT=0`). The run's artifacts are `e2e-logs-50414302702`, `hmod-package-50414302702`, `ladder-logs-50414302702` - no e2e-shots artifact. Mirrored logs re-read: unit `66 passed; 0 failed` `EXIT:0`; fmt/clippy `EXIT:0` (0 warnings); native build `native-7ec3f5b-dff0aa8601a8 built and selected for its instance.` `EXIT:0`; in-game `PASS:` + `E2E EXIT:0`; SELFTEST `FAIL: SELFTEST: the dungeon is in the box, so the assertion is alive (selftest, must fail)` + `E2E EXIT:1`. No new dispatch was made: the pin and the package bytes are unchanged, the row was already gated seventeen times at this pin, and today's route is GitHub circuit-open with Sengi selected - a duplicate run would prove nothing new while taking a runner slot from a real slice.
+
+Visual: headless (blocked re-verification: no in-game leg ran this slice - both gap symbols still absent at 7ec3f5b, package bytes unchanged; the adopted standing hosted run 50414302702 is headless and exported no e2e-shots artifact), no frames, no visual claim
+CI: backend=github (adopted standing hosted run 50414302702, ROUTE_DECISION backend=github kind=full runner_label=ubuntu-24.04; no new dispatch this slice; today's availability-aware route dry-run selected ROUTE_BACKEND=sengi with GitHub circuit-open); single backend: no other backend tried
+
+### Verification (fresh, after this section; `topup18-gate/gates.log`)
+
+- `verify-sdk-package.py betterdungeons` -> `1/1 package(s) verified`, exit 0 (package 536,805 B, sha above; hosted provenance run 50414302702; `CHECK_EXIT=0`, `FITS_EXIT=0`; tests `66 passed, 0 failed`; clippy 0 warnings; skills gate PASS).
+- `check-slice.py betterdungeons --strict` -> `ok betterdungeons: pin, ladder, both verdicts, notes`, exit 0; `--strict --shots` -> exit 0 (`..., notes, shots`).
+- `check-e2e-logs.py betterdungeons --strict` -> `logs=40 ok=40 missing-exit=0 bad-exit=0`, exit 0; `betterdungeons-e2e --strict` -> `logs=19 ok=19 missing-exit=0 bad-exit=0`, exit 0.
+- `check-skills.py --notes ports/betterdungeons --strict` -> `SKILLS GATE: PASS`, exit 0; `--vision` and `--ci` on this section -> exit 0 each.
+- `check-e2e-logs.py betterdungeons --strict --shots` -> **exit 1** with `NO-CAPTURE` (the in-game harness has no screenshot call; it launches `--headless` only) and `NO-SHOTS` (green in-game logs but no shots manifest), `shot-problems=2`. This slice ran no in-game leg, so no frames could be captured; the harness capture fix plus a hosted in-game run belongs to the next in-game slice and is recorded as a gap, not claimed.
+- No local build was run (hosted only, no new hosted run); no export cache or screenshot PNGs were created; nothing to clean.
+
+### Coverage after this slice (unchanged from slice 28)
+
+| family | status | proof |
+|---|---|---|
+| `small_dungeon` | tested | standing hosted run 50414302702: PASS EXIT:0, control refusal, SELFTEST EXIT:1 |
+| `skeleton_dungeon`, `zombie_dungeon`, `small_nether_dungeon`, `spider_dungeon` | tested | slice-11 legs; packaged src/content identical to the hosted-proven bytes (sha match) |
+| skeleton/zombie Java processors | tested, one part blocked | `blocked(PieceContext::set_block outside chunk_box)` re-gated this slice, still absent |
+| aggregate tag, `vanilla_dungeon_removal` | tested | slice 7, legs slice 11 |
+| `remove_basalt_columns_feature_in` / `remove_delta_feature_in` tags | blocked | re-gated this slice: 0 yungsapi consumer hits; the jar entries are tags with no consumer |
+| config toggles, `liquid_settings`, `spawn_overrides` | tested | slices 8/9/11 |
+
+## Next slice
+
+**Family:** blocked-symbol re-verification at the next pin (the same two rows) - exhausted at 7ec3f5b (slices 12-29 gated it eighteen times with identical results); dispatch again only after the pin advances (last measured upstream 2,118 commits ahead, `horizon latest 652d41260c04`) or a new Gaps/coverage row appears.
+**Exact gap lines:** zombie staircase "`blocked(PieceContext::set_block outside chunk_box)` - parsed + named only"; yungsapi tags "`blocked(yungsapi namespace not owned; consumer modifier absent)`" (slice-29 coverage table).
+**Why it fits the tier:** `tier data` with the deep native half; each unblock is definition/glue data the port already carries parsed and named, so the slice is a surface gate plus, if a symbol lands, wiring the named processor - no new mechanics beyond the definitions.
+**In-game assertion:** gate first with a grep log over the new pin (`PieceContext` write surface in `structure_type.rs`, a `yungsapi` consumer in `surface.json`/SDK). If `set_block` gains an outside-`chunk_box` (or cross-chunk) write: place `betterdungeons:zombie_dungeon`, read back the surface staircase blocks outside the start chunk via `ctl block` (count 0->>=1 of the processor's staircase cells), with the unmodded control refusing the structure and `SELFTEST=1` inverting to `FAIL`/`EXIT:1`.
+
+## Slice 30 — top-up re-gate at 7ec3f5b, nineteenth pass: audit-close (0.2.10 unchanged)
+
+Skills: superpowers/using-superpowers, writing-plans, verification-before-completion; BeautifulRust/rust-best-practices
+
+Pin: Horizon `7ec3f5b46c2cd06bff377e8080bffef3e7edff19` + mixins `e59da9094f0c2fdda6c627fe9eff22dec6a906f0`, launcher 0.2.110. Class `content`, tier `data` with the deep native half. **No package change, no version bump**: the tail Next slice row (blocked-symbol re-verification at the next pin) was re-gated a nineteenth time at the campaign pin; both symbols are still absent and no other Gaps/coverage row is workable. Delivered `betterdungeons.hmod` stays 536,805 B, SHA-256 `38d5aac27c42ca9da6f5632bde9c7d3337e49785eb7531b5f76ccc2f27f35ec7`, version `0.2.10`.
+
+### Gate first (evidence `topup19-gate/`)
+
+- licence-gate exit 0: `betterdungeons: LGPL-3.0-only  status=ported -> dispatchable` (`gates.log`).
+- dispatch-gate exit 0: `betterdungeons: licence -> LGPL-3.0-only: ok` + `betterdungeons: registry -> OURS on main (status=ported): publish an Update, never an Add` (`gates.log`).
+- precheck-mod exit 3 (expected: already ported, continuation only; `gates.log`).
+- Manifest (`package-identity.log`): `version = "0.2.10"`, `[native] horizon = "7ec3f5b46c..."`, mixins `e59da909...`, game 26.3; the `horizon-mod.toml` inside the delivered archive names the same pin and version; port manifest sha256 `490427c7eab79e816957c875e6596d5b102c600e431c740cb691548ff721a107` -> already at the campaign pin, no recut, no bump.
+- Delivered package: 536,805 B, sha above; registry `main` head record `0.2.10` (published 2026-12-15) with the same sha, no open PR for the id (`gh pr list` empty); author repo `AdLf0208/yungs_better_dungeons` PUBLIC default `main` (`registry.log`). The next unused version would be 0.2.11; left unused (no product change).
+- Ownership (`ownership.log`): the only active session titled "betterdungeons topup slice" is this subagent (`ses_d6405785cffe27n57X6aG841I6`, running), so no other live writer owns the port.
+- Route dry-run today (`route-dryrun.log`): availability-aware least-utilization found no eligible provider and selected the GitHub queued fallback (`ROUTE_BACKEND=github`; GitHub circuit-open on queue-stalled run 50964420598 age 1825 s; Sengi at capacity 10/8 with 1 queued; Groundbox quota-exhausted; CircleCI token invalid/suspended; Cloudflare platform-ineligible), GH active 40 runs / 14 jobs, ledger remaining 372,611. No new dispatch this slice.
+- Pin watch (`pin-watch.log`): `horizon latest a8813cfb246b`, `mixins latest 4b21053b4915`, `PIN MOVED: 2165 commit(s) ahead`; hook/worldgen files changed, so the repin audit is the orchestrator's decision before any new port dispatch. The campaign pin stays `7ec3f5b` per AGENTS.md.
+
+### Blocked re-gate at 7ec3f5b, nineteenth pass (`gate-pin-setblock.log`, `gate-pin-yungsapi.log`)
+
+| part | measured at the pin | verdict |
+|---|---|---|
+| `PieceContext::set_block` outside `chunk_box` | SDK `world/structure_type.rs` (sha256 `6a196f8bb2a886bc75f6d3aec6120c4032bfd2511891973b9a5f980736cd7d2b`, unchanged from slice 29): `:291` "The writable box: a `set_block` outside it is dropped silently", `:292` `fn chunk_box`, `:305-307` "A position outside `chunk_box` is skipped silently". Full trait region read: `set_block` is the only block write, no cross-chunk/forced variant. The engine's `Placing` impl (pin `crates/horizon-client/src/game/modding/native_structure_types.rs`, sha256 `2655bb0bf650fd07db9e5959dabd2078ea4fd7bccfaf679cc968fcd3c04d1f3a`) returns `false` outside the box (`:183-190`); its `:227` "cross-chunk placement" note describes the adapter placing pieces across chunks, each piece still writing only inside its own chunk box. | still `blocked(PieceContext::set_block outside chunk_box)` |
+| yungsapi consumer | `surface.json` 0 hits; SDK crates 0 files naming `yungsapi`; 0 consumer hits for `remove_basalt_columns_feature_in`/`remove_delta_feature_in` in the SDK crates and in the pin checkout's crates. The pin checkout's `yungsapi` mentions (6 files: `horizon-port-pack` `legacy_structure_mods/mod.rs`, `pipeline.rs`, `yung.rs`; `horizon-world` `pillars.rs`, `start.rs`, `jigsaw.rs`) are the YUNG jigsaw/element forms the engine already reads, not the two structure tags. Jar side (`YungsBetterDungeons-1.21.1-NeoForge-5.1.4.jar`, 782,160 B, sha256 `61816c3b7c9d92c6b44f93dce87ceb0a22827f20285d5d9c4d10d519d734de04`, `jar-census.log`): 482 entries, 227 `.nbt` templates, 33 template pools, 12 processor lists, 8 `worldgen/structure` files (5 structure definitions + the aggregate tag + the 2 yungsapi tags), 5 structure sets, 8 loot tables, 5 biome tags, 7 lang files; the only yungsapi-namespaced entries are the two structure tags, each `replace: false`, `values: [betterdungeons:small_nether_dungeon]`. | still `blocked(yungsapi namespace not owned; consumer modifier absent)` |
+
+Neither part is expressible -> no TDD red, no product landed, no `ctl` assertion added. Harness inspection before any edit (`harness-inspection.log`): every `tools/e2e*.sh` launches `--headless` only; `--offscreen`, `ctl screenshot` and `SHOT_DIR` are absent, so the inherited `NO-CAPTURE` shots gap stays disclosed for the next in-game slice and no harness change is made in this evidence-only slice.
+
+### Hosted evidence (Tier G primary) - standing green run adopted, no new dispatch
+
+Run **50414302702** (`test-pipeline`, `ubuntu-24.04`, conclusion success, created 2026-12-18T23:57:13Z) on branch `test/github-actions-betterdungeons` @ `800f520`, re-verified this slice (`hosted-adopt.log`, `hosted-logs-quoted.log`): `gh run view` reports conclusion success with headSha `800f520` = `git ls-remote` branch head; the branch's `horizon-mod.toml` (fetched raw) has sha256 `490427c7...` equal to the port's; its `hmod-package-50414302702` manifest carries the delivered package's sha (`PACKAGE_SHA256=38d5aac2...`, `PACKAGE_SIZE=536805`, `BUILD_CMP=identical`, `CHECK_EXIT=0`, `FITS_EXIT=0`). The run's artifacts are `e2e-logs-50414302702`, `hmod-package-50414302702`, `ladder-logs-50414302702` - no e2e-shots artifact. Mirrored logs re-read: unit `66 passed; 0 failed` `EXIT:0`; fmt/clippy `EXIT:0` (0 warnings); native build `EXIT:0`; in-game `PASS:` + `E2E EXIT:0`; SELFTEST `FAIL: SELFTEST: the dungeon is in the box, so the assertion is alive (selftest, must fail)` + `E2E EXIT:1`. No new dispatch was made: the pin and the package bytes are unchanged, the row was already gated eighteen times at this pin, and today's route has no eligible provider - a duplicate run would prove nothing new while taking a runner slot from a real slice.
+
+Visual: headless (blocked re-verification: no in-game leg ran this slice - both gap symbols still absent at 7ec3f5b, package bytes unchanged; the adopted standing hosted run 50414302702 is headless and exported no e2e-shots artifact), no frames, no visual claim
+CI: backend=github (adopted standing hosted run 50414302702, ROUTE_DECISION backend=github kind=full runner_label=ubuntu-24.04; no new dispatch this slice; today's availability-aware route dry-run found no eligible provider and selected the GitHub queued fallback - GitHub circuit-open queue-stalled run 50964420598, Sengi at capacity 10/8, Groundbox quota-exhausted, CircleCI token invalid/suspended, Cloudflare platform-ineligible); single backend: no other backend tried
+
+### Verification (fresh, after this section; `topup19-gate/gates-pre-record.log`)
+
+- `verify-sdk-package.py betterdungeons` -> `1/1 package(s) verified`, exit 0 (package 536,805 B, sha above; hosted provenance run 50414302702; `CHECK_EXIT=0`, `FITS_EXIT=0`; tests `66 passed, 0 failed`; clippy 0 warnings; skills gate PASS).
+- `check-slice.py betterdungeons --strict` -> `ok betterdungeons: pin, ladder, both verdicts, notes`, exit 0; `--strict --shots` -> exit 0 (`..., notes, shots`).
+- `check-e2e-logs.py betterdungeons --strict` -> `logs=40 ok=40 missing-exit=0 bad-exit=0`, exit 0; `betterdungeons-e2e --strict` -> `logs=19 ok=19 missing-exit=0 bad-exit=0`, exit 0.
+- `check-skills.py --notes ports/betterdungeons --strict` -> exit 0; `--vision` and `--ci` on this section -> exit 0 each.
+- `check-e2e-logs.py betterdungeons --strict --shots` -> **exit 1** with `NO-CAPTURE` (the in-game harness has no screenshot call; it launches `--headless` only) and `NO-SHOTS` (green in-game logs but no shots manifest), `shot-problems=2`. This slice ran no in-game leg, so no frames could be captured; the harness capture fix plus a hosted in-game run belongs to the next in-game slice and is recorded as a gap, not claimed.
+- No local build was run (hosted only, no new hosted run); no export cache or screenshot PNGs were created; nothing to clean.
+
+### Coverage after this slice (unchanged from slice 29)
+
+| family | status | proof |
+|---|---|---|
+| `small_dungeon` | tested | standing hosted run 50414302702: PASS EXIT:0, control refusal, SELFTEST EXIT:1 |
+| `skeleton_dungeon`, `zombie_dungeon`, `small_nether_dungeon`, `spider_dungeon` | tested | slice-11 legs; packaged src/content identical to the hosted-proven bytes (sha match) |
+| skeleton/zombie Java processors | tested, one part blocked | `blocked(PieceContext::set_block outside chunk_box)` re-gated this slice, still absent |
+| aggregate tag, `vanilla_dungeon_removal` | tested | slice 7, legs slice 11 |
+| `remove_basalt_columns_feature_in` / `remove_delta_feature_in` tags | blocked | re-gated this slice: 0 yungsapi consumer hits; the jar entries are tags with no consumer |
+| config toggles, `liquid_settings`, `spawn_overrides` | tested | slices 8/9/11 |
+
+## Next slice
+
+**Family:** blocked-symbol re-verification at the next pin (the same two rows) - exhausted at 7ec3f5b (slices 12-30 gated it nineteen times with identical results); dispatch again only after the pin advances (upstream 2,165 commits ahead, `horizon latest a8813cfb246b`) or a new Gaps/coverage row appears.
+**Exact gap lines:** zombie staircase "`blocked(PieceContext::set_block outside chunk_box)` - parsed + named only"; yungsapi tags "`blocked(yungsapi namespace not owned; consumer modifier absent)`" (slice-30 coverage table).
+**Why it fits the tier:** `tier data` with the deep native half; each unblock is definition/glue data the port already carries parsed and named, so the slice is a surface gate plus, if a symbol lands, wiring the named processor - no new mechanics beyond the definitions.
+**In-game assertion:** gate first with a grep log over the new pin (`PieceContext` write surface in `structure_type.rs`, a `yungsapi` consumer in `surface.json`/SDK). If `set_block` gains an outside-`chunk_box` (or cross-chunk) write: place `betterdungeons:zombie_dungeon`, read back the surface staircase blocks outside the start chunk via `ctl block` (count 0->>=1 of the processor's staircase cells), with the unmodded control refusing the structure and `SELFTEST=1` inverting to `FAIL`/`EXIT:1`.
+
+## Slice 31 — top-up re-gate at 7ec3f5b, twentieth pass: audit-close (0.2.10 unchanged)
+
+Skills: superpowers/using-superpowers, writing-plans, verification-before-completion; BeautifulRust/rust-best-practices
+
+Pin: Horizon `7ec3f5b46c2cd06bff377e8080bffef3e7edff19` + mixins `e59da9094f0c2fdda6c627fe9eff22dec6a906f0`, launcher 0.2.110. Class `content`, tier `data` with the deep native half. **No package change, no version bump**: the tail Next slice row (blocked-symbol re-verification at the next pin) was re-gated a twentieth time at the campaign pin; both symbols are still absent and no other Gaps/coverage row is workable. Delivered `betterdungeons.hmod` stays 536,805 B, SHA-256 `38d5aac27c42ca9da6f5632bde9c7d3337e49785eb7531b5f76ccc2f27f35ec7`, version `0.2.10`.
+
+### Gate first (evidence `topup20-gate/`)
+
+- licence-gate exit 0: `betterdungeons: LGPL-3.0-only  status=ported -> dispatchable` (`gates.log`).
+- dispatch-gate exit 0: `betterdungeons: licence -> LGPL-3.0-only: ok` + `betterdungeons: registry -> OURS on main (status=ported): publish an Update, never an Add` (`gates.log`).
+- precheck-mod exit 3 (expected: already ported, continuation only; `gates.log`).
+- Manifest (`package-identity.log`): `version = "0.2.10"`, `[native] horizon = "7ec3f5b46c..."`, mixins `e59da909...`, game 26.3; the `horizon-mod.toml` inside the delivered archive names the same pin and version; port manifest sha256 `490427c7eab79e816957c875e6596d5b102c600e431c740cb691548ff721a107` -> already at the campaign pin, no recut, no bump.
+- Delivered package: 536,805 B, sha above; registry `main` head record `0.2.10` (published 2026-12-15) with the same sha (read back from `mods/betterdungeons.toml` via `gh api contents`), no open PR for the id (`gh pr list -R horizon-rust/horizon-mods --search betterdungeons` -> `[]`); author repo `AdLf0208/yungs_better_dungeons` PUBLIC default `main` (`registry.log`). The next unused version would be 0.2.11; left unused (no product change).
+- Ownership (`ownership.log`, `opencode api /api/session` joined with `/api/session/active`): the only session titled "betterdungeons topup slice" is this subagent (`ses_d63f77be3ffeE5NNRz7DZ1d2pX`, active=running, me=true), so no other live writer owns the port.
+- Route dry-run today (`route-dryrun.log`, `gh-slice.sh route betterdungeons --kind full --dry-run`): availability-aware least-utilization selected `ROUTE_BACKEND=sengi` (`sengi-basic-4-ubuntu-2404`, active 7/8) because GitHub is circuit-open (queue-stalled run 50968180870, age 1812 s, cooldown 14163 s), Groundbox is quota-exhausted, CircleCI's token is invalid/suspended and Cloudflare is platform-ineligible; GH core 82%, GH active 36 runs / 14 jobs, ledger remaining 372,611. No new dispatch this slice.
+- Pin watch (`pin-watch.log`): the fresh check did not complete on today's network (timed out, exit 124 after 180 s), so the last recorded measurement (slice 30) stands: `horizon latest a8813cfb246b`, `mixins latest 4b21053b4915`, `PIN MOVED: 2165 commit(s) ahead`. The campaign pin stays `7ec3f5b` per AGENTS.md; the repin audit is the orchestrator's decision.
+
+### Blocked re-gate at 7ec3f5b, twentieth pass (`gate-pin-setblock.log`, `gate-pin-yungsapi.log`)
+
+| part | measured at the pin | verdict |
+|---|---|---|
+| `PieceContext::set_block` outside `chunk_box` | SDK `world/structure_type.rs` (sha256 `6a196f8bb2a886bc75f6d3aec6120c4032bfd2511891973b9a5f980736cd7d2b`, unchanged from slice 30): `:291` "The writable box: a `set_block` outside it is dropped silently", `:292` `fn chunk_box`, `:305-307` "A position outside `chunk_box` is skipped silently". Full trait region read (lines 280-320): `set_block` is the only block write, no cross-chunk/forced variant. The engine's `Placing` impl (pin `crates/horizon-client/src/game/modding/native_structure_types.rs`, sha256 `2655bb0bf650fd07db9e5959dabd2078ea4fd7bccfaf679cc968fcd3c04d1f3a`) returns `false` outside the box (`:183-190`); its `:227` "cross-chunk placement" note describes the adapter placing pieces across chunks, each piece still writing only inside its own chunk box. | still `blocked(PieceContext::set_block outside chunk_box)` |
+| yungsapi consumer | `surface.json` 0 hits; SDK crates 0 files naming `yungsapi`; 0 consumer hits for `remove_basalt_columns_feature_in`/`remove_delta_feature_in` in the SDK crates and in the pin checkout's crates. The pin checkout's `yungsapi` mentions (6 files: `horizon-port-pack` `legacy_structure_mods/mod.rs`, `pipeline.rs`, `yung.rs`; `horizon-world` `pillars.rs`, `start.rs`, `jigsaw.rs`) are the YUNG jigsaw/element forms the engine already reads, not the two structure tags. Jar side (`YungsBetterDungeons-1.21.1-NeoForge-5.1.4.jar`, 782,160 B, sha256 `61816c3b7c9d92c6b44f93dce87ceb0a22827f20285d5d9c4d10d519d734de04`, `jar-census.log`): 482 entries, 227 `.nbt` templates, 33 template pools, 12 processor lists, 8 `worldgen/structure` files (5 structure definitions + the aggregate tag + the 2 yungsapi tags), 5 structure sets, 8 loot tables, 5 biome tags, 7 lang files; the only yungsapi-namespaced entries are the two structure tags, each `replace: false`, `values: [betterdungeons:small_nether_dungeon]`. | still `blocked(yungsapi namespace not owned; consumer modifier absent)` |
+
+Neither part is expressible -> no TDD red, no product landed, no `ctl` assertion added; no red or green run id exists for this slice. Harness inspection before any edit (`harness-inspection.log`): every `tools/e2e*.sh` launches `--headless` only; `--offscreen`, `ctl screenshot` and `SHOT_DIR` are absent, so the inherited `NO-CAPTURE` shots gap stays disclosed for the next in-game slice and no harness change is made in this evidence-only slice.
+
+### Hosted evidence (Tier G primary) - standing green run adopted, no new dispatch
+
+Run **50414302702** (`test-pipeline`, `ubuntu-24.04`, conclusion success, created 2026-12-18T23:57:13Z) on branch `test/github-actions-betterdungeons` @ `800f520`, re-verified this slice (`hosted-adopt.log`, `hosted-logs-quoted.log`): `gh run view` reports conclusion success with headSha `800f52091aeb604e49ff90667d0708fe0db39ebe` = `git ls-remote` branch head; the branch's `horizon-mod.toml` (fetched raw) has sha256 `490427c7...` equal to the port's; its `hmod-package-50414302702` manifest carries the delivered package's sha (`PACKAGE_SHA256=38d5aac2...`, `PACKAGE_SIZE=536805`, `BUILD_CMP=identical`, `CHECK_EXIT=0`, `FITS_EXIT=0`). The run's artifacts are `e2e-logs-50414302702` (19,117 B), `hmod-package-50414302702` (437,066 B), `ladder-logs-50414302702` (3,952 B) - no e2e-shots artifact. Mirrored logs re-read: unit `66 passed; 0 failed` `EXIT:0`; fmt/clippy `EXIT:0` (0 warnings); native build `native-7ec3f5b-dff0aa8601a8 built and selected for its instance.` `EXIT:0`; package check `betterdungeons 0.2.10 (native-mod, format native-1/7ec3f5b46c.../e59da909..., for 26.3)` `EXIT:0` and fits `7ec3f5b  made for` `EXIT:0`; in-game `PASS:` (20 stone bricks, 4 polished andesite, 107 mossy cobblestone, 331 cave air, 1 spawner, 2 chests) + `E2E EXIT:0`; SELFTEST `FAIL: SELFTEST: the dungeon is in the box, so the assertion is alive (selftest, must fail)` + `E2E EXIT:1`. No new dispatch was made: the pin and the package bytes are unchanged, the row was already gated nineteen times at this pin, and today's route is GitHub circuit-open with Sengi selected - a duplicate run would prove nothing new while taking a runner slot from a real slice.
+
+Visual: headless (blocked re-verification: no in-game leg ran this slice - both gap symbols still absent at 7ec3f5b, package bytes unchanged; the adopted standing hosted run 50414302702 is headless and exported no e2e-shots artifact), no frames, no visual claim
+CI: backend=github (adopted standing hosted run 50414302702, ROUTE_DECISION backend=github kind=full runner_label=ubuntu-24.04; no new dispatch this slice; today's availability-aware route dry-run selected ROUTE_BACKEND=sengi with GitHub circuit-open queue-stalled run 50968180870, Sengi at 7/8, Groundbox quota-exhausted, CircleCI token invalid/suspended, Cloudflare platform-ineligible); single backend: no other backend tried
+
+### Verification (fresh, after this section; `topup20-gate/gates-final.log`)
+
+- `verify-sdk-package.py betterdungeons` -> `1/1 package(s) verified`, exit 0 (package 536,805 B, sha above; hosted provenance run 50414302702; `CHECK_EXIT=0`, `FITS_EXIT=0`; tests `66 passed, 0 failed`; clippy 0 warnings; skills gate PASS).
+- `check-slice.py betterdungeons --strict` -> `ok betterdungeons: pin, ladder, both verdicts, notes`, exit 0; `--strict --shots` -> exit 0 (`..., notes, shots`).
+- `check-e2e-logs.py betterdungeons --strict` -> `logs=40 ok=40 missing-exit=0 bad-exit=0`, exit 0; `betterdungeons-e2e --strict` -> `logs=19 ok=19 missing-exit=0 bad-exit=0`, exit 0.
+- `check-skills.py --notes ports/betterdungeons --strict` -> `SKILLS GATE: PASS`, exit 0; `--vision` and `--ci` on this section -> exit 0 each.
+- `check-e2e-logs.py betterdungeons --strict --shots` -> **exit 1** with `NO-CAPTURE` (the in-game harness has no screenshot call; it launches `--headless` only) and `NO-SHOTS` (green in-game logs but no shots manifest), `shot-problems=2`. This slice ran no in-game leg, so no frames could be captured; the harness capture fix plus a hosted in-game run belongs to the next in-game slice and is recorded as a gap, not claimed.
+- No local build was run (hosted only, no new hosted run); no export cache or screenshot PNGs were created; nothing to clean.
+
+### Coverage after this slice (unchanged from slice 30)
+
+| family | status | proof |
+|---|---|---|
+| `small_dungeon` | tested | standing hosted run 50414302702: PASS EXIT:0, control refusal, SELFTEST EXIT:1 |
+| `skeleton_dungeon`, `zombie_dungeon`, `small_nether_dungeon`, `spider_dungeon` | tested | slice-11 legs; packaged src/content identical to the hosted-proven bytes (sha match) |
+| skeleton/zombie Java processors | tested, one part blocked | `blocked(PieceContext::set_block outside chunk_box)` re-gated this slice, still absent |
+| aggregate tag, `vanilla_dungeon_removal` | tested | slice 7, legs slice 11 |
+| `remove_basalt_columns_feature_in` / `remove_delta_feature_in` tags | blocked | re-gated this slice: 0 yungsapi consumer hits; the jar entries are tags with no consumer |
+| config toggles, `liquid_settings`, `spawn_overrides` | tested | slices 8/9/11 |
+
+## Next slice
+
+**Family:** blocked-symbol re-verification at the next pin (the same two rows) - exhausted at 7ec3f5b (slices 12-31 gated it twenty times with identical results); dispatch again only after the pin advances (last measured upstream 2,165 commits ahead, `horizon latest a8813cfb246b`) or a new Gaps/coverage row appears.
+**Exact gap lines:** zombie staircase "`blocked(PieceContext::set_block outside chunk_box)` - parsed + named only"; yungsapi tags "`blocked(yungsapi namespace not owned; consumer modifier absent)`" (slice-31 coverage table).
+**Why it fits the tier:** `tier data` with the deep native half; each unblock is definition/glue data the port already carries parsed and named, so the slice is a surface gate plus, if a symbol lands, wiring the named processor - no new mechanics beyond the definitions.
+**In-game assertion:** gate first with a grep log over the new pin (`PieceContext` write surface in `structure_type.rs`, a `yungsapi` consumer in `surface.json`/SDK). If `set_block` gains an outside-`chunk_box` (or cross-chunk) write: place `betterdungeons:zombie_dungeon`, read back the surface staircase blocks outside the start chunk via `ctl block` (count 0->>=1 of the processor's staircase cells), with the unmodded control refusing the structure and `SELFTEST=1` inverting to `FAIL`/`EXIT:1`.
+
+## Slice 32 — top-up re-gate at 7ec3f5b, twenty-first pass: audit-close (0.2.10 unchanged)
+
+Skills: superpowers/using-superpowers, writing-plans, verification-before-completion; BeautifulRust/rust-best-practices
+
+Pin: Horizon `7ec3f5b46c2cd06bff377e8080bffef3e7edff19` + mixins `e59da9094f0c2fdda6c627fe9eff22dec6a906f0`, launcher 0.2.110. Class `content`, tier `data` with the deep native half. **No package change, no version bump**: the tail Next slice row (blocked-symbol re-verification at the next pin) was re-gated a twenty-first time at the campaign pin; both symbols are still absent and no other Gaps/coverage row is workable. Delivered `betterdungeons.hmod` stays 536,805 B, SHA-256 `38d5aac27c42ca9da6f5632bde9c7d3337e49785eb7531b5f76ccc2f27f35ec7`, version `0.2.10`.
+
+### Gate first (evidence `topup21-gate/`)
+
+- licence-gate exit 0: `betterdungeons: LGPL-3.0-only  status=ported -> dispatchable` (`gates.log`).
+- dispatch-gate exit 0: `betterdungeons: licence -> LGPL-3.0-only: ok` + `betterdungeons: registry -> OURS on main (status=ported): publish an Update, never an Add` (`gates.log`).
+- precheck-mod exit 3 (expected: already ported, continuation only; `gates.log`).
+- Manifest re-measured: `version = "0.2.10"`, `[native] horizon = "7ec3f5b46c..."`, mixins `e59da909...`, game 26.3; port manifest sha256 `490427c7eab79e816957c875e6596d5b102c600e431c740cb691548ff721a107` -> already at the campaign pin, no recut, no bump.
+- Delivered package: 536,805 B, sha above; registry `main` head record `0.2.10` with the same sha (read back from `mods/betterdungeons.toml` via `gh api contents`), no open PR for the id (`gh pr list -R horizon-rust/horizon-mods --search betterdungeons --state open` -> empty); author repo `AdLf0208/yungs_better_dungeons` PUBLIC default `main` (`registry.log`). The next unused version would be 0.2.11; left unused (no product change).
+- Ownership (`ownership.log`): `opencode api /api/session` joined with `/api/session/active` shows exactly one session titled "betterdungeons topup slice" - this one (`ses_d63ee15aeffeG0gmyUVdW3gSj8`, active, me=true) - so no other live writer owns the port.
+- Route dry-run today (`route-dryrun.log`, `gh-slice.sh route betterdungeons --kind full --dry-run`): availability-aware least-utilization selected `ROUTE_BACKEND=sengi` (`sengi-basic-4-ubuntu-2404`, active 6/8) because GitHub is circuit-open (queue-stalled run 50968180870, age 1812 s, cooldown 13614 s), Groundbox is quota-exhausted, CircleCI's token is invalid/suspended and Cloudflare is platform-ineligible; GH core 78%, GH active 34 runs / 15 jobs, ledger remaining 372,611. No new dispatch this slice.
+- Pin watch (`pin-watch.log`): the fresh check timed out on today's network (exit 124 after 240 s), so the last recorded measurement (slice 31) stands: `horizon latest a8813cfb246b`, `mixins latest 4b21053b4915`, `PIN MOVED: 2,165 commit(s) ahead`. The campaign pin stays `7ec3f5b` per AGENTS.md; the repin audit is the orchestrator's decision.
+
+### Blocked re-gate at 7ec3f5b, twenty-first pass (`gate-pin-setblock.log`, `gate-pin-yungsapi.log`)
+
+| part | measured at the pin | verdict |
+|---|---|---|
+| `PieceContext::set_block` outside `chunk_box` | SDK `world/structure_type.rs` (sha256 `6a196f8bb2a886bc75f6d3aec6120c4032bfd2511891973b9a5f980736cd7d2b`, unchanged): `:291` "The writable box: a `set_block` outside it is dropped silently", `:292` `fn chunk_box`, `:305-307` "A position outside `chunk_box` is skipped silently". Full trait region read (lines 286-329): 13 `fn` lines, `set_block` is the only block write, no cross-chunk/forced variant. The engine's `Placing` impl (pin `crates/horizon-client/src/game/modding/native_structure_types.rs`, sha256 `2655bb0bf650fd07db9e5959dabd2078ea4fd7bccfaf679cc968fcd3c04d1f3a`) returns `false` outside the box (`:183-190`), so the doc and the code agree. | still `blocked(PieceContext::set_block outside chunk_box)` |
+| yungsapi consumer | `surface.json` 0 hits; SDK crates 0 files naming `yungsapi`; 0 consumer hits for `remove_basalt_columns_feature_in`/`remove_delta_feature_in` in the SDK crates and in the pin checkout's crates. The pin checkout's `yungsapi` mentions (6 files: `horizon-port-pack` `legacy_structure_mods/mod.rs`, `pipeline.rs`, `yung.rs`; `horizon-world` `pillars.rs`, `start.rs`, `jigsaw.rs`) are the YUNG jigsaw/element forms the engine already reads, not the two structure tags. Jar side (`YungsBetterDungeons-1.21.1-NeoForge-5.1.4.jar`, 782,160 B, sha256 `61816c3b7c9d92c6b44f93dce87ceb0a22827f20285d5d9c4d10d519d734de04`, `jar-census.log`): 482 entries, 227 `.nbt` templates, 33 template pools, 12 processor lists, 8 `worldgen/structure` files (5 structure definitions + the aggregate tag + the 2 yungsapi tags), 5 structure sets, 8 loot tables, 7 biome tags, 7 lang files; the only yungsapi-namespaced entries are the two structure tags, each `replace: false`, `values: [betterdungeons:small_nether_dungeon]`. | still `blocked(yungsapi namespace not owned; consumer modifier absent)` |
+
+Neither part is expressible -> no TDD red, no product landed, no `ctl` assertion added; no red or green run id exists for this slice. Harness inspection before any edit (`harness-inspection.log`): every `tools/e2e*.sh` launches `--headless` only; `--offscreen`, `ctl screenshot` and `SHOT_DIR` are absent, so the inherited `NO-CAPTURE` shots gap stays disclosed for the next in-game slice and no harness change is made in this evidence-only slice.
+
+### Hosted evidence (Tier G primary) - standing green run adopted, no new dispatch
+
+Run **50414302702** (`test-pipeline`, `ubuntu-24.04`, conclusion success, created 2026-12-18T23:57:13Z) on branch `test/github-actions-betterdungeons` @ `800f52091aeb604e49ff90667d0708fe0db39ebe`, re-verified this slice (`hosted-adopt.log`): `gh run view` reports conclusion success with headSha `800f520` = `git ls-remote` branch head; the branch's `horizon-mod.toml` (fetched raw) has sha256 `490427c7...` equal to the port's; its `hmod-package-50414302702` manifest carries the delivered package's sha (`PACKAGE_SHA256=38d5aac2...`, `PACKAGE_SIZE=536805`, `BUILD_CMP=identical`, `CHECK_EXIT=0`, `FITS_EXIT=0`); the mirrored verdict records `JOBS ladder=success e2e=success`, `E2E EXIT:0`, `PASS:` for the small dungeon and the SELFTEST `FAIL: SELFTEST: ... (selftest, must fail)` + `E2E EXIT:1`. Its artifacts are e2e-logs/ladder-logs/hmod-package only - no e2e-shots artifact. No new dispatch was made: the pin and the package bytes are unchanged, the row was already gated twenty times at this pin, and a duplicate run would prove nothing new while taking a runner slot from a real slice.
+
+Visual: headless (blocked re-verification: no in-game leg ran this slice - both gap symbols still absent at 7ec3f5b, package bytes unchanged; the adopted standing hosted run 50414302702 is headless and exported no e2e-shots artifact), no frames, no visual claim
+CI: backend=github (adopted standing hosted run 50414302702, ROUTE_DECISION backend=github kind=full runner_label=ubuntu-24.04; no new dispatch this slice; today's availability-aware route dry-run selected ROUTE_BACKEND=sengi at 6/8 with GitHub circuit-open queue-stalled run 50968180870, Groundbox quota-exhausted, CircleCI token invalid/suspended, Cloudflare platform-ineligible); single backend: no other backend tried
+
+### Verification (fresh, after this section; `topup21-gate/gates-final.log`)
+
+- `verify-sdk-package.py betterdungeons` -> `1/1 package(s) verified`, exit 0 (package 536,805 B, sha above; hosted provenance run 50414302702; `CHECK_EXIT=0`, `FITS_EXIT=0`; tests `66 passed, 0 failed`; clippy 0 warnings; skills gate PASS).
+- `check-slice.py betterdungeons --strict` -> `ok betterdungeons: pin, ladder, both verdicts, notes`, exit 0; `--strict --shots` -> `ok betterdungeons: pin, ladder, both verdicts, notes, shots`, exit 0.
+- `check-e2e-logs.py betterdungeons --strict` -> `logs=40 ok=40 missing-exit=0 bad-exit=0`, exit 0; `betterdungeons-e2e --strict` -> `logs=19 ok=19 missing-exit=0 bad-exit=0`, exit 0.
+- `check-skills.py --notes ports/betterdungeons --strict` -> `SKILLS GATE: PASS`, exit 0; `--vision` and `--ci` on this section -> exit 0 each.
+- `check-e2e-logs.py betterdungeons --strict --shots` -> **exit 1** with `NO-CAPTURE` (the in-game harness has no screenshot call; it launches `--headless` only) and `NO-SHOTS` (green in-game logs but no shots manifest), `shot-problems=2`: the two inherited pre-rule shot problems, disclosed and unchanged - no in-game leg ran this slice, so no frames could be captured.
+- No local build was run (hosted only, no new hosted run); no export cache or screenshot PNGs were created; nothing to clean.
+
+### Coverage after this slice (unchanged from slice 31)
+
+| family | status | proof |
+|---|---|---|
+| `small_dungeon` | tested | standing hosted run 50414302702: PASS EXIT:0, control refusal, SELFTEST EXIT:1 |
+| `skeleton_dungeon`, `zombie_dungeon`, `small_nether_dungeon`, `spider_dungeon` | tested | slice-11 legs; packaged src/content identical to the hosted-proven bytes (sha match) |
+| skeleton/zombie Java processors | tested, one part blocked | `blocked(PieceContext::set_block outside chunk_box)` re-gated this slice, still absent |
+| aggregate tag, `vanilla_dungeon_removal` | tested | slice 7, legs slice 11 |
+| `remove_basalt_columns_feature_in` / `remove_delta_feature_in` tags | blocked | re-gated this slice: 0 yungsapi consumer hits; the jar entries are tags with no consumer |
+| config toggles, `liquid_settings`, `spawn_overrides` | tested | slices 8/9/11 |
+
+## Next slice
+
+**Family:** blocked-symbol re-verification at the next pin (the same two rows) - exhausted at 7ec3f5b (slices 12-32 gated it twenty-one times with identical results); dispatch again only after the pin advances (last measured upstream 2,165 commits ahead, `horizon latest a8813cfb246b`) or a new Gaps/coverage row appears.
+**Exact gap lines:** zombie staircase "`blocked(PieceContext::set_block outside chunk_box)` - parsed + named only"; yungsapi tags "`blocked(yungsapi namespace not owned; consumer modifier absent)`" (slice-32 coverage table).
+**Why it fits the tier:** `tier data` with the deep native half; each unblock is definition/glue data the port already carries parsed and named, so the slice is a surface gate plus, if a symbol lands, wiring the named processor - no new mechanics beyond the definitions.
+**In-game assertion:** gate first with a grep log over the new pin (`PieceContext` write surface in `structure_type.rs`, a `yungsapi` consumer in `surface.json`/SDK). If `set_block` gains an outside-`chunk_box` (or cross-chunk) write: place `betterdungeons:zombie_dungeon`, read back the surface staircase blocks outside the start chunk via `ctl block` (count 0->>=1 of the processor's staircase cells), with the unmodded control refusing the structure and `SELFTEST=1` inverting to `FAIL`/`EXIT:1`.
+
+## Slice 33 — top-up re-gate at 7ec3f5b, twenty-second pass: audit-close (0.2.10 unchanged)
+
+Skills: superpowers/using-superpowers, writing-plans, verification-before-completion; BeautifulRust/rust-best-practices
+
+Pin: Horizon `7ec3f5b46c2cd06bff377e8080bffef3e7edff19` + mixins `e59da9094f0c2fdda6c627fe9eff22dec6a906f0`, launcher 0.2.110. Class `content`, tier `data` with the deep native half. **No package change, no version bump**: the tail Next slice row (blocked-symbol re-verification at the next pin) was re-gated a twenty-second time at the campaign pin; both symbols are still absent and no other Gaps/coverage row is workable. Delivered `betterdungeons.hmod` stays 536,805 B, SHA-256 `38d5aac27c42ca9da6f5632bde9c7d3337e49785eb7531b5f76ccc2f27f35ec7`, version `0.2.10`.
+
+### Gate first (evidence `topup22-gate/`)
+
+- licence-gate exit 0: `betterdungeons: LGPL-3.0-only  status=ported -> dispatchable` (`gates.log`).
+- dispatch-gate exit 0: `betterdungeons: licence -> LGPL-3.0-only: ok` + `betterdungeons: registry -> OURS on main (status=ported): publish an Update, never an Add` (`gates.log`).
+- precheck-mod exit 3 (expected: already ported, continuation only; `gates.log`).
+- Manifest (`package-identity.log`): `version = "0.2.10"`, `[native] horizon = "7ec3f5b46c..."`, mixins `e59da909...`, game 26.3; the `horizon-mod.toml` inside the delivered archive names the same pin and version; port manifest sha256 `490427c7eab79e816957c875e6596d5b102c600e431c740cb691548ff721a107` -> already at the campaign pin, no recut, no bump.
+- Delivered package: 536,805 B, sha above; registry `main` head record `0.2.10` with the same sha (`registry-versions.log`, `gh api contents mods/betterdungeons.toml`), no open PR for the id (`gh pr list -R horizon-rust/horizon-mods --search betterdungeons --state open` -> empty); author repo `AdLf0208/yungs_better_dungeons` PUBLIC default `main` (`registry.log`). The next unused version would be 0.2.11; left unused (no product change).
+- Ownership (`ownership.log`): `opencode api /api/session` joined with `/api/session/active` shows this session (`ses_d63e51a5dffe5XF7VeKq0IpWxd`, active=running, me=true) as the only active session titled "betterdungeons topup slice"; the slice-32 session `ses_d63ee15aeffeG0gmyUVdW3gSj8` is not active, so no other live writer owns the port.
+- Route dry-run today (`route-dryrun.log`, `gh-slice.sh route betterdungeons --kind full --dry-run`): `ROUTE_BACKEND=github` (`ubuntu-24.04`) by availability-aware least utilization - GitHub ready (active 15/20, core 71%), Sengi at capacity (8/8), Groundbox quota-exhausted, CircleCI token invalid/suspended, Cloudflare platform-ineligible; GH active 34 runs / 15 jobs. No new dispatch this slice.
+- Pin watch (`pin-watch.log`): the fresh check timed out on today's network (exit 124 after 240 s), so the last recorded measurement stands: `horizon latest a8813cfb246b`, `mixins latest 4b21053b4915`, `PIN MOVED: 2,165 commit(s) ahead`. The campaign pin stays `7ec3f5b` per AGENTS.md; the repin audit is the orchestrator's decision.
+
+### Blocked re-gate at 7ec3f5b, twenty-second pass (`gate-pin-setblock.log`, `gate-pin-yungsapi.log`)
+
+| part | measured at the pin | verdict |
+|---|---|---|
+| `PieceContext::set_block` outside `chunk_box` | SDK `world/structure_type.rs` (sha256 `6a196f8bb2a886bc75f6d3aec6120c4032bfd2511891973b9a5f980736cd7d2b`, unchanged from slice 32): `:291` "The writable box: a `set_block` outside it is dropped silently", `:292` `fn chunk_box`, `:305-307` "A position outside `chunk_box` is skipped silently". Full trait region read (lines 280-335): 13 `fn` lines, `set_block` is the only block write, no cross-chunk/forced variant. The engine's `Placing` impl (`native_structure_types.rs`, sha256 `2655bb0bf650fd07db9e5959dabd2078ea4fd7bccfaf679cc968fcd3c04d1f3a`, unchanged) returns `false` outside the box (`:183-190`); its `:227` "cross-chunk placement" note describes the adapter placing pieces across chunks, each piece still writing only inside its own chunk box. | still `blocked(PieceContext::set_block outside chunk_box)` |
+| yungsapi consumer | `surface.json` 0 hits; SDK crates 0 files naming `yungsapi`; 0 consumer hits for `remove_basalt_columns_feature_in`/`remove_delta_feature_in` in the SDK crates and in the pin checkout's crates. The pin checkout's `yungsapi` mentions (6 files: `horizon-port-pack` `legacy_structure_mods/mod.rs`, `pipeline.rs`, `yung.rs`; `horizon-world` `pillars.rs`, `start.rs`, `jigsaw.rs`) are the YUNG jigsaw/element forms the engine already reads, not the two structure tags. Jar side (`YungsBetterDungeons-1.21.1-NeoForge-5.1.4.jar`, 782,160 B, sha256 `61816c3b7c9d92c6b44f93dce87ceb0a22827f20285d5d9c4d10d519d734de04`, `jar-census.log`): 482 entries (389 files), 227 `.nbt` templates, 33 template pools, 12 processor lists, 8 `worldgen/structure` files (5 structure definitions + the aggregate tag + the 2 yungsapi tags), 5 structure sets, 8 loot tables, 5 biome tags, 7 lang files; the only yungsapi-namespaced entries are the two structure tags, each `replace: false`, `values: [betterdungeons:small_nether_dungeon]`. | still `blocked(yungsapi namespace not owned; consumer modifier absent)` |
+
+Neither part is expressible -> no TDD red, no product landed, no `ctl` assertion added; no red or green run id exists for this slice. Harness inspection before any edit (`harness-inspection.log`): every `tools/e2e*.sh` launches `--headless` only; `--offscreen`, `ctl screenshot` and `SHOT_DIR` are absent, so the inherited `NO-CAPTURE` shots gap stays disclosed for the next in-game slice and no harness change is made in this evidence-only slice.
+
+### Hosted evidence (Tier G primary) - standing green run adopted, no new dispatch
+
+Run **50414302702** (`test-pipeline`, `ubuntu-24.04`, conclusion success, created 2026-12-18T23:57:13Z) on branch `test/github-actions-betterdungeons` @ `800f52091aeb604e49ff90667d0708fe0db39ebe`, re-verified this slice (`hosted-adopt.log`): `gh run view` reports conclusion success with headSha `800f520` = `git ls-remote` branch head; the branch's `horizon-mod.toml` (fetched raw) has sha256 `490427c7...` equal to the port's; its `hmod-package-50414302702` manifest carries the delivered package's sha and size (`PACKAGE_SHA256=38d5aac2...`, `PACKAGE_SIZE=536805`, `BUILD_CMP=identical`, `CHECK_EXIT=0`, `FITS_EXIT=0`). Its artifacts are `e2e-logs-50414302702` (19,117 B), `hmod-package-50414302702` (437,066 B), `ladder-logs-50414302702` (3,952 B) - no e2e-shots artifact. The three artifacts were re-downloaded and re-read this slice: unit `66 passed; 0 failed` `EXIT:0`; fmt/clippy `EXIT:0` (0 warnings); native build `native-7ec3f5b-dff0aa8601a8 built and selected for its instance.` `EXIT:0`; package check and fits `EXIT:0`; in-game `PASS:` + `E2E EXIT:0`; SELFTEST `FAIL: SELFTEST: the dungeon is in the box, so the assertion is alive (selftest, must fail)` + `E2E EXIT:1`. No new dispatch was made: the pin and the package bytes are unchanged, the row was already gated twenty-one times at this pin, and a duplicate run would prove nothing new while taking a runner slot from a real slice.
+
+Visual: headless (blocked re-verification: no in-game leg ran this slice - both gap symbols still absent at 7ec3f5b, package bytes unchanged; the adopted standing hosted run 50414302702 is headless and exported no e2e-shots artifact), no frames, no visual claim
+CI: backend=github (adopted standing hosted run 50414302702, ROUTE_DECISION backend=github kind=full runner_label=ubuntu-24.04; no new dispatch this slice; today's availability-aware route dry-run selected ROUTE_BACKEND=github at 15/20 with Sengi at capacity 8/8, Groundbox quota-exhausted, CircleCI token invalid/suspended, Cloudflare platform-ineligible); single backend: no other backend tried
+
+### Verification (fresh, after this section; `topup22-gate/gates-final.log`)
+
+- `verify-sdk-package.py betterdungeons` -> `1/1 package(s) verified`, exit 0 (package 536,805 B, sha above; hosted provenance run 50414302702; `CHECK_EXIT=0`, `FITS_EXIT=0`; tests `66 passed, 0 failed`; clippy 0 warnings; skills gate PASS).
+- `check-slice.py betterdungeons --strict` -> `ok betterdungeons: pin, ladder, both verdicts, notes`, exit 0; `--strict --shots` -> `ok betterdungeons: pin, ladder, both verdicts, notes, shots`, exit 0.
+- `check-e2e-logs.py betterdungeons --strict` -> `logs=40 ok=40 missing-exit=0 bad-exit=0`, exit 0; `betterdungeons-e2e --strict` -> `logs=19 ok=19 missing-exit=0 bad-exit=0`, exit 0.
+- `check-skills.py --notes ports/betterdungeons --strict` -> `SKILLS GATE: PASS`, exit 0; `--vision` and `--ci` on this section -> exit 0 each.
+- `check-e2e-logs.py betterdungeons --strict --shots` -> **exit 1** with `NO-CAPTURE` (the in-game harness has no screenshot call; it launches `--headless` only) and `NO-SHOTS` (green in-game logs but no shots manifest), `shot-problems=2`: the two inherited pre-rule shot problems, disclosed and unchanged - no in-game leg ran this slice, so no frames could be captured.
+- No local build was run (hosted only, no new hosted run); no export cache or screenshot PNGs were created; nothing to clean.
+
+### Coverage after this slice (unchanged from slice 32)
+
+| family | status | proof |
+|---|---|---|
+| `small_dungeon` | tested | standing hosted run 50414302702: PASS EXIT:0, control refusal, SELFTEST EXIT:1 |
+| `skeleton_dungeon`, `zombie_dungeon`, `small_nether_dungeon`, `spider_dungeon` | tested | slice-11 legs; packaged src/content identical to the hosted-proven bytes (sha match) |
+| skeleton/zombie Java processors | tested, one part blocked | `blocked(PieceContext::set_block outside chunk_box)` re-gated this slice, still absent |
+| aggregate tag, `vanilla_dungeon_removal` | tested | slice 7, legs slice 11 |
+| `remove_basalt_columns_feature_in` / `remove_delta_feature_in` tags | blocked | re-gated this slice: 0 yungsapi consumer hits; the jar entries are tags with no consumer |
+| config toggles, `liquid_settings`, `spawn_overrides` | tested | slices 8/9/11 |
+
+## Next slice
+
+**Family:** blocked-symbol re-verification at the next pin (the same two rows) - exhausted at 7ec3f5b (slices 12-33 gated it twenty-two times with identical results); dispatch again only after the pin advances (last measured upstream 2,165 commits ahead, `horizon latest a8813cfb246b`) or a new Gaps/coverage row appears.
+**Exact gap lines:** zombie staircase "`blocked(PieceContext::set_block outside chunk_box)` - parsed + named only"; yungsapi tags "`blocked(yungsapi namespace not owned; consumer modifier absent)`" (slice-33 coverage table).
+**Why it fits the tier:** `tier data` with the deep native half; each unblock is definition/glue data the port already carries parsed and named, so the slice is a surface gate plus, if a symbol lands, wiring the named processor - no new mechanics beyond the definitions.
+**In-game assertion:** gate first with a grep log over the new pin (`PieceContext` write surface in `structure_type.rs`, a `yungsapi` consumer in `surface.json`/SDK). If `set_block` gains an outside-`chunk_box` (or cross-chunk) write: place `betterdungeons:zombie_dungeon`, read back the surface staircase blocks outside the start chunk via `ctl block` (count 0->>=1 of the processor's staircase cells), with the unmodded control refusing the structure and `SELFTEST=1` inverting to `FAIL`/`EXIT:1`.
+
+## Slice 34 — top-up re-gate at 7ec3f5b, twenty-third pass: audit-close (0.2.10 unchanged)
+
+Skills: superpowers/using-superpowers, writing-plans, verification-before-completion; BeautifulRust/rust-best-practices
+
+Pin: Horizon `7ec3f5b46c2cd06bff377e8080bffef3e7edff19` + mixins `e59da9094f0c2fdda6c627fe9eff22dec6a906f0`, launcher 0.2.110. Class `content`, tier `data` with the deep native half. **No package change, no version bump**: the tail Next slice row (blocked-symbol re-verification at the next pin) was re-gated a twenty-third time at the campaign pin; both symbols are still absent and no other Gaps/coverage row is workable. Delivered `betterdungeons.hmod` stays 536,805 B, SHA-256 `38d5aac27c42ca9da6f5632bde9c7d3337e49785eb7531b5f76ccc2f27f35ec7`, version `0.2.10`.
+
+### Gate first (evidence `topup23-gate/`)
+
+- licence-gate exit 0: `betterdungeons: LGPL-3.0-only  status=ported -> dispatchable` (`gates.log`).
+- dispatch-gate exit 0: `betterdungeons: licence -> LGPL-3.0-only: ok` + `betterdungeons: registry -> OURS on main (status=ported): publish an Update, never an Add` (`gates.log`).
+- precheck-mod exit 3 (expected: already ported, continuation only; `gates.log`).
+- Manifest (`package-identity.log`): `version = "0.2.10"`, `[native] horizon = "7ec3f5b46c..."`, mixins `e59da909...`, game 26.3; the `horizon-mod.toml` inside the delivered archive names the same pin and version; port manifest sha256 `490427c7eab79e816957c875e6596d5b102c600e431c740cb691548ff721a107` -> already at the campaign pin, no recut, no bump.
+- Delivered package: 536,805 B, sha above (295 files inside); registry `main` head record `0.2.10` with the same sha (`registry-versions.log`, `gh api contents mods/betterdungeons.toml`), no open PR for the id (`gh pr list -R horizon-rust/horizon-mods --search betterdungeons --state open` -> empty); author repo `AdLf0208/yungs_better_dungeons` PUBLIC default `main` (`registry.log`). The next unused version would be 0.2.11; left unused (no product change).
+- Ownership (`ownership.log`): `opencode api /api/session` joined with `/api/session/active` shows exactly one session titled "betterdungeons topup slice" - this one (`ses_d63d84981ffeAxWITha8xEfwJQ`, active=running, me=true) - so no other live writer owns the port.
+- Route dry-run today (`route-dryrun.log`, `gh-slice.sh route betterdungeons --kind full --dry-run`): `ROUTE_BACKEND=sengi` (`sengi-basic-4-ubuntu-2404`) by availability-aware least utilization - GitHub ready (active 16/20; core 94%), Sengi ready (active 5/8; quota-unverified), Groundbox unavailable (quota-exhausted), CircleCI unavailable (token invalid/suspended), Cloudflare ineligible (platform boundary); eligible loads github 16/20, sengi 5/8; GH active 32 runs / 16 jobs, ledger remaining 372,611. No new dispatch this slice.
+- Pin watch (`pin-watch.log`): the fresh check timed out on today's network (exit 124 after 240 s), so the last recorded measurement stands: `horizon latest a8813cfb246b`, `mixins latest 4b21053b4915`, `PIN MOVED: 2,165 commit(s) ahead`. The campaign pin stays `7ec3f5b` per AGENTS.md; the repin audit is the orchestrator's decision.
+
+### Blocked re-gate at 7ec3f5b, twenty-third pass (`gate-pin-setblock.log`, `gate-pin-yungsapi.log`)
+
+| part | measured at the pin | verdict |
+|---|---|---|
+| `PieceContext::set_block` outside `chunk_box` | SDK `world/structure_type.rs` (sha256 `6a196f8bb2a886bc75f6d3aec6120c4032bfd2511891973b9a5f980736cd7d2b`, unchanged from slice 33): `:291` "The writable box: a `set_block` outside it is dropped silently", `:292` `fn chunk_box`, `:305-307` "A position outside `chunk_box` is skipped silently". Full trait region read (lines 280-340): 13 trait `fn` lines, `set_block` is the only block write, no cross-chunk/forced variant. The engine's `Placing` impl (`native_structure_types.rs`, sha256 `2655bb0bf650fd07db9e5959dabd2078ea4fd7bccfaf679cc968fcd3c04d1f3a`, unchanged) refuses at `:184-190` (`if !self.chunk_box.is_inside(pos) ... return false`) with a second `false` at `:192-193` when the state does not convert; its `:227-229` "cross-chunk placement" note describes the adapter placing pieces across chunks, each piece still writing only inside its own chunk box. | still `blocked(PieceContext::set_block outside chunk_box)` |
+| yungsapi consumer | `surface.json` 0 hits; SDK crates 0 files naming `yungsapi`; 0 consumer hits for `remove_basalt_columns_feature_in`/`remove_delta_feature_in` in the SDK crates and in the pin checkout's crates. The pin checkout's `yungsapi` mentions (6 files: `horizon-port-pack` `legacy_structure_mods/mod.rs`, `pipeline.rs`, `yung.rs`; `horizon-world` `pillars.rs`, `start.rs`, `jigsaw.rs`) are the YUNG jigsaw/element forms the engine already reads, not the two structure tags. Jar side (`YungsBetterDungeons-1.21.1-NeoForge-5.1.4.jar`, 782,160 B, sha256 `61816c3b7c9d92c6b44f93dce87ceb0a22827f20285d5d9c4d10d519d734de04`, `jar-census.log`): 482 entries (389 files), 227 `.nbt` templates, 33 template pools, 12 processor lists, 8 `worldgen/structure` files (5 structure definitions + the aggregate tag + the 2 yungsapi tags), 5 structure sets, 8 loot tables, 5 biome tags, 7 lang files; the only yungsapi-namespaced entries are the two structure tags, each `replace: false`, `values: [betterdungeons:small_nether_dungeon]`. | still `blocked(yungsapi namespace not owned; consumer modifier absent)` |
+
+Neither part is expressible -> no TDD red, no product landed, no `ctl` assertion added; no red or green run id exists for this slice. Harness inspection before any edit (`harness-inspection.log`): every `tools/e2e*.sh` launches `--headless` only; `--offscreen`, `ctl screenshot` and `SHOT_DIR` are absent, so the inherited `NO-CAPTURE` shots gap stays disclosed for the next in-game slice and no harness change is made in this evidence-only slice.
+
+### Hosted evidence (Tier G primary) - standing green run adopted, no new dispatch
+
+Run **50414302702** (`test-pipeline`, `ubuntu-24.04`, conclusion success, created 2026-12-18T23:57:13Z) on branch `test/github-actions-betterdungeons` @ `800f52091aeb604e49ff90667d0708fe0db39ebe`, re-verified this slice (`hosted-adopt.log`, `hosted-logs-quoted.log`): `gh run view` reports conclusion success with headSha `800f520` = `git ls-remote` branch head; the branch's `horizon-mod.toml` (fetched raw) has sha256 `490427c7...` equal to the port's; its `hmod-package-50414302702` artifact was re-downloaded today and its `betterdungeons.hmod` has the delivered sha, while the mirrored manifest carries `PACKAGE_SIZE=536805`, `PACKAGE_SHA256=38d5aac2...`, `BUILD1_SHA256=BUILD2_SHA256=38d5aac2...`, `BUILD_CMP=identical`, `SDK_PIN=7ec3f5b46c...`, `CHECK_EXIT=0`, `FITS_EXIT=0`. Its artifacts are `e2e-logs-50414302702` (19,117 B), `hmod-package-50414302702` (437,066 B), `ladder-logs-50414302702` (3,952 B) - no e2e-shots artifact. The freshly downloaded logs re-read: unit `66 passed; 0 failed` `EXIT:0`; fmt/clippy `EXIT:0` (0 warnings); native build `EXIT:0`; in-game `PASS:` (20 stone bricks, 4 polished andesite, 107 mossy cobblestone, 331 cave air, 1 spawner, 2 chests) + `E2E EXIT:0`; SELFTEST `FAIL: SELFTEST: the dungeon is in the box, so the assertion is alive (selftest, must fail)` + `E2E EXIT:1`. No new dispatch was made: the pin and the package bytes are unchanged, the row was already gated twenty-two times at this pin, and a duplicate run would prove nothing new while taking a runner slot from a real slice.
+
+Visual: headless (blocked re-verification: no in-game leg ran this slice - both gap symbols still absent at 7ec3f5b, package bytes unchanged; the adopted standing hosted run 50414302702 is headless and exported no e2e-shots artifact), no frames, no visual claim
+CI: backend=github (adopted standing hosted run 50414302702, ROUTE_DECISION backend=github kind=full runner_label=ubuntu-24.04; no new dispatch this slice; today's availability-aware route dry-run selected ROUTE_BACKEND=sengi at 5/8 with GitHub ready 16/20 core 94%, Groundbox quota-exhausted, CircleCI token invalid/suspended, Cloudflare platform-ineligible); single backend: no other backend tried
+
+### Verification (fresh, after this section; `topup23-gate/gates-final.log`)
+
+- `verify-sdk-package.py betterdungeons` -> `1/1 package(s) verified`, exit 0 (package 536,805 B, sha above; hosted provenance run 50414302702; `CHECK_EXIT=0`, `FITS_EXIT=0`; tests `66 passed, 0 failed`; clippy 0 warnings; skills gate PASS).
+- `check-slice.py betterdungeons --strict` -> `ok betterdungeons: pin, ladder, both verdicts, notes`, exit 0; `--strict --shots` -> `ok betterdungeons: pin, ladder, both verdicts, notes, shots`, exit 0.
+- `check-e2e-logs.py betterdungeons --strict` -> `logs=40 ok=40 missing-exit=0 bad-exit=0`, exit 0; `betterdungeons-e2e --strict` -> `logs=19 ok=19 missing-exit=0 bad-exit=0`, exit 0.
+- `check-skills.py --notes ports/betterdungeons --strict` -> `SKILLS GATE: PASS`, exit 0; `--vision` (`Visual line valid`, this section) and `--ci` -> exit 0 each.
+- `check-e2e-logs.py betterdungeons --strict --shots` -> **exit 1** with `NO-CAPTURE` (the in-game harness has no screenshot call; it launches `--headless` only) and `NO-SHOTS` (green in-game logs but no shots manifest), `shot-problems=2`: the two inherited pre-rule shot problems, disclosed and unchanged - no in-game leg ran this slice, so no frames could be captured.
+- No local build was run (hosted only, no new hosted run); no export cache or screenshot PNGs were created; nothing to clean.
+
+### Coverage after this slice (unchanged from slice 33)
+
+| family | status | proof |
+|---|---|---|
+| `small_dungeon` | tested | standing hosted run 50414302702: PASS EXIT:0, control refusal, SELFTEST EXIT:1 |
+| `skeleton_dungeon`, `zombie_dungeon`, `small_nether_dungeon`, `spider_dungeon` | tested | slice-11 legs; packaged src/content identical to the hosted-proven bytes (sha match) |
+| skeleton/zombie Java processors | tested, one part blocked | `blocked(PieceContext::set_block outside chunk_box)` re-gated this slice, still absent |
+| aggregate tag, `vanilla_dungeon_removal` | tested | slice 7, legs slice 11 |
+| `remove_basalt_columns_feature_in` / `remove_delta_feature_in` tags | blocked | re-gated this slice: 0 yungsapi consumer hits; the jar entries are tags with no consumer |
+| config toggles, `liquid_settings`, `spawn_overrides` | tested | slices 8/9/11 |
+
+## Next slice
+
+**Family:** blocked-symbol re-verification at the next pin (the same two rows) - exhausted at 7ec3f5b (slices 12-34 gated it twenty-three times with identical results); dispatch again only after the pin advances (last measured upstream 2,165 commits ahead, `horizon latest a8813cfb246b`) or a new Gaps/coverage row appears.
+**Exact gap lines:** zombie staircase "`blocked(PieceContext::set_block outside chunk_box)` - parsed + named only"; yungsapi tags "`blocked(yungsapi namespace not owned; consumer modifier absent)`" (slice-34 coverage table).
+**Why it fits the tier:** `tier data` with the deep native half; each unblock is definition/glue data the port already carries parsed and named, so the slice is a surface gate plus, if a symbol lands, wiring the named processor - no new mechanics beyond the definitions.
+**In-game assertion:** gate first with a grep log over the new pin (`PieceContext` write surface in `structure_type.rs`, a `yungsapi` consumer in `surface.json`/SDK). If `set_block` gains an outside-`chunk_box` (or cross-chunk) write: place `betterdungeons:zombie_dungeon`, read back the surface staircase blocks outside the start chunk via `ctl block` (count 0->>=1 of the processor's staircase cells), with the unmodded control refusing the structure and `SELFTEST=1` inverting to `FAIL`/`EXIT:1`.
+
+## Slice 35 — top-up re-gate at 7ec3f5b, twenty-fourth pass: audit-close (0.2.10 unchanged)
+
+Skills: superpowers/using-superpowers, writing-plans, verification-before-completion; BeautifulRust/rust-best-practices
+
+Pin: Horizon `7ec3f5b46c2cd06bff377e8080bffef3e7edff19` + mixins `e59da9094f0c2fdda6c627fe9eff22dec6a906f0`, launcher 0.2.110. Class `content`, tier `data` with the deep native half. **No package change, no version bump**: the tail Next slice row (blocked-symbol re-verification at the next pin) was re-gated a twenty-fourth time at the campaign pin; both symbols are still absent and no other Gaps/coverage row is workable. Delivered `betterdungeons.hmod` stays 536,805 B, SHA-256 `38d5aac27c42ca9da6f5632bde9c7d3337e49785eb7531b5f76ccc2f27f35ec7`, version `0.2.10`.
+
+### Gate first (evidence `topup24-gate/`)
+
+- licence-gate exit 0: `betterdungeons: LGPL-3.0-only  status=ported -> dispatchable` (`gates.log`).
+- dispatch-gate exit 0: `betterdungeons: licence -> LGPL-3.0-only: ok` + `betterdungeons: registry -> OURS on main (status=ported): publish an Update, never an Add` (`gates.log`).
+- precheck-mod exit 3 (expected: already ported, continuation only; its verdict names "already ported - not a new dispatch", the in-flux worldgen API and the existing registry entry; `gates.log`).
+- Manifest (`package-identity.log`): `version = "0.2.10"`, `[native] horizon = "7ec3f5b46c..."`, mixins `e59da909...`, game 26.3; the `horizon-mod.toml` inside the delivered archive names the same pin and version; port manifest sha256 `490427c7eab79e816957c875e6596d5b102c600e431c740cb691548ff721a107` -> already at the campaign pin, no recut, no bump.
+- Delivered package: 536,805 B, sha above (295 files inside); registry `main` head record `0.2.10` with the same sha (`registry.log`, `gh api contents mods/betterdungeons.toml`: `kind = "native-mod"`, `name = "YUNG's Better Dungeons"`, `owners = ["AdLf0208"]`), no open PR for the id (`gh pr list -R horizon-rust/horizon-mods --search betterdungeons --state open` -> empty); author repo `AdLf0208/yungs_better_dungeons` PUBLIC default `main`. The next unused version would be 0.2.11; left unused (no product change).
+- Ownership (`ownership.log`): `opencode api /api/session` joined with `/api/session/active` shows exactly one session titled "betterdungeons topup slice" - this one (`ses_d63cecb73ffel2UmrzbQp3nG75`, active=running, me=true) - so no other live writer owns the port (50 active sessions total).
+- Route dry-run today (`route-dryrun.log`, `gh-slice.sh route betterdungeons --kind full --dry-run`): `ROUTE_BACKEND=sengi` (`sengi-basic-4-ubuntu-2404`) by availability-aware least utilization - GitHub ready (active 17/20; core 89%), Sengi ready (active 5/8; quota-unverified), Groundbox unavailable (quota-exhausted: free_minutes_left=0, wallet_micros=-693), CircleCI unavailable (token invalid/suspended), Cloudflare ineligible (platform boundary); eligible loads github 17/20, sengi 5/8; GH active 28 runs / 17 jobs (16 hosted runs, 5 third-party), ledger remaining 372,611. No new dispatch this slice.
+- Pin watch (`pin-watch.log`): the fresh check timed out on today's network (exit 124 after 180 s), so the last recorded measurement stands: `horizon latest a8813cfb246b`, `mixins latest 4b21053b4915`, `PIN MOVED: 2,165 commit(s) ahead`. The campaign pin stays `7ec3f5b` per AGENTS.md; the repin audit is the orchestrator's decision.
+
+### Blocked re-gate at 7ec3f5b, twenty-fourth pass (`gate-pin-setblock.log`, `gate-pin-yungsapi.log`)
+
+| part | measured at the pin | verdict |
+|---|---|---|
+| `PieceContext::set_block` outside `chunk_box` | SDK `world/structure_type.rs` (sha256 `6a196f8bb2a886bc75f6d3aec6120c4032bfd2511891973b9a5f980736cd7d2b`, unchanged from slice 34): `:291` "The writable box: a `set_block` outside it is dropped silently", `:292` `fn chunk_box`, `:305-307` "A position outside `chunk_box` is skipped silently". Full trait region read (lines 280-340): 13 trait `fn` lines (14 `fn` matches including the free `structure_type_declarations`), `set_block` is the only block write, no cross-chunk/forced variant. The engine's `Placing` impl (`native_structure_types.rs`, sha256 `2655bb0bf650fd07db9e5959dabd2078ea4fd7bccfaf679cc968fcd3c04d1f3a`, unchanged) refuses at `:184-190` (`if !self.chunk_box.is_inside(pos) ... return false`) with a second `false` at `:192-193` when the state does not convert; its `:227-229` "cross-chunk placement" note describes the adapter placing pieces across chunks, each piece still writing only inside its own chunk box. | still `blocked(PieceContext::set_block outside chunk_box)` |
+| yungsapi consumer | `surface.json` 0 hits; SDK crates 0 files naming `yungsapi`; 0 consumer hits for `remove_basalt_columns_feature_in`/`remove_delta_feature_in` in the SDK crates and in the pin checkout's crates. The pin checkout's `yungsapi` mentions (6 files: `horizon-port-pack` `legacy_structure_mods/mod.rs`, `pipeline.rs`, `yung.rs`; `horizon-world` `pillars.rs`, `start.rs`, `jigsaw.rs`) are the YUNG jigsaw/element forms the engine already reads, not the two structure tags. Jar side (`YungsBetterDungeons-1.21.1-NeoForge-5.1.4.jar`, 782,160 B, sha256 `61816c3b7c9d92c6b44f93dce87ceb0a22827f20285d5d9c4d10d519d734de04`, `jar-census.log`): 482 entries (389 files), 227 `.nbt` templates, 33 template pools, 12 processor lists, 8 `worldgen/structure` files (5 structure definitions + the aggregate tag + the 2 yungsapi tags), 5 structure sets, 8 loot tables, 5 biome tags, 7 lang files; the only yungsapi-namespaced entries are the two structure tags, each `replace: false`, `values: [betterdungeons:small_nether_dungeon]`. | still `blocked(yungsapi namespace not owned; consumer modifier absent)` |
+
+Neither part is expressible -> no TDD red, no product landed, no `ctl` assertion added; no red or green run id exists for this slice. Harness inspection before any edit (`harness-inspection.log`): every `tools/e2e*.sh` launches `--headless` only; `--offscreen`, `ctl screenshot` and `SHOT_DIR` are absent (the two "screenshot" matches are comments saying no screenshot oracle is claimed), so the inherited `NO-CAPTURE` shots gap stays disclosed for the next in-game slice and no harness change is made in this evidence-only slice.
+
+### Hosted evidence (Tier G primary) - standing green run adopted, no new dispatch
+
+Run **50414302702** (`test-pipeline`, `ubuntu-24.04`, conclusion success, created 2026-12-18T23:57:13Z) on branch `test/github-actions-betterdungeons` @ `800f52091aeb604e49ff90667d0708fe0db39ebe`, re-verified this slice (`hosted-adopt.log`): `gh run view` reports conclusion success with headSha `800f520` = `git ls-remote` branch head; its two jobs are `ladder (fmt/test/clippy): success` and `e2e (install/prepare/native-build + tools/e2e.sh): success`; the branch's `horizon-mod.toml` (fetched raw via the contents API) has sha256 `490427c7...` equal to the port's; its artifacts are `e2e-logs-50414302702` (19,117 B), `hmod-package-50414302702` (437,066 B), `ladder-logs-50414302702` (3,952 B) - no e2e-shots artifact. The mirrored run record (`ports/_shared/evidence/github-actions-probes/betterdungeons/run-50414302702/`) re-read: `package-manifest.txt` carries `PACKAGE_SIZE=536805`, `PACKAGE_SHA256=38d5aac2...`, `BUILD1_SHA256=BUILD2_SHA256=38d5aac2...`, `BUILD_CMP=identical`, `SDK_PIN=7ec3f5b46c...`, `CHECK_EXIT=0`, `FITS_EXIT=0`; `verdict.txt` records `JOBS ladder=success e2e=success`, the in-game `PASS:` line (20 stone bricks, 4 polished andesite, 107 mossy cobblestone, 331 cave air, 1 spawner, 2 chests) + `E2E EXIT:0`, and the SELFTEST `FAIL: SELFTEST: the dungeon is in the box, so the assertion is alive (selftest, must fail)` + `E2E EXIT:1`; the ladder logs carry unit `66 passed; 0 failed` `EXIT:0` and fmt/clippy `EXIT:0` (0 warnings); the native build log `native-7ec3f5b-dff0aa8601a8 built and selected for its instance.` `EXIT:0`. No new dispatch was made: the pin and the package bytes are unchanged, the row was already gated twenty-three times at this pin, and a duplicate run would prove nothing new while taking a runner slot from a real slice.
+
+Visual: headless (blocked re-verification: no in-game leg ran this slice - both gap symbols still absent at 7ec3f5b, package bytes unchanged; the adopted standing hosted run 50414302702 is headless and exported no e2e-shots artifact), no frames, no visual claim
+CI: backend=github (adopted standing hosted run 50414302702, ROUTE_DECISION backend=github kind=full runner_label=ubuntu-24.04; no new dispatch this slice; today's availability-aware route dry-run selected ROUTE_BACKEND=sengi at 5/8 with GitHub ready 17/20 core 89%, Groundbox quota-exhausted, CircleCI token invalid/suspended, Cloudflare platform-ineligible); single backend: no other backend tried
+
+### Verification (fresh, after this section; `topup24-gate/gates-final.log`)
+
+- `verify-sdk-package.py betterdungeons` -> `1/1 package(s) verified`, exit 0 (package 536,805 B, sha above; hosted provenance run 50414302702; `CHECK_EXIT=0`, `FITS_EXIT=0`; tests `66 passed, 0 failed`; clippy 0 warnings; skills gate PASS).
+- `check-slice.py betterdungeons --strict` -> `ok betterdungeons: pin, ladder, both verdicts, notes`, exit 0; `--strict --shots` -> `ok betterdungeons: pin, ladder, both verdicts, notes, shots`, exit 0.
+- `check-e2e-logs.py betterdungeons --strict` -> `logs=40 ok=40 missing-exit=0 bad-exit=0`, exit 0.
+- `check-skills.py --notes ports/betterdungeons --strict` -> `SKILLS GATE: PASS`, exit 0; `--vision` on this notes file and on the slice report -> `Visual line valid` exit 0 each; `--ci` on both -> exit 0 each.
+- `check-e2e-logs.py betterdungeons --strict --shots` -> **exit 1** with `NO-CAPTURE` (the in-game harness has no screenshot call; it launches `--headless` only) and `NO-SHOTS` (green in-game logs but no shots manifest), `shot-problems=2`: the two inherited pre-rule shot problems, disclosed and unchanged - no in-game leg ran this slice, so no frames could be captured.
+- No local build was run (hosted only, no new hosted run); no export cache or screenshot PNGs were created; nothing to clean.
+
+### Coverage after this slice (unchanged from slice 34)
+
+| family | status | proof |
+|---|---|---|
+| `small_dungeon` | tested | standing hosted run 50414302702: PASS EXIT:0, control refusal, SELFTEST EXIT:1 |
+| `skeleton_dungeon`, `zombie_dungeon`, `small_nether_dungeon`, `spider_dungeon` | tested | slice-11 legs; packaged src/content identical to the hosted-proven bytes (sha match) |
+| skeleton/zombie Java processors | tested, one part blocked | `blocked(PieceContext::set_block outside chunk_box)` re-gated this slice, still absent |
+| aggregate tag, `vanilla_dungeon_removal` | tested | slice 7, legs slice 11 |
+| `remove_basalt_columns_feature_in` / `remove_delta_feature_in` tags | blocked | re-gated this slice: 0 yungsapi consumer hits; the jar entries are tags with no consumer |
+| config toggles, `liquid_settings`, `spawn_overrides` | tested | slices 8/9/11 |
+
+## Next slice
+
+**Family:** blocked-symbol re-verification at the next pin (the same two rows) - exhausted at 7ec3f5b (slices 12-35 gated it twenty-four times with identical results); dispatch again only after the pin advances (last measured upstream 2,165 commits ahead, `horizon latest a8813cfb246b`) or a new Gaps/coverage row appears.
+**Exact gap lines:** zombie staircase "`blocked(PieceContext::set_block outside chunk_box)` - parsed + named only"; yungsapi tags "`blocked(yungsapi namespace not owned; consumer modifier absent)`" (slice-35 coverage table).
+**Why it fits the tier:** `tier data` with the deep native half; each unblock is definition/glue data the port already carries parsed and named, so the slice is a surface gate plus, if a symbol lands, wiring the named processor - no new mechanics beyond the definitions.
+**In-game assertion:** gate first with a grep log over the new pin (`PieceContext` write surface in `structure_type.rs`, a `yungsapi` consumer in `surface.json`/SDK). If `set_block` gains an outside-`chunk_box` (or cross-chunk) write: place `betterdungeons:zombie_dungeon`, read back the surface staircase blocks outside the start chunk via `ctl block` (count 0->>=1 of the processor's staircase cells), with the unmodded control refusing the structure and `SELFTEST=1` inverting to `FAIL`/`EXIT:1`.
+
+## Slice 36 — top-up re-gate at 7ec3f5b, twenty-fifth pass: audit-close (0.2.10 unchanged)
+
+Skills: superpowers/using-superpowers, writing-plans, verification-before-completion; BeautifulRust/rust-best-practices
+
+Pin: Horizon `7ec3f5b46c2cd06bff377e8080bffef3e7edff19` + mixins `e59da9094f0c2fdda6c627fe9eff22dec6a906f0`, launcher 0.2.110. Class `content`, tier `data` with the deep native half. **No package change, no version bump**: the tail Next slice row (blocked-symbol re-verification at the next pin) was re-gated a twenty-fifth time at the campaign pin; both symbols are still absent and no other Gaps/coverage row is workable. Delivered `betterdungeons.hmod` stays 536,805 B, SHA-256 `38d5aac27c42ca9da6f5632bde9c7d3337e49785eb7531b5f76ccc2f27f35ec7`, version `0.2.10`.
+
+### Gate first (evidence `topup25-gate/`)
+
+- licence-gate exit 0: `betterdungeons: LGPL-3.0-only  status=ported -> dispatchable` (`gates.log`).
+- dispatch-gate exit 0: `betterdungeons: licence -> LGPL-3.0-only: ok` + `betterdungeons: registry -> OURS on main (status=ported): publish an Update, never an Add` (`gates.log`).
+- precheck-mod exit 3 (expected: already ported, continuation only; its verdict names "already ported - not a new dispatch" and the existing registry entry; `gates.log`).
+- Manifest (`package-identity.log`): `version = "0.2.10"`, `[native] horizon = "7ec3f5b46c..."`, mixins `e59da909...`, game 26.3; the `horizon-mod.toml` inside the delivered archive names the same pin and version; port manifest sha256 `490427c7eab79e816957c875e6596d5b102c600e431c740cb691548ff721a107` -> already at the campaign pin, no recut, no bump.
+- Delivered package: 536,805 B, sha above (295 files inside); registry `main` head record `0.2.10` with the same sha (`registry.log`, `gh api contents mods/betterdungeons.toml`: `kind = "native-mod"`, `name = "YUNG's Better Dungeons"`, `owners = ["AdLf0208"]`), no open PR for the id (`gh pr list -R horizon-rust/horizon-mods --search betterdungeons --state open` -> empty); author repo `AdLf0208/yungs_better_dungeons` PUBLIC default `main`. The next unused version would be 0.2.11; left unused (no product change).
+- Ownership (`ownership.log`): `GET /api/session` joined with `GET /api/session/active` shows exactly one session titled "betterdungeons topup slice" - this one (`ses_d63c56e1cffeFgizayHPEtHHFf`, active=True, 52 active sessions total) - so no other live writer owns the port.
+- Route dry-run today (`route-dryrun.log`, `gh-slice.sh route betterdungeons --kind full --dry-run`): availability-aware least-utilization selected `ROUTE_BACKEND=sengi` (`sengi-basic-4-ubuntu-2404`) - GitHub ready (active 19/20; core 84%), Sengi ready (active 7/8; connection-confirmed, quota-unverified), Groundbox unavailable (quota-exhausted: free_minutes_left=0, wallet_micros=-693), CircleCI unavailable (token invalid/suspended), Cloudflare ineligible (platform boundary); eligible loads github 19/20, sengi 7/8; GH active 26 runs / 19 jobs (15 hosted runs, 4 third-party), ledger remaining 372,611. No new dispatch this slice.
+- Pin watch (`pin-watch.log`): the fresh check timed out on today's network (exit 124 after 180 s), so the last recorded measurement stands: `horizon latest a8813cfb246b`, `mixins latest 4b21053b4915`, `PIN MOVED: 2,165 commit(s) ahead`. The campaign pin stays `7ec3f5b` per AGENTS.md; the repin audit is the orchestrator's decision.
+
+### Blocked re-gate at 7ec3f5b, twenty-fifth pass (`gate-pin-setblock.log`, `gate-pin-yungsapi.log`)
+
+| part | measured at the pin | verdict |
+|---|---|---|
+| `PieceContext::set_block` outside `chunk_box` | SDK `world/structure_type.rs` (sha256 `6a196f8bb2a886bc75f6d3aec6120c4032bfd2511891973b9a5f980736cd7d2b`, unchanged from slice 35): `:291` "The writable box: a `set_block` outside it is dropped silently", `:292` `fn chunk_box`, `:305-307` "A position outside `chunk_box` is skipped silently". Full trait region read (lines 280-345): 13 trait `fn` lines, `set_block` is the only block write, no cross-chunk/forced variant. The engine's `Placing` impl (`native_structure_types.rs`, sha256 `2655bb0bf650fd07db9e5959dabd2078ea4fd7bccfaf679cc968fcd3c04d1f3a`, unchanged) refuses at `:184-190` (`if !self.chunk_box.is_inside(pos) ... return false`) with a second `false` when the state does not convert; its `:227-229` "cross-chunk placement" note describes the adapter placing pieces across chunks, each piece still writing only inside its own chunk box. Doc and code agree. | still `blocked(PieceContext::set_block outside chunk_box)` |
+| yungsapi consumer | `surface.json` 0 hits; SDK crates 0 files naming `yungsapi`; 0 consumer hits for `remove_basalt_columns_feature_in`/`remove_delta_feature_in` in the SDK crates and in the pin checkout's crates. The pin checkout's `yungsapi` mentions (6 files: `horizon-port-pack` `legacy_structure_mods/mod.rs`, `pipeline.rs`, `yung.rs`; `horizon-world` `pillars.rs`, `start.rs`, `jigsaw.rs`) are the YUNG jigsaw/element forms the engine already reads, not the two structure tags. Jar side (`YungsBetterDungeons-1.21.1-NeoForge-5.1.4.jar`, 782,160 B, sha256 `61816c3b7c9d92c6b44f93dce87ceb0a22827f20285d5d9c4d10d519d734de04`, `jar-census.log`): 482 file entries, 227 `.nbt` templates, 33 template pools, 12 processor lists, 5 `worldgen/structure` definitions, 5 structure sets, 8 loot tables, 5 biome has_structure tags, 3 structure tags (the aggregate tag + the 2 yungsapi tags), 7 lang files, 2 biome modifiers; the only yungsapi-namespaced entries are the two structure tags, each `replace: false`, `values: [betterdungeons:small_nether_dungeon]`. | still `blocked(yungsapi namespace not owned; consumer modifier absent)` |
+
+Neither part is expressible -> no TDD red, no product landed, no `ctl` assertion added; no red or green run id exists for this slice. Harness inspection before any edit (`harness-inspection.log`): every `tools/e2e*.sh` launches `--headless` only; `--offscreen`, `ctl screenshot` and `SHOT_DIR` are absent (the "screenshot" matches are comments saying no screenshot oracle is claimed), so the inherited `NO-CAPTURE` shots gap stays disclosed for the next in-game slice and no harness change is made in this evidence-only slice.
+
+### Hosted evidence (Tier G primary) - standing green run adopted, no new dispatch
+
+Run **50414302702** (`test-pipeline`, `ubuntu-24.04`, conclusion success, created 2026-12-18T23:57:13Z) on branch `test/github-actions-betterdungeons` @ `800f52091aeb604e49ff90667d0708fe0db39ebe`, re-verified this slice (`hosted-adopt.log`): `gh run view` reports conclusion success with headSha `800f520` = `git ls-remote` branch head; its two jobs are `ladder (fmt/test/clippy): success` and `e2e (install/prepare/native-build + tools/e2e.sh): success`; the branch's `horizon-mod.toml` (fetched raw via the contents API) has sha256 `490427c7...` equal to the port's. The mirrored run record (`ports/_shared/evidence/github-actions-probes/betterdungeons/run-50414302702/`) re-read: `package-manifest.txt` carries `PACKAGE_SIZE=536805`, `PACKAGE_SHA256=38d5aac2...`, `BUILD1_SHA256=BUILD2_SHA256=38d5aac2...`, `BUILD_CMP=identical`, `SDK_PIN=7ec3f5b46c...`, `CHECK_EXIT=0`, `FITS_EXIT=0`; `verdict.txt` records `JOBS ladder=success e2e=success`, the in-game `PASS:` line (20 stone bricks, 4 polished andesite, 107 mossy cobblestone, 331 cave air, 1 spawner, 2 chests) + `E2E EXIT:0`, and the SELFTEST `FAIL: SELFTEST: the dungeon is in the box, so the assertion is alive (selftest, must fail)` + `E2E EXIT:1`; the ladder logs carry unit `66 passed; 0 failed` `EXIT:0` and fmt/clippy `EXIT:0` (0 warnings); the native build log `native-7ec3f5b-dff0aa8601a8 built and selected for its instance.` `EXIT:0`. Its artifacts are `e2e-logs-50414302702` (19,117 B), `hmod-package-50414302702` (437,066 B), `ladder-logs-50414302702` (3,952 B) - no e2e-shots artifact. No new dispatch was made: the pin and the package bytes are unchanged, the row was already gated twenty-four times at this pin, and a duplicate run would prove nothing new while taking a runner slot from a real slice.
+
+Visual: headless (blocked re-verification: no in-game leg ran this slice - both gap symbols still absent at 7ec3f5b, package bytes unchanged; the adopted standing hosted run 50414302702 is headless and exported no e2e-shots artifact), no frames, no visual claim
+CI: backend=github (adopted standing hosted run 50414302702, ROUTE_DECISION backend=github kind=full runner_label=ubuntu-24.04; no new dispatch this slice; today's availability-aware route dry-run selected ROUTE_BACKEND=sengi at 7/8 with GitHub ready 19/20 core 84%, Groundbox quota-exhausted, CircleCI token invalid/suspended, Cloudflare platform-ineligible); single backend: no other backend tried
+
+### Verification (fresh, after this section; `topup25-gate/gates-final.log`)
+
+- `verify-sdk-package.py betterdungeons` -> `1/1 package(s) verified`, exit 0 (package 536,805 B, sha above; hosted provenance run 50414302702; `CHECK_EXIT=0`, `FITS_EXIT=0`; tests `66 passed, 0 failed`; clippy 0 warnings; skills gate PASS).
+- `check-slice.py betterdungeons --strict` -> `ok betterdungeons: pin, ladder, both verdicts, notes`, exit 0; `--strict --shots` -> `ok betterdungeons: pin, ladder, both verdicts, notes, shots`, exit 0.
+- `check-e2e-logs.py betterdungeons --strict` -> `logs=40 ok=40 missing-exit=0 bad-exit=0`, exit 0.
+- `check-skills.py --notes ports/betterdungeons --strict` -> `SKILLS GATE: PASS`, exit 0; `--vision` on this notes file -> `Visual line valid (mod=betterdungeons)`, exit 0; `--ci` -> `CI backend line valid`, exit 0.
+- `check-e2e-logs.py betterdungeons --strict --shots` -> **exit 1** with `NO-CAPTURE` (the in-game harness has no screenshot call; it launches `--headless` only) and `NO-SHOTS` (green in-game logs but no shots manifest), `shot-problems=2`: the two inherited pre-rule shot problems, disclosed and unchanged - no in-game leg ran this slice, so no frames could be captured.
+- No local build was run (hosted only, no new hosted run); no export cache or screenshot PNGs were created; nothing to clean.
+
+### Coverage after this slice (unchanged from slice 35)
+
+| family | status | proof |
+|---|---|---|
+| `small_dungeon` | tested | standing hosted run 50414302702: PASS EXIT:0, control refusal, SELFTEST EXIT:1 |
+| `skeleton_dungeon`, `zombie_dungeon`, `small_nether_dungeon`, `spider_dungeon` | tested | slice-11 legs; packaged src/content identical to the hosted-proven bytes (sha match) |
+| skeleton/zombie Java processors | tested, one part blocked | `blocked(PieceContext::set_block outside chunk_box)` re-gated this slice, still absent |
+| aggregate tag, `vanilla_dungeon_removal` | tested | slice 7, legs slice 11 |
+| `remove_basalt_columns_feature_in` / `remove_delta_feature_in` tags | blocked | re-gated this slice: 0 yungsapi consumer hits; the jar entries are tags with no consumer |
+| config toggles, `liquid_settings`, `spawn_overrides` | tested | slices 8/9/11 |
+
+## Next slice
+
+**Family:** blocked-symbol re-verification at the next pin (the same two rows) - exhausted at 7ec3f5b (slices 12-36 gated it twenty-five times with identical results); dispatch again only after the pin advances (last measured upstream 2,165 commits ahead, `horizon latest a8813cfb246b`) or a new Gaps/coverage row appears.
+**Exact gap lines:** zombie staircase "`blocked(PieceContext::set_block outside chunk_box)` - parsed + named only"; yungsapi tags "`blocked(yungsapi namespace not owned; consumer modifier absent)`" (slice-36 coverage table).
+**Why it fits the tier:** `tier data` with the deep native half; each unblock is definition/glue data the port already carries parsed and named, so the slice is a surface gate plus, if a symbol lands, wiring the named processor - no new mechanics beyond the definitions.
+**In-game assertion:** gate first with a grep log over the new pin (`PieceContext` write surface in `structure_type.rs`, a `yungsapi` consumer in `surface.json`/SDK). If `set_block` gains an outside-`chunk_box` (or cross-chunk) write: place `betterdungeons:zombie_dungeon`, read back the surface staircase blocks outside the start chunk via `ctl block` (count 0->>=1 of the processor's staircase cells), with the unmodded control refusing the structure and `SELFTEST=1` inverting to `FAIL`/`EXIT:1`.
+
+## Slice 37 — top-up re-gate at 7ec3f5b, twenty-sixth pass: audit-close (0.2.10 unchanged)
+
+Skills: superpowers/using-superpowers, writing-plans, verification-before-completion; BeautifulRust/rust-best-practices
+
+Pin: Horizon `7ec3f5b46c2cd06bff377e8080bffef3e7edff19` + mixins `e59da9094f0c2fdda6c627fe9eff22dec6a906f0`, launcher 0.2.110. Class `content`, tier `data` with the deep native half. **No package change, no version bump**: the tail Next slice row (blocked-symbol re-verification at the next pin) was re-gated a twenty-sixth time at the campaign pin; both symbols are still absent and no other Gaps/coverage row is workable. Delivered `betterdungeons.hmod` stays 536,805 B, SHA-256 `38d5aac27c42ca9da6f5632bde9c7d3337e49785eb7531b5f76ccc2f27f35ec7`, version `0.2.10`.
+
+### Gate first (evidence `topup26-gate/`)
+
+- licence-gate exit 0: `betterdungeons: LGPL-3.0-only  status=ported -> dispatchable` (`gates.log`).
+- dispatch-gate exit 0: `betterdungeons: licence -> LGPL-3.0-only: ok` + `betterdungeons: registry -> OURS on main (status=ported): publish an Update, never an Add` (`gates.log`).
+- precheck-mod exit 3 (expected: already ported, continuation only - its verdict names "already ported - not a new dispatch" and "already in the horizon-mods registry"; `gates.log`).
+- Manifest (`package-identity.log`): `version = "0.2.10"`, `[native] horizon = "7ec3f5b46c..."`, mixins `e59da909...`, game 26.3; the `horizon-mod.toml` inside the delivered archive names the same pin and version; port manifest sha256 `490427c7eab79e816957c875e6596d5b102c600e431c740cb691548ff721a107` -> already at the campaign pin, no recut, no bump.
+- Delivered package: 536,805 B, sha above (295 files inside); registry `main` head record `0.2.10` with the same sha (`registry.log`; `kind = "native-mod"`, `name = "YUNG's Better Dungeons"`, `owners = ["AdLf0208"]`), no open PR for the id (`gh pr list -R horizon-rust/horizon-mods --search betterdungeons --state open` -> empty); author repo `AdLf0208/yungs_better_dungeons` PUBLIC default `main`. The next unused version would be 0.2.11; left unused (no product change).
+- Ownership (`ownership.log`): `GET /api/session` joined with `GET /api/session/active` - exactly one betterdungeons-titled session is live: this one (`ses_d63bae2a5ffe16EVYW45QrJElF`, running, me=true); the slice-36 session (`ses_d63c56e1cffe...`) is no longer active; 50 sessions total, 51 active entries -> no other live writer owns the port.
+- Route dry-run today (`route-dryrun.log`, `gh-slice.sh route betterdungeons --kind full --dry-run`): availability-aware least-utilization selected `ROUTE_BACKEND=sengi` (`sengi-basic-4-ubuntu-2404`, active 5/8) - GitHub ready (active 17/20; core 79%), Sengi ready (connection-confirmed, quota-unverified), Groundbox unavailable (quota-exhausted: free_minutes_left=0, wallet_micros=-693), CircleCI unavailable (token invalid/suspended), Cloudflare ineligible (platform boundary); eligible loads github 17/20, sengi 5/8; GH active 29 runs / 17 jobs (15 hosted, 3 third-party), ledger remaining 372,611. No new dispatch this slice.
+- Pin watch (`pin-watch.log`): the fresh check timed out on today's network (exit 124 after 180 s), so the last recorded measurement stands: `horizon latest a8813cfb246b`, `mixins latest 4b21053b4915`, `PIN MOVED: 2,165 commit(s) ahead`. The campaign pin stays `7ec3f5b` per AGENTS.md; the repin audit is the orchestrator's decision.
+
+### Blocked re-gate at 7ec3f5b, twenty-sixth pass (`gate-pin-setblock.log`, `gate-pin-yungsapi.log`)
+
+| part | measured at the pin | verdict |
+|---|---|---|
+| `PieceContext::set_block` outside `chunk_box` | SDK `world/structure_type.rs` (sha256 `6a196f8bb2a886bc75f6d3aec6120c4032bfd2511891973b9a5f980736cd7d2b`, unchanged): `:291` "The writable box: a `set_block` outside it is dropped silently", `:292` `fn chunk_box`, `:305-307` "A position outside `chunk_box` is skipped silently". Trait region read: `set_block` is the only block write, no cross-chunk/forced variant. The engine's `Placing` impl (`native_structure_types.rs`, sha256 `2655bb0bf650fd07db9e5959dabd2078ea4fd7bccfaf679cc968fcd3c04d1f3a`, unchanged) refuses at `:184-190` (`if !self.chunk_box.is_inside(pos) ... return false`) with a second `false` at `:192-193` when the state does not convert; its `:227-229` "cross-chunk placement" note describes the adapter placing pieces across chunks, each piece still writing only inside its own chunk box. Doc and code agree. | still `blocked(PieceContext::set_block outside chunk_box)` |
+| yungsapi consumer | `surface.json` 0 hits; SDK crates 0 files naming `yungsapi`; 0 consumer hits for `remove_basalt_columns_feature_in`/`remove_delta_feature_in` in the SDK crates and in the pin checkout's crates. The pin checkout's `yungsapi` mentions (6 files: `horizon-port-pack` `legacy_structure_mods/mod.rs`, `pipeline.rs`, `yung.rs`; `horizon-world` `pillars.rs`, `start.rs`, `jigsaw.rs`) are the YUNG jigsaw/element forms the engine already reads, not the two structure tags. Jar side (`YungsBetterDungeons-1.21.1-NeoForge-5.1.4.jar`, 782,160 B, sha256 `61816c3b7c9d92c6b44f93dce87ceb0a22827f20285d5d9c4d10d519d734de04`, `jar-census.log`): 482 entries (389 files, 93 dirs), 227 `.nbt` templates, 33 template pools, 12 processor lists, 5 `worldgen/structure` definitions, 5 structure sets, 8 loot tables, 5 biome has_structure tags, 3 structure tags (the aggregate tag + the 2 yungsapi tags), 7 lang files, 2 biome modifiers; the only yungsapi-namespaced files are the two structure tags, each `replace: false`, `values: [betterdungeons:small_nether_dungeon]`. | still `blocked(yungsapi namespace not owned; consumer modifier absent)` |
+
+Neither part is expressible -> no TDD red, no product landed, no `ctl` assertion added; no red or green run id exists for this slice. Harness inspection before any edit (`harness-inspection.log`): every `tools/e2e*.sh` launches `--headless` only; `--offscreen`, `ctl screenshot` and `SHOT_DIR` are absent (the "screenshot" matches are comments saying no screenshot oracle is claimed), so the inherited `NO-CAPTURE` shots gap stays disclosed for the next in-game slice and no harness change is made in this evidence-only slice.
+
+### Hosted evidence (Tier G primary) - standing green run adopted, no new dispatch
+
+Run **50414302702** (`test-pipeline`, `ubuntu-24.04`, conclusion success, created 2026-12-18T23:57:13Z) on branch `test/github-actions-betterdungeons` @ `800f52091aeb604e49ff90667d0708fe0db39ebe`, re-verified this slice (`hosted-adopt.log`): `gh run view` reports conclusion success with headSha `800f520` = `git ls-remote` branch head; its two jobs are `ladder (fmt/test/clippy): success` and `e2e (install/prepare/native-build + tools/e2e.sh): success`. The mirrored run record (`ports/_shared/evidence/github-actions-probes/betterdungeons/run-50414302702/`) re-read: `package-manifest.txt` carries `PACKAGE_SIZE=536805`, `PACKAGE_SHA256=38d5aac2...`, `BUILD1_SHA256=BUILD2_SHA256=38d5aac2...`, `BUILD_CMP=identical`, `SDK_PIN=7ec3f5b46c...`, `CHECK_EXIT=0`, `FITS_EXIT=0`; `verdict.txt` records `JOBS ladder=success e2e=success`, the in-game `PASS:` line (20 stone bricks, 4 polished andesite, 107 mossy cobblestone, 331 cave air, 1 spawner, 2 chests) + `E2E EXIT:0`, and the SELFTEST `FAIL: SELFTEST: the dungeon is in the box, so the assertion is alive (selftest, must fail)` + `E2E EXIT:1`; the ladder logs carry unit `66 passed; 0 failed` `EXIT:0` and fmt/clippy `EXIT:0` (0 warnings); the native build log `native-7ec3f5b-dff0aa8601a8 built and selected for its instance.` `EXIT:0`. No e2e-shots artifact was exported (headless harness). No new dispatch was made: the pin and the package bytes are unchanged, the row was already gated twenty-five times at this pin, and a duplicate run would prove nothing new while taking a runner slot from a real slice.
+
+Visual: headless (blocked re-verification: no in-game leg ran this slice - both gap symbols still absent at 7ec3f5b, package bytes unchanged; the adopted standing hosted run 50414302702 is headless and exported no e2e-shots artifact), no frames, no visual claim
+CI: backend=github (adopted standing hosted run 50414302702, ROUTE_DECISION backend=github kind=full runner_label=ubuntu-24.04; no new dispatch this slice; today's availability-aware route dry-run selected ROUTE_BACKEND=sengi at 5/8 with GitHub ready 17/20 core 79%, Groundbox quota-exhausted, CircleCI token invalid/suspended, Cloudflare platform-ineligible); single backend: no other backend tried
+
+### Verification (fresh, after this section; `topup26-gate/gates-final.log`)
+
+- `verify-sdk-package.py betterdungeons` -> `1/1 package(s) verified`, exit 0 (package 536,805 B, sha above; hosted provenance run 50414302702; `CHECK_EXIT=0`, `FITS_EXIT=0`; tests `66 passed, 0 failed`; clippy 0 warnings; skills gate PASS).
+- `check-slice.py betterdungeons --strict` -> `ok betterdungeons: pin, ladder, both verdicts, notes`, exit 0; `--strict --shots` -> `ok betterdungeons: pin, ladder, both verdicts, notes, shots`, exit 0.
+- `check-e2e-logs.py betterdungeons --strict` -> `logs=40 ok=40 missing-exit=0 bad-exit=0`, exit 0.
+- `check-skills.py --notes ports/betterdungeons --strict` -> `SKILLS GATE: PASS`, exit 0; `--vision` on this notes file -> `Visual line valid (mod=betterdungeons)`, exit 0; `--ci` -> `CI backend line valid`, exit 0.
+- `check-e2e-logs.py betterdungeons --strict --shots` -> **exit 1** with `NO-CAPTURE` (the in-game harness has no screenshot call; it launches `--headless` only) and `NO-SHOTS` (green in-game logs but no shots manifest), `shot-problems=2`: the two inherited pre-rule shot problems, disclosed and unchanged - no in-game leg ran this slice, so no frames could be captured.
+- No local build was run (hosted only, no new hosted run); no export cache or screenshot PNGs were created; nothing to clean.
+
+### Coverage after this slice (unchanged from slice 36)
+
+| family | status | proof |
+|---|---|---|
+| `small_dungeon` | tested | standing hosted run 50414302702: PASS EXIT:0, control refusal, SELFTEST EXIT:1 |
+| `skeleton_dungeon`, `zombie_dungeon`, `small_nether_dungeon`, `spider_dungeon` | tested | slice-11 legs; packaged src/content identical to the hosted-proven bytes (sha match) |
+| skeleton/zombie Java processors | tested, one part blocked | `blocked(PieceContext::set_block outside chunk_box)` re-gated this slice, still absent |
+| aggregate tag, `vanilla_dungeon_removal` | tested | slice 7, legs slice 11 |
+| `remove_basalt_columns_feature_in` / `remove_delta_feature_in` tags | blocked | re-gated this slice: 0 yungsapi consumer hits; the jar entries are tags with no consumer |
+| config toggles, `liquid_settings`, `spawn_overrides` | tested | slices 8/9/11 |
+
+## Next slice
+
+**Family:** blocked-symbol re-verification at the next pin (the same two rows) - exhausted at 7ec3f5b (slices 12-37 gated it twenty-six times with identical results); dispatch again only after the pin advances (last measured upstream 2,165 commits ahead, `horizon latest a8813cfb246b`) or a new Gaps/coverage row appears.
+**Exact gap lines:** zombie staircase "`blocked(PieceContext::set_block outside chunk_box)` - parsed + named only"; yungsapi tags "`blocked(yungsapi namespace not owned; consumer modifier absent)`" (slice-37 coverage table).
+**Why it fits the tier:** `tier data` with the deep native half; each unblock is definition/glue data the port already carries parsed and named, so the slice is a surface gate plus, if a symbol lands, wiring the named processor - no new mechanics beyond the definitions.
+**In-game assertion:** gate first with a grep log over the new pin (`PieceContext` write surface in `structure_type.rs`, a `yungsapi` consumer in `surface.json`/SDK). If `set_block` gains an outside-`chunk_box` (or cross-chunk) write: place `betterdungeons:zombie_dungeon`, read back the surface staircase blocks outside the start chunk via `ctl block` (count 0->>=1 of the processor's staircase cells), with the unmodded control refusing the structure and `SELFTEST=1` inverting to `FAIL`/`EXIT:1`.
+
+## Slice 38 — top-up re-gate at 7ec3f5b, twenty-seventh pass: audit-close (0.2.10 unchanged)
+
+Skills: superpowers/using-superpowers, writing-plans, verification-before-completion; BeautifulRust/rust-best-practices
+
+Pin: Horizon `7ec3f5b46c2cd06bff377e8080bffef3e7edff19` + mixins `e59da9094f0c2fdda6c627fe9eff22dec6a906f0`, launcher 0.2.110. Class `content`, tier `data` with the deep native half. **No package change, no version bump**: the tail Next slice row (blocked-symbol re-verification at the next pin) was re-gated a twenty-seventh time at the campaign pin; both symbols are still absent and no other Gaps/coverage row is workable. Delivered `betterdungeons.hmod` stays 536,805 B, SHA-256 `38d5aac27c42ca9da6f5632bde9c7d3337e49785eb7531b5f76ccc2f27f35ec7`, version `0.2.10`.
+
+### Gate first (evidence `topup27-gate/`)
+
+- licence-gate exit 0: `betterdungeons: LGPL-3.0-only  status=ported -> dispatchable` (`gates.log`).
+- dispatch-gate exit 0: `betterdungeons: licence -> LGPL-3.0-only: ok` + `betterdungeons: registry -> OURS on main (status=ported): publish an Update, never an Add` (`gates.log`).
+- precheck-mod exit 3 (expected: already ported, continuation only - its verdict names "already ported - not a new dispatch" and "already in the horizon-mods registry"; `gates.log`).
+- Manifest (`package-identity.log`): `version = "0.2.10"`, `[native] horizon = "7ec3f5b46c..."`, mixins `e59da909...`, game 26.3; the `horizon-mod.toml` inside the delivered archive names the same pin and version; port manifest sha256 `490427c7eab79e816957c875e6596d5b102c600e431c740cb691548ff721a107` -> already at the campaign pin, no recut, no bump.
+- Delivered package: 536,805 B, sha above (295 files inside); registry `main` head record `0.2.10` with the same sha (`registry-entry.log`; `kind = "native-mod"`, `name = "YUNG's Better Dungeons"`, `owners = ["AdLf0208"]`), no open PR for the id (`gh pr list -R horizon-rust/horizon-mods --search betterdungeons --state open` -> empty); author repo `AdLf0208/yungs_better_dungeons` PUBLIC default `main`. The next unused version would be 0.2.11; left unused (no product change).
+- Ownership: `GET /api/session` joined with `GET /api/session/active` - exactly one betterdungeons-titled session is live: this one (`ses_d63b14998ffefUzNuCJ0L2AQWu`, running, me=true); 50 sessions total, 50 active entries -> no other live writer owns the port.
+- Route dry-run today (`route-dryrun.log`, `gh-slice.sh route betterdungeons --kind full --dry-run`): `ROUTE_BACKEND=github` with `ROUTE_RATIONALE=GH queued: no eligible provider (github at capacity (active 20/20); sengi at capacity (active 8/8; queued 0); groundbox unavailable (quota-exhausted: free_minutes_left=0 < reserve 10 and wallet_micros=-693 < reserve 100000); circle unavailable (token invalid/suspended); cloudflare ineligible (platform boundary: cannot run cargo ladder/Minecraft e2e), token present (credential-present))`; GH core 75%, ledger remaining 372,611, GH active 30 runs / 20 jobs (17 hosted runs, 5 third-party). No new dispatch this slice.
+- Pin watch (`pin-watch.log`): the fresh check timed out on today's network (exit 124), so the last recorded measurement stands: `horizon latest a8813cfb246b`, `mixins latest 4b21053b4915`, `PIN MOVED: 2,165 commit(s) ahead`. The campaign pin stays `7ec3f5b` per AGENTS.md; the repin audit is the orchestrator's decision.
+
+### Blocked re-gate at 7ec3f5b, twenty-seventh pass (`gate-pin-setblock.log`, `gate-pin-engine.log`, `gate-pin-yungsapi.log`)
+
+| part | measured at the pin | verdict |
+|---|---|---|
+| `PieceContext::set_block` outside `chunk_box` | SDK `world/structure_type.rs` (sha256 `6a196f8bb2a886bc75f6d3aec6120c4032bfd2511891973b9a5f980736cd7d2b`, unchanged): `:291` "The writable box: a `set_block` outside it is dropped silently", `:292` `fn chunk_box`, `:305-307` "A position outside `chunk_box` is skipped silently". Trait region read (lines 286-330): 13 trait `fn` lines, `set_block` is the only block write, no cross-chunk/forced variant. The engine's `Placing` impl (`native_structure_types.rs`, sha256 `2655bb0bf650fd07db9e5959dabd2078ea4fd7bccfaf679cc968fcd3c04d1f3a`, unchanged) refuses at `:184-190` (`if !self.chunk_box.is_inside(pos) ... return false`) with a second `false` at `:192-193` when the state does not convert; its `:227-229` "cross-chunk placement" note describes the adapter placing pieces across chunks, each piece still writing only inside its own chunk box. Doc and code agree. | still `blocked(PieceContext::set_block outside chunk_box)` |
+| yungsapi consumer | `surface.json` 0 hits; SDK crates 0 files naming `yungsapi`; 0 consumer hits for `remove_basalt_columns_feature_in`/`remove_delta_feature_in` in the SDK crates and in the pin checkout's crates. The pin checkout's `yungsapi` mentions (6 files: `horizon-port-pack` `legacy_structure_mods/mod.rs`, `pipeline.rs`, `yung.rs`; `horizon-world` `pillars.rs`, `start.rs`, `jigsaw.rs`) are the YUNG jigsaw/element forms the engine already reads, not the two structure tags. Jar side (`YungsBetterDungeons-1.21.1-NeoForge-5.1.4.jar`, 782,160 B, sha256 `61816c3b7c9d92c6b44f93dce87ceb0a22827f20285d5d9c4d10d519d734de04`, `jar-census.log`): 482 entries (389 files, 93 dirs), 227 `.nbt` templates, 33 template pools, 12 processor lists, 8 `worldgen/structure` files (5 definitions + the aggregate tag + the 2 yungsapi tags), 5 structure sets, 8 loot tables, 5 biome has_structure tags, 3 structure tags, 7 lang files, 2 biome modifiers; the only yungsapi-namespaced files are the two structure tags, each `replace: false`, `values: [betterdungeons:small_nether_dungeon]`. | still `blocked(yungsapi namespace not owned; consumer modifier absent)` |
+
+Neither part is expressible -> no TDD red, no product landed, no `ctl` assertion added; no red or green run id exists for this slice. Harness inspection before any edit (`harness-inspection.log`): every `tools/e2e*.sh` launches `--headless` only; `--offscreen`, `ctl screenshot` and `SHOT_DIR` are absent (the "screenshot" matches are comments saying no screenshot oracle is claimed), so the inherited `NO-CAPTURE` shots gap stays disclosed for the next in-game slice and no harness change is made in this evidence-only slice.
+
+### Hosted evidence (Tier G primary) - standing green run adopted, no new dispatch
+
+Run **50414302702** (`test-pipeline`, `ubuntu-24.04`, conclusion success, created 2026-12-18T23:57:13Z) on branch `test/github-actions-betterdungeons` @ `800f52091aeb604e49ff90667d0708fe0db39ebe`, re-verified this slice (`hosted-adopt.log`): `gh run view` reports conclusion success with headSha `800f520` = `git ls-remote` branch head; its two jobs are `ladder (fmt/test/clippy): success` and `e2e (install/prepare/native-build + tools/e2e.sh): success`. The mirrored run record (`ports/_shared/evidence/github-actions-probes/betterdungeons/run-50414302702/`) re-read (`hosted-evidence-read.log`): `package-manifest.txt` carries `PACKAGE_SIZE=536805`, `PACKAGE_SHA256=38d5aac2...`, `BUILD1_SHA256=BUILD2_SHA256=38d5aac2...`, `BUILD_CMP=identical`, `SDK_PIN=7ec3f5b46c...`, `CHECK_EXIT=0`, `FITS_EXIT=0`; `verdict.txt` records `JOBS ladder=success e2e=success`, the in-game `PASS:` line (20 stone bricks, 4 polished andesite, 107 mossy cobblestone, 331 cave air, 1 spawner, 2 chests) + `E2E EXIT:0`, and the SELFTEST `FAIL: SELFTEST: the dungeon is in the box, so the assertion is alive (selftest, must fail)` + `E2E EXIT:1`; the ladder logs carry unit `66 passed; 0 failed` `EXIT:0` and fmt/clippy `EXIT:0` (0 warnings); the native build log carries `EXIT:0`. No e2e-shots artifact was exported (headless harness). No new dispatch was made: the pin and the package bytes are unchanged, the row was already gated twenty-six times at this pin, and a duplicate run would prove nothing new while taking a runner slot from a real slice.
+
+Visual: headless (blocked re-verification: no in-game leg ran this slice - both gap symbols still absent at 7ec3f5b, package bytes unchanged; the adopted standing hosted run 50414302702 is headless and exported no e2e-shots artifact), no frames, no visual claim
+CI: backend=github (adopted standing hosted run 50414302702, ROUTE_DECISION backend=github kind=full runner_label=ubuntu-24.04; no new dispatch this slice; today's route dry-run selected ROUTE_BACKEND=github with GH queued at capacity 20/20, Sengi 8/8, Groundbox quota-exhausted, CircleCI token invalid/suspended, Cloudflare platform-ineligible, GH core 75%); single backend: no other backend tried
+
+### Verification (fresh, after this section; `topup27-gate/gates-final.log`)
+
+- `verify-sdk-package.py betterdungeons` -> `1/1 package(s) verified`, exit 0 (package 536,805 B, sha above; hosted provenance run 50414302702; `CHECK_EXIT=0`, `FITS_EXIT=0`; tests `66 passed, 0 failed`; clippy 0 warnings; skills gate PASS).
+- `check-slice.py betterdungeons --strict` -> `ok betterdungeons: pin, ladder, both verdicts, notes`, exit 0; `--strict --shots` -> `ok betterdungeons: pin, ladder, both verdicts, notes, shots`, exit 0.
+- `check-e2e-logs.py betterdungeons --strict` -> `logs=40 ok=40 missing-exit=0 bad-exit=0`, exit 0.
+- `check-skills.py --notes ports/betterdungeons --strict` -> `SKILLS GATE: PASS`, exit 0; `--vision` on this notes file -> `Visual line valid (mod=betterdungeons)`, exit 0; `--ci` -> `CI backend line valid`, exit 0.
+- `check-e2e-logs.py betterdungeons --strict --shots` -> **exit 1** with `NO-CAPTURE` (the in-game harness has no screenshot call; it launches `--headless` only) and `NO-SHOTS` (green in-game logs but no shots manifest), `shot-problems=2`: the two inherited pre-rule shot problems, disclosed and unchanged - no in-game leg ran this slice, so no frames could be captured.
+- No local build was run (hosted only, no new hosted run); no export cache or screenshot PNGs were created; nothing to clean.
+
+### Coverage after this slice (unchanged from slice 37)
+
+| family | status | proof |
+|---|---|---|
+| `small_dungeon` | tested | standing hosted run 50414302702: PASS EXIT:0, control refusal, SELFTEST EXIT:1 |
+| `skeleton_dungeon`, `zombie_dungeon`, `small_nether_dungeon`, `spider_dungeon` | tested | slice-11 legs; packaged src/content identical to the hosted-proven bytes (sha match) |
+| skeleton/zombie Java processors | tested, one part blocked | `blocked(PieceContext::set_block outside chunk_box)` re-gated this slice, still absent |
+| aggregate tag, `vanilla_dungeon_removal` | tested | slice 7, legs slice 11 |
+| `remove_basalt_columns_feature_in` / `remove_delta_feature_in` tags | blocked | re-gated this slice: 0 yungsapi consumer hits; the jar entries are tags with no consumer |
+| config toggles, `liquid_settings`, `spawn_overrides` | tested | slices 8/9/11 |
+
+## Next slice
+
+**Family:** blocked-symbol re-verification at the next pin (the same two rows) - exhausted at 7ec3f5b (slices 12-38 gated it twenty-seven times with identical results); dispatch again only after the pin advances (last measured upstream 2,165 commits ahead, `horizon latest a8813cfb246b`) or a new Gaps/coverage row appears.
+**Exact gap lines:** zombie staircase "`blocked(PieceContext::set_block outside chunk_box)` - parsed + named only"; yungsapi tags "`blocked(yungsapi namespace not owned; consumer modifier absent)`" (slice-38 coverage table).
+**Why it fits the tier:** `tier data` with the deep native half; each unblock is definition/glue data the port already carries parsed and named, so the slice is a surface gate plus, if a symbol lands, wiring the named processor - no new mechanics beyond the definitions.
+**In-game assertion:** gate first with a grep log over the new pin (`PieceContext` write surface in `structure_type.rs`, a `yungsapi` consumer in `surface.json`/SDK). If `set_block` gains an outside-`chunk_box` (or cross-chunk) write: place `betterdungeons:zombie_dungeon`, read back the surface staircase blocks outside the start chunk via `ctl block` (count 0->>=1 of the processor's staircase cells), with the unmodded control refusing the structure and `SELFTEST=1` inverting to `FAIL`/`EXIT:1`.
+
+## Slice 39 — top-up re-gate at 7ec3f5b, twenty-eighth pass: audit-close (0.2.10 unchanged)
+
+Skills: superpowers/using-superpowers, writing-plans, verification-before-completion; BeautifulRust/rust-best-practices
+
+Pin: Horizon `7ec3f5b46c2cd06bff377e8080bffef3e7edff19` + mixins `e59da9094f0c2fdda6c627fe9eff22dec6a906f0`, launcher 0.2.110. Class `content`, tier `data` with the deep native half. **No package change, no version bump**: the tail Next slice row (blocked-symbol re-verification at the next pin) was re-gated a twenty-eighth time at the campaign pin; both symbols are still absent and no other Gaps/coverage row is workable. Delivered `betterdungeons.hmod` stays 536,805 B, SHA-256 `38d5aac27c42ca9da6f5632bde9c7d3337e49785eb7531b5f76ccc2f27f35ec7`, version `0.2.10`.
+
+### Gate first (evidence `topup28-gate/`)
+
+- licence-gate exit 0: `betterdungeons: LGPL-3.0-only  status=ported -> dispatchable` (`gates.log`).
+- dispatch-gate exit 0: `betterdungeons: licence -> LGPL-3.0-only: ok` + `betterdungeons: registry -> OURS on main (status=ported): publish an Update, never an Add` (`gates.log`).
+- precheck-mod exit 3 (expected: already ported, continuation only - its verdict names "already ported - not a new dispatch" and "already in the horizon-mods registry"; `precheck.log`).
+- Manifest (`package-identity.log`): `version = "0.2.10"`, `[native] horizon = "7ec3f5b46c..."`, mixins `e59da909...`, game 26.3; the `horizon-mod.toml` inside the delivered archive names the same pin and version; port manifest sha256 `490427c7eab79e816957c875e6596d5b102c600e431c740cb691548ff721a107` -> already at the campaign pin, no recut, no bump.
+- Delivered package: 536,805 B, sha above (295 files inside); registry `main` head record `0.2.10` with the same sha (`registry-entry.log`; `kind = "native-mod"`, `name = "YUNG's Better Dungeons"`, `owners = ["AdLf0208"]`), no open PR for the id (`gh pr list -R horizon-rust/horizon-mods --search betterdungeons --state open` -> empty); author repo `AdLf0208/yungs_better_dungeons` PUBLIC default `main`. The next unused version would be 0.2.11; left unused (no product change).
+- Ownership (`ownership.log`): `GET /api/session` joined with `GET /api/session/active` - exactly one betterdungeons-titled session is live: this one (`ses_d63a41c56ffesr1bDgoj567Rk9`, running, me=true); 50 sessions total, 48 active entries -> no other live writer owns the port.
+- Route dry-run today (`route-dryrun.log`, `gh-slice.sh route betterdungeons --kind full --dry-run`): `ROUTE_BACKEND=sengi` with `ROUTE_RUNNER_LABEL=sengi-basic-4-ubuntu-2404` and `ROUTE_RATIONALE=availability-aware least-utilization (providers probed: github ready (active 18/20; core 96%); sengi ready (active 5/8; connection-confirmed; quota-unverified); groundbox unavailable (quota-exhausted); circle unavailable (token invalid/suspended); cloudflare ineligible (platform boundary: cannot run cargo ladder/Minecraft e2e)); eligible loads: github 18/20, sengi 5/8; selected sengi via lowest active/max 5/8`. Ledger remaining 372,611 of 400,000. No new dispatch this slice.
+- Pin watch (`pin-watch.log`): the fresh check timed out on today's network (exit 124), so the last recorded measurement stands: `horizon latest a8813cfb246b`, `mixins latest 4b21053b4915`, `PIN MOVED: 2,165 commit(s) ahead`. The campaign pin stays `7ec3f5b` per AGENTS.md; the repin audit is the orchestrator's decision.
+
+### Blocked re-gate at 7ec3f5b, twenty-eighth pass (`gate-pin-setblock.log`, `gate-pin-engine.log`, `gate-pin-yungsapi.log`)
+
+| part | measured at the pin | verdict |
+|---|---|---|
+| `PieceContext::set_block` outside `chunk_box` | SDK `world/structure_type.rs` (sha256 `6a196f8bb2a886bc75f6d3aec6120c4032bfd2511891973b9a5f980736cd7d2b`, unchanged): `:291` "The writable box: a `set_block` outside it is dropped silently", `:292` `fn chunk_box`, `:305-307` "A position outside `chunk_box` is skipped silently". Trait region read (lines 286-330): 13 trait `fn` lines, `set_block` is the only block write, no cross-chunk/forced variant. The engine's `Placing` impl (`native_structure_types.rs`, sha256 `2655bb0bf650fd07db9e5959dabd2078ea4fd7bccfaf679cc968fcd3c04d1f3a`, unchanged) refuses at `:183-190` (`if !self.chunk_box.is_inside(pos) ... return false`) with a second `false` at `:192-193` when the state does not convert; its `:227-229` "cross-chunk placement" note describes the adapter placing pieces across chunks, each piece still writing only inside its own chunk box. Doc and code agree. | still `blocked(PieceContext::set_block outside chunk_box)` |
+| yungsapi consumer | `surface.json` 0 hits; SDK crates 0 files naming `yungsapi`; 0 consumer hits for `remove_basalt_columns_feature_in`/`remove_delta_feature_in` in the SDK crates and in the pin checkout's crates. The pin checkout's `yungsapi` mentions (6 files: `horizon-port-pack` `legacy_structure_mods/mod.rs`, `pipeline.rs`, `yung.rs`; `horizon-world` `pillars.rs`, `start.rs`, `jigsaw.rs`) are the YUNG jigsaw/element forms the engine already reads, not the two structure tags. Jar side (`YungsBetterDungeons-1.21.1-NeoForge-5.1.4.jar`, 782,160 B, sha256 `61816c3b7c9d92c6b44f93dce87ceb0a22827f20285d5d9c4d10d519d734de04`, `jar-census.log`): 482 entries (389 files, 93 dirs), 227 `.nbt` templates, only yungsapi-namespaced files are the two structure tags, each `replace: false`, `values: [betterdungeons:small_nether_dungeon]`. | still `blocked(yungsapi namespace not owned; consumer modifier absent)` |
+
+Neither part is expressible -> no TDD red, no product landed, no `ctl` assertion added; no red or green run id exists for this slice. Harness inspection before any edit (`harness-inspection.log`): every `tools/e2e*.sh` launches `--headless` only; `--offscreen`, `ctl screenshot` and `SHOT_DIR` are absent (the "screenshot" matches are comments saying no screenshot oracle is claimed), so the inherited `NO-CAPTURE` shots gap stays disclosed for the next in-game slice and no harness change is made in this evidence-only slice.
+
+### Hosted evidence (Tier G primary) - standing green run adopted, no new dispatch
+
+Run **50414302702** (`test-pipeline`, `ubuntu-24.04`, conclusion success, created 2026-12-18T23:57:13Z) on branch `test/github-actions-betterdungeons` @ `800f52091aeb604e49ff90667d0708fe0db39ebe`, re-verified this slice (`hosted-adopt.log`): `gh run view` reports conclusion success with headSha `800f520` = the branch head read from the API; its two jobs are `ladder (fmt/test/clippy): success` and `e2e (install/prepare/native-build + tools/e2e.sh): success`. The mirrored run record (`ports/_shared/evidence/github-actions-probes/betterdungeons/run-50414302702/`) re-read: `package-manifest.txt` carries `PACKAGE_SIZE=536805`, `PACKAGE_SHA256=38d5aac2...`, `BUILD1_SHA256=BUILD2_SHA256=38d5aac2...`, `BUILD_CMP=identical`, `SDK_PIN=7ec3f5b46c...`, `CHECK_EXIT=0`, `FITS_EXIT=0`; `verdict.txt` records `JOBS ladder=success e2e=success`, the in-game `PASS:` line (20 stone bricks, 4 polished andesite, 107 mossy cobblestone, 331 cave air, 1 spawner, 2 chests) + `E2E EXIT:0`, and the SELFTEST `FAIL: SELFTEST: the dungeon is in the box, so the assertion is alive (selftest, must fail)` + `E2E EXIT:1`; the ladder logs carry unit `66 passed; 0 failed` `EXIT:0` and fmt/clippy `EXIT:0` (0 warnings); the native build and package check/fits logs carry `EXIT:0`. No e2e-shots artifact was exported (headless harness). No new dispatch was made: the pin and the package bytes are unchanged, the row was already gated twenty-seven times at this pin, and a duplicate run would prove nothing new while taking a runner slot from a real slice.
+
+Visual: headless (blocked re-verification: no in-game leg ran this slice - both gap symbols still absent at 7ec3f5b, package bytes unchanged; the adopted standing hosted run 50414302702 is headless and exported no e2e-shots artifact), no frames, no visual claim
+CI: backend=github (adopted standing hosted run 50414302702, ROUTE_DECISION backend=github kind=full runner_label=ubuntu-24.04; no new dispatch this slice; today's route dry-run selected ROUTE_BACKEND=sengi at 5/8 via availability-aware least-utilization with GitHub ready 18/20 core 96%, Groundbox quota-exhausted, CircleCI token invalid/suspended, Cloudflare platform-ineligible); single backend: no other backend tried
+
+### Verification (fresh, after this section; `topup28-gate/gates-final.log`)
+
+- `verify-sdk-package.py betterdungeons` -> `1/1 package(s) verified`, exit 0 (package 536,805 B, sha above; hosted provenance run 50414302702; `CHECK_EXIT=0`, `FITS_EXIT=0`; tests `66 passed, 0 failed`; clippy 0 warnings; skills gate PASS).
+- `check-slice.py betterdungeons --strict` -> `ok betterdungeons: pin, ladder, both verdicts, notes`, exit 0; `--strict --shots` -> `ok betterdungeons: pin, ladder, both verdicts, notes, shots`, exit 0.
+- `check-e2e-logs.py betterdungeons --strict` -> `logs=40 ok=40 missing-exit=0 bad-exit=0`, exit 0.
+- `check-skills.py --notes ports/betterdungeons --strict` -> `SKILLS GATE: PASS`, exit 0; `--vision` on this notes file -> `Visual line valid (mod=betterdungeons)`, exit 0; `--ci` -> `CI backend line valid`, exit 0.
+- `check-e2e-logs.py betterdungeons --strict --shots` -> **exit 1** with `NO-CAPTURE` (the in-game harness has no screenshot call; it launches `--headless` only) and `NO-SHOTS` (green in-game logs but no shots manifest), `shot-problems=2`: the two inherited pre-rule shot problems, disclosed and unchanged - no in-game leg ran this slice, so no frames could be captured.
+- No local build was run (hosted only, no new hosted run); no export cache or screenshot PNGs were created; nothing to clean.
+
+### Coverage after this slice (unchanged from slice 38)
+
+| family | status | proof |
+|---|---|---|
+| `small_dungeon` | tested | standing hosted run 50414302702: PASS EXIT:0, control refusal, SELFTEST EXIT:1 |
+| `skeleton_dungeon`, `zombie_dungeon`, `small_nether_dungeon`, `spider_dungeon` | tested | slice-11 legs; packaged src/content identical to the hosted-proven bytes (sha match) |
+| skeleton/zombie Java processors | tested, one part blocked | `blocked(PieceContext::set_block outside chunk_box)` re-gated this slice, still absent |
+| aggregate tag, `vanilla_dungeon_removal` | tested | slice 7, legs slice 11 |
+| `remove_basalt_columns_feature_in` / `remove_delta_feature_in` tags | blocked | re-gated this slice: 0 yungsapi consumer hits; the jar entries are tags with no consumer |
+| config toggles, `liquid_settings`, `spawn_overrides` | tested | slices 8/9/11 |
+
+## Next slice
+
+**Family:** blocked-symbol re-verification at the next pin (the same two rows) - exhausted at 7ec3f5b (slices 12-39 gated it twenty-eight times with identical results); dispatch again only after the pin advances (last measured upstream 2,165 commits ahead, `horizon latest a8813cfb246b`) or a new Gaps/coverage row appears.
+**Exact gap lines:** zombie staircase "`blocked(PieceContext::set_block outside chunk_box)` - parsed + named only"; yungsapi tags "`blocked(yungsapi namespace not owned; consumer modifier absent)`" (slice-39 coverage table).
+**Why it fits the tier:** `tier data` with the deep native half; each unblock is definition/glue data the port already carries parsed and named, so the slice is a surface gate plus, if a symbol lands, wiring the named processor - no new mechanics beyond the definitions.
+**In-game assertion:** gate first with a grep log over the new pin (`PieceContext` write surface in `structure_type.rs`, a `yungsapi` consumer in `surface.json`/SDK). If `set_block` gains an outside-`chunk_box` (or cross-chunk) write: place `betterdungeons:zombie_dungeon`, read back the surface staircase blocks outside the start chunk via `ctl block` (count 0->>=1 of the processor's staircase cells), with the unmodded control refusing the structure and `SELFTEST=1` inverting to `FAIL`/`EXIT:1`.
+
+## Slice 40 — top-up re-gate at 7ec3f5b, twenty-ninth pass: audit-close (0.2.10 unchanged)
+
+Skills: superpowers/using-superpowers, writing-plans, verification-before-completion; BeautifulRust/rust-best-practices
+
+Pin: Horizon `7ec3f5b46c2cd06bff377e8080bffef3e7edff19` + mixins `e59da9094f0c2fdda6c627fe9eff22dec6a906f0`, launcher 0.2.110. Class `content`, tier `data` with the deep native half. **No package change, no version bump**: the tail Next slice row (blocked-symbol re-verification at the next pin) was re-gated a twenty-ninth time at the campaign pin; both symbols are still absent and no other Gaps/coverage row is workable. Delivered `betterdungeons.hmod` stays 536,805 B, SHA-256 `38d5aac27c42ca9da6f5632bde9c7d3337e49785eb7531b5f76ccc2f27f35ec7`, version `0.2.10`.
+
+### Gate first (evidence `topup29-gate/`)
+
+- licence-gate exit 0: `betterdungeons: LGPL-3.0-only  status=ported -> dispatchable` (`gates.log`).
+- dispatch-gate exit 0: `betterdungeons: licence -> LGPL-3.0-only: ok` + `betterdungeons: registry -> OURS on main (status=ported): publish an Update, never an Add` (`gates.log`).
+- precheck-mod exit 3 (expected: already ported, continuation only - its verdict names "already ported - not a new dispatch" and "already in the horizon-mods registry"; `precheck.log`).
+- Manifest (`package-identity.log`): `version = "0.2.10"`, `[native] horizon = "7ec3f5b46c..."`, mixins `e59da909...`, game 26.3; the `horizon-mod.toml` inside the delivered archive names the same pin and version; port manifest sha256 `490427c7eab79e816957c875e6596d5b102c600e431c740cb691548ff721a107` -> already at the campaign pin, no recut, no bump.
+- Delivered package: 536,805 B, sha above (295 files inside); registry `main` head record `0.2.10` with the same sha (`registry-entry.log`; `kind = "native-mod"`, `name = "YUNG's Better Dungeons"`, `owners = ["AdLf0208"]`), no open PR for the id (`gh pr list -R horizon-rust/horizon-mods --search betterdungeons --state open` -> empty); author repo `AdLf0208/yungs_better_dungeons` PUBLIC default `main`. The next unused version would be 0.2.11; left unused (no product change).
+- Ownership (`ownership.log`): `GET /api/session` joined with `GET /api/session/active` - exactly one betterdungeons-titled session is live: this one (`ses_d639934ecffeiqxzJTVdKSG1DW`, running, me=true); 50 sessions total, 53 active entries -> no other live writer owns the port.
+- Route dry-run today (`route-dryrun.log`, `gh-slice.sh route betterdungeons --kind full --dry-run`): `ROUTE_BACKEND=github` (`ubuntu-24.04`) by availability-aware least-utilization - GitHub ready (active 15/20; core 91%), Sengi at capacity (8/8), Groundbox unavailable (quota-exhausted: free_minutes_left=0, wallet_micros=-693), CircleCI unavailable (token invalid/suspended), Cloudflare ineligible (platform boundary); eligible loads github 15/20; GH active 33 runs / 15 jobs (13 hosted runs), ledger remaining 372,611. No new dispatch this slice.
+- Pin watch (`pin-watch.log`): the fresh check timed out on today's network (exit 124 after 90 s), so the last recorded measurement stands: `horizon latest a8813cfb246b`, `mixins latest 4b21053b4915`, `PIN MOVED: 2,165 commit(s) ahead`. The campaign pin stays `7ec3f5b` per AGENTS.md; the repin audit is the orchestrator's decision.
+
+### Blocked re-gate at 7ec3f5b, twenty-ninth pass (`gate-pin-setblock.log`, `gate-pin-engine.log`, `gate-pin-yungsapi.log`)
+
+| part | measured at the pin | verdict |
+|---|---|---|
+| `PieceContext::set_block` outside `chunk_box` | SDK `world/structure_type.rs` (sha256 `6a196f8bb2a886bc75f6d3aec6120c4032bfd2511891973b9a5f980736cd7d2b`, unchanged): `:291` "The writable box: a `set_block` outside it is dropped silently", `:292` `fn chunk_box`, `:305-307` "A position outside `chunk_box` is skipped silently". Trait region read (lines 286-330): 13 trait `fn` lines, `set_block` is the only block write, no cross-chunk/forced variant. The engine's `Placing` impl (`native_structure_types.rs`, sha256 `2655bb0bf650fd07db9e5959dabd2078ea4fd7bccfaf679cc968fcd3c04d1f3a`, unchanged) refuses at `:184-190` (`if !self.chunk_box.is_inside(pos) ... return false`) with a second `false` at `:192-193` when the state does not convert; its `:227-229` "cross-chunk placement" note describes the adapter placing pieces across chunks, each piece still writing only inside its own chunk box. Doc and code agree. | still `blocked(PieceContext::set_block outside chunk_box)` |
+| yungsapi consumer | `surface.json` 0 hits; SDK crates 0 files naming `yungsapi`; 0 consumer hits for `remove_basalt_columns_feature_in`/`remove_delta_feature_in` in the SDK crates and in the pin checkout's crates. The pin checkout's `yungsapi` mentions (6 files: `horizon-port-pack` `legacy_structure_mods/mod.rs`, `pipeline.rs`, `yung.rs`; `horizon-world` `pillars.rs`, `start.rs`, `jigsaw.rs`) are the YUNG jigsaw/element forms the engine already reads, not the two structure tags. Jar side (`YungsBetterDungeons-1.21.1-NeoForge-5.1.4.jar`, 782,160 B, sha256 `61816c3b7c9d92c6b44f93dce87ceb0a22827f20285d5d9c4d10d519d734de04`): 482 entries (389 files, 93 dirs), 227 `.nbt` templates, 33 template pools, 12 processor lists, 5 structure definitions, 5 structure sets, 8 loot tables, 5 biome has_structure tags, 3 structure tags, 7 lang files, 2 biome modifiers; the only yungsapi-namespaced files are the two structure tags, each `replace: false`, `values: [betterdungeons:small_nether_dungeon]`. | still `blocked(yungsapi namespace not owned; consumer modifier absent)` |
+
+Neither part is expressible -> no TDD red, no product landed, no `ctl` assertion added; no red or green run id exists for this slice. Harness inspection before any edit (`harness-inspection.log`): every `tools/e2e*.sh` launches `--headless` only; `--offscreen`, `ctl screenshot` and `SHOT_DIR` are absent (the "screenshot" matches are comments saying no screenshot oracle is claimed), so the inherited `NO-CAPTURE` shots gap stays disclosed for the next in-game slice and no harness change is made in this evidence-only slice.
+
+### Hosted evidence (Tier G primary) - standing green run adopted, no new dispatch
+
+Run **50414302702** (`test-pipeline`, `ubuntu-24.04`, conclusion success, created 2026-12-18T23:57:13Z) on branch `test/github-actions-betterdungeons` @ `800f52091aeb604e49ff90667d0708fe0db39ebe`, re-verified this slice (`hosted-adopt.log`, `hosted-evidence-read.log`): `gh run view` reports conclusion success with headSha `800f520` = `git ls-remote` branch head; its two jobs are `ladder (fmt/test/clippy): success` and `e2e (install/prepare/native-build + tools/e2e.sh): success`. The mirrored run record (`ports/_shared/evidence/github-actions-probes/betterdungeons/run-50414302702/`) re-read: `package-manifest.txt` carries `PACKAGE_SIZE=536805`, `PACKAGE_SHA256=38d5aac2...`, `BUILD1_SHA256=BUILD2_SHA256=38d5aac2...`, `BUILD_CMP=identical`, `SDK_PIN=7ec3f5b46c...`, `CHECK_EXIT=0`, `FITS_EXIT=0`; `verdict.txt` records `JOBS ladder=success e2e=success`, the in-game `PASS:` line (20 stone bricks, 4 polished andesite, 107 mossy cobblestone, 331 cave air, 1 spawner, 2 chests) + `E2E EXIT:0`, and the SELFTEST `FAIL: SELFTEST: the dungeon is in the box, so the assertion is alive (selftest, must fail)` + `E2E EXIT:1`; the ladder logs carry unit `66 passed; 0 failed` `EXIT:0` and fmt/clippy `EXIT:0` (0 warnings); the native build log `native-7ec3f5b-dff0aa8601a8 built and selected for its instance.` `EXIT:0`, package check/fits `EXIT:0` (`7ec3f5b  made for`). No e2e-shots artifact was exported (headless harness). No new dispatch was made: the pin and the package bytes are unchanged, the row was already gated twenty-eight times at this pin, and a duplicate run would prove nothing new while taking a runner slot from a real slice.
+
+Visual: headless (blocked re-verification: no in-game leg ran this slice - both gap symbols still absent at 7ec3f5b, package bytes unchanged; the adopted standing hosted run 50414302702 is headless and exported no e2e-shots artifact), no frames, no visual claim
+CI: backend=github (adopted standing hosted run 50414302702, ROUTE_DECISION backend=github kind=full runner_label=ubuntu-24.04; no new dispatch this slice; today's route dry-run selected ROUTE_BACKEND=github at 15/20 with Sengi at capacity 8/8, Groundbox quota-exhausted, CircleCI token invalid/suspended, Cloudflare platform-ineligible, GH core 91%); single backend: no other backend tried
+
+### Verification (fresh, after this section; `topup29-gate/gates-final.log`)
+
+- `verify-sdk-package.py betterdungeons` -> `1/1 package(s) verified`, exit 0 (package 536,805 B, sha above; hosted provenance run 50414302702; `CHECK_EXIT=0`, `FITS_EXIT=0`; tests `66 passed, 0 failed`; clippy 0 warnings; skills gate PASS).
+- `check-slice.py betterdungeons --strict` -> `ok betterdungeons: pin, ladder, both verdicts, notes`, exit 0; `--strict --shots` -> `ok betterdungeons: pin, ladder, both verdicts, notes, shots`, exit 0.
+- `check-e2e-logs.py betterdungeons --strict` -> `logs=40 ok=40 missing-exit=0 bad-exit=0`, exit 0.
+- `check-skills.py --notes ports/betterdungeons --strict` -> `SKILLS GATE: PASS`, exit 0; `--vision` on this notes file -> `Visual line valid (mod=betterdungeons)`, exit 0; `--ci` -> `CI backend line valid`, exit 0.
+- `check-e2e-logs.py betterdungeons --strict --shots` -> **exit 1** with `NO-CAPTURE` (the in-game harness has no screenshot call; it launches `--headless` only) and `NO-SHOTS` (green in-game logs but no shots manifest), `shot-problems=2`: the two inherited pre-rule shot problems, disclosed and unchanged - no in-game leg ran this slice, so no frames could be captured.
+- No local build was run (hosted only, no new hosted run); no export cache or screenshot PNGs were created; nothing to clean.
+
+### Coverage after this slice (unchanged from slice 39)
+
+| family | status | proof |
+|---|---|---|
+| `small_dungeon` | tested | standing hosted run 50414302702: PASS EXIT:0, control refusal, SELFTEST EXIT:1 |
+| `skeleton_dungeon`, `zombie_dungeon`, `small_nether_dungeon`, `spider_dungeon` | tested | slice-11 legs; packaged src/content identical to the hosted-proven bytes (sha match) |
+| skeleton/zombie Java processors | tested, one part blocked | `blocked(PieceContext::set_block outside chunk_box)` re-gated this slice, still absent |
+| aggregate tag, `vanilla_dungeon_removal` | tested | slice 7, legs slice 11 |
+| `remove_basalt_columns_feature_in` / `remove_delta_feature_in` tags | blocked | re-gated this slice: 0 yungsapi consumer hits; the jar entries are tags with no consumer |
+| config toggles, `liquid_settings`, `spawn_overrides` | tested | slices 8/9/11 |
+
+## Next slice
+
+**Family:** blocked-symbol re-verification at the next pin (the same two rows) - exhausted at 7ec3f5b (slices 12-40 gated it twenty-nine times with identical results); dispatch again only after the pin advances (last measured upstream 2,165 commits ahead, `horizon latest a8813cfb246b`) or a new Gaps/coverage row appears.
+**Exact gap lines:** zombie staircase "`blocked(PieceContext::set_block outside chunk_box)` - parsed + named only"; yungsapi tags "`blocked(yungsapi namespace not owned; consumer modifier absent)`" (slice-40 coverage table).
+**Why it fits the tier:** `tier data` with the deep native half; each unblock is definition/glue data the port already carries parsed and named, so the slice is a surface gate plus, if a symbol lands, wiring the named processor - no new mechanics beyond the definitions.
+**In-game assertion:** gate first with a grep log over the new pin (`PieceContext` write surface in `structure_type.rs`, a `yungsapi` consumer in `surface.json`/SDK). If `set_block` gains an outside-`chunk_box` (or cross-chunk) write: place `betterdungeons:zombie_dungeon`, read back the surface staircase blocks outside the start chunk via `ctl block` (count 0->>=1 of the processor's staircase cells), with the unmodded control refusing the structure and `SELFTEST=1` inverting to `FAIL`/`EXIT:1`.
+
+## Slice 41 — top-up re-gate at 7ec3f5b, thirtieth pass: audit-close (0.2.10 unchanged)
+
+Skills: superpowers/using-superpowers, writing-plans, verification-before-completion; BeautifulRust/rust-best-practices
+
+Pin: Horizon `7ec3f5b46c2cd06bff377e8080bffef3e7edff19` + mixins `e59da9094f0c2fdda6c627fe9eff22dec6a906f0`, launcher 0.2.110. Class `content`, tier `data` with the deep native half. **No package change, no version bump**: the tail Next slice row (blocked-symbol re-verification at the next pin) was re-gated a thirtieth time at the campaign pin; both symbols are still absent and no other Gaps/coverage row is workable. Delivered `betterdungeons.hmod` stays 536,805 B, SHA-256 `38d5aac27c42ca9da6f5632bde9c7d3337e49785eb7531b5f76ccc2f27f35ec7`, version `0.2.10`.
+
+### Gate first (evidence `topup30-gate/`)
+
+- licence-gate exit 0: `betterdungeons: LGPL-3.0-only  status=ported -> dispatchable` (`gates.log`).
+- dispatch-gate exit 0: `betterdungeons: licence -> LGPL-3.0-only: ok` + `betterdungeons: registry -> OURS on main (status=ported): publish an Update, never an Add` (`gates.log`).
+- precheck-mod exit 3 (expected: already ported, continuation only - its verdict names "already ported - not a new dispatch" and "already in the horizon-mods registry"; `precheck.log`).
+- Manifest (`package-identity.log`): `version = "0.2.10"`, `[native] horizon = "7ec3f5b46c..."`, mixins `e59da909...`, game 26.3; the `horizon-mod.toml` inside the delivered archive names the same pin and version; port manifest sha256 `490427c7eab79e816957c875e6596d5b102c600e431c740cb691548ff721a107` -> already at the campaign pin, no recut, no bump.
+- Delivered package: 536,805 B, sha above (295 files inside); registry `main` head record `0.2.10` with the same sha (`registry-entry.log`; `kind = "native-mod"`, `name = "YUNG's Better Dungeons"`, `owners = ["AdLf0208"]`), no open PR for the id (`gh pr list -R horizon-rust/horizon-mods --search betterdungeons --state open` -> empty); author repo `AdLf0208/yungs_better_dungeons` PUBLIC default `main`. The next unused version would be 0.2.11; left unused (no product change).
+- Ownership (`ownership.log`): `GET /api/session` joined with `GET /api/session/active` - exactly one betterdungeons-titled session is live: this one (`ses_d6391aab2ffe7kZ5gfbb2WUDYP`, running, me=true); 50 sessions total, 51 active entries -> no other live writer owns the port.
+- Route dry-run today (`route-dryrun.log`, `gh-slice.sh route betterdungeons --kind full --dry-run`): availability-aware least-utilization selected `ROUTE_BACKEND=sengi` (`sengi-basic-4-ubuntu-2404`) - GitHub at capacity (active 20/20; core 87%), Sengi ready (active 6/8; connection-confirmed; quota-unverified), Groundbox unavailable (quota-exhausted: free_minutes_left=0, wallet_micros=-693), CircleCI unavailable (token invalid/suspended), Cloudflare ineligible (platform boundary); eligible loads sengi 6/8; GH active 34 runs / 16 jobs (14 hosted runs), ledger remaining 372,611 of 400,000. No new dispatch this slice.
+- Pin watch (`pin-watch.log`): the fresh check timed out on today's network (exit 124 after 90 s), so the last recorded measurement stands: `horizon latest a8813cfb246b`, `mixins latest 4b21053b4915`, `PIN MOVED: 2,165 commit(s) ahead`. The campaign pin stays `7ec3f5b` per AGENTS.md; the repin audit is the orchestrator's decision.
+
+### Blocked re-gate at 7ec3f5b, thirtieth pass (`gate-pin-setblock.log`, `gate-pin-engine.log`, `gate-pin-yungsapi.log`)
+
+| part | measured at the pin | verdict |
+|---|---|---|
+| `PieceContext::set_block` outside `chunk_box` | SDK `world/structure_type.rs` (sha256 `6a196f8bb2a886bc75f6d3aec6120c4032bfd2511891973b9a5f980736cd7d2b`, unchanged): `:291` "The writable box: a `set_block` outside it is dropped silently", `:292` `fn chunk_box`, `:305-307` "A position outside `chunk_box` is skipped silently". Trait region read (lines 280-345): 14 `fn` matches (13 trait `fn` lines + the free `structure_type_declarations`), `set_block` is the only block write, no cross-chunk/forced variant. The engine's `Placing` impl (`native_structure_types.rs`, sha256 `2655bb0bf650fd07db9e5959dabd2078ea4fd7bccfaf679cc968fcd3c04d1f3a`, unchanged) refuses at `:184-190` (`if !self.chunk_box.is_inside(pos) ... return false`) with a second `false` at `:192-193` when the state does not convert; its `:227-229` "cross-chunk placement" note describes the adapter placing pieces across chunks, each piece still writing only inside its own chunk box. Doc and code agree. | still `blocked(PieceContext::set_block outside chunk_box)` |
+| yungsapi consumer | `surface.json` 0 hits; SDK crates 0 files naming `yungsapi`; 0 consumer hits for `remove_basalt_columns_feature_in`/`remove_delta_feature_in` in the SDK crates and in the pin checkout's crates. The pin checkout's `yungsapi` mentions (6 files: `horizon-port-pack` `legacy_structure_mods/mod.rs`, `pipeline.rs`, `yung.rs`; `horizon-world` `pillars.rs`, `start.rs`, `jigsaw.rs`) are the YUNG jigsaw/element forms the engine already reads, not the two structure tags. Jar side (`YungsBetterDungeons-1.21.1-NeoForge-5.1.4.jar`, 782,160 B, sha256 `61816c3b7c9d92c6b44f93dce87ceb0a22827f20285d5d9c4d10d519d734de04`, `jar-census.log`): 482 entries, 227 `.nbt` templates, 38 template-pool path matches (33 pools + 5 structure sets), 17 processor-list path matches (12 lists + 5 structure sets), 8 `worldgen/structure` files (5 definitions + the aggregate tag + the 2 yungsapi tags); the only yungsapi-namespaced files are the two structure tags, each `replace: false`, `values: [betterdungeons:small_nether_dungeon]`. | still `blocked(yungsapi namespace not owned; consumer modifier absent)` |
+
+Neither part is expressible -> no TDD red, no product landed, no `ctl` assertion added; no red or green run id exists for this slice. Harness inspection before any edit (`harness-inspection.log`): every `tools/e2e*.sh` launches `--headless` only; `--offscreen`, `ctl screenshot` and `SHOT_DIR` are absent (the "screenshot" matches are comments saying no screenshot oracle is claimed), so the inherited `NO-CAPTURE` shots gap stays disclosed for the next in-game slice and no harness change is made in this evidence-only slice.
+
+### Hosted evidence (Tier G primary) - standing green run adopted, no new dispatch
+
+Run **50414302702** (`test-pipeline`, `ubuntu-24.04`, conclusion success, created 2026-12-18T23:57:13Z) on branch `test/github-actions-betterdungeons` @ `800f52091aeb604e49ff90667d0708fe0db39ebe`, re-verified this slice (`hosted-adopt.log`, `hosted-evidence-read.log`): `gh run view` reports conclusion success with headSha `800f520` = `git ls-remote` branch head; its two jobs are `ladder (fmt/test/clippy): success` and `e2e (install/prepare/native-build + tools/e2e.sh): success`. Its `hmod-package-50414302702` artifact was re-downloaded today and the `betterdungeons.hmod` inside is byte-identical to the delivered package (536,805 B, sha above). The mirrored run record (`ports/_shared/evidence/github-actions-probes/betterdungeons/run-50414302702/`) re-read: `package-manifest.txt` carries `PACKAGE_SIZE=536805`, `PACKAGE_SHA256=38d5aac2...`, `BUILD1_SHA256=BUILD2_SHA256=38d5aac2...`, `BUILD_CMP=identical`, `SDK_PIN=7ec3f5b46c...`, `CHECK_EXIT=0`, `FITS_EXIT=0`; `verdict.txt` records `JOBS ladder=success e2e=success`, the in-game `PASS:` line (20 stone bricks, 4 polished andesite, 107 mossy cobblestone, 331 cave air, 1 spawner, 2 chests) + `E2E EXIT:0`, and the SELFTEST `FAIL: SELFTEST: the dungeon is in the box, so the assertion is alive (selftest, must fail)` + `E2E EXIT:1`; the ladder logs carry unit `66 passed; 0 failed` `EXIT:0` and fmt/clippy `EXIT:0` (0 warnings); the native build and package check/fits logs carry `EXIT:0`. No e2e-shots artifact was exported (headless harness). No new dispatch was made: the pin and the package bytes are unchanged, the row was already gated twenty-nine times at this pin, and a duplicate run would prove nothing new while taking a runner slot from a real slice.
+
+Visual: headless (blocked re-verification: no in-game leg ran this slice - both gap symbols still absent at 7ec3f5b, package bytes unchanged; the adopted standing hosted run 50414302702 is headless and exported no e2e-shots artifact), no frames, no visual claim
+CI: backend=github (adopted standing hosted run 50414302702, ROUTE_DECISION backend=github kind=full runner_label=ubuntu-24.04; no new dispatch this slice; today's availability-aware route dry-run selected ROUTE_BACKEND=sengi at 6/8 with GitHub at capacity 20/20 core 87%, Groundbox quota-exhausted, CircleCI token invalid/suspended, Cloudflare platform-ineligible); single backend: no other backend tried
+
+### Verification (fresh, after this section; `topup30-gate/gates-final.log`)
+
+- `verify-sdk-package.py betterdungeons` -> `1/1 package(s) verified`, exit 0 (package 536,805 B, sha above; hosted provenance run 50414302702; `CHECK_EXIT=0`, `FITS_EXIT=0`; tests `66 passed, 0 failed`; clippy 0 warnings; skills gate PASS).
+- `check-slice.py betterdungeons --strict` -> `ok betterdungeons: pin, ladder, both verdicts, notes`, exit 0; `--strict --shots` -> `ok betterdungeons: pin, ladder, both verdicts, notes, shots`, exit 0.
+- `check-e2e-logs.py betterdungeons --strict` -> `logs=40 ok=40 missing-exit=0 bad-exit=0`, exit 0.
+- `check-skills.py --notes ports/betterdungeons --strict` -> `SKILLS GATE: PASS`, exit 0; `--vision` on this notes file -> `Visual line valid (mod=betterdungeons)`, exit 0; `--ci` -> `CI backend line valid`, exit 0.
+- `check-e2e-logs.py betterdungeons --strict --shots` -> **exit 1** with `NO-CAPTURE` (the in-game harness has no screenshot call; it launches `--headless` only) and `NO-SHOTS` (green in-game logs but no shots manifest), `shot-problems=2`: the two inherited pre-rule shot problems, disclosed and unchanged - no in-game leg ran this slice, so no frames could be captured.
+- No local build was run (hosted only, no new hosted run); no export cache or screenshot PNGs were created; nothing to clean.
+
+### Coverage after this slice (unchanged from slice 40)
+
+| family | status | proof |
+|---|---|---|
+| `small_dungeon` | tested | standing hosted run 50414302702: PASS EXIT:0, control refusal, SELFTEST EXIT:1 |
+| `skeleton_dungeon`, `zombie_dungeon`, `small_nether_dungeon`, `spider_dungeon` | tested | slice-11 legs; packaged src/content identical to the hosted-proven bytes (sha match) |
+| skeleton/zombie Java processors | tested, one part blocked | `blocked(PieceContext::set_block outside chunk_box)` re-gated this slice, still absent |
+| aggregate tag, `vanilla_dungeon_removal` | tested | slice 7, legs slice 11 |
+| `remove_basalt_columns_feature_in` / `remove_delta_feature_in` tags | blocked | re-gated this slice: 0 yungsapi consumer hits; the jar entries are tags with no consumer |
+| config toggles, `liquid_settings`, `spawn_overrides` | tested | slices 8/9/11 |
+
+## Next slice
+
+**Family:** blocked-symbol re-verification at the next pin (the same two rows) - exhausted at 7ec3f5b (slices 12-41 gated it thirty times with identical results); dispatch again only after the pin advances (last measured upstream 2,165 commits ahead, `horizon latest a8813cfb246b`) or a new Gaps/coverage row appears.
+**Exact gap lines:** zombie staircase "`blocked(PieceContext::set_block outside chunk_box)` - parsed + named only"; yungsapi tags "`blocked(yungsapi namespace not owned; consumer modifier absent)`" (slice-41 coverage table).
+**Why it fits the tier:** `tier data` with the deep native half; each unblock is definition/glue data the port already carries parsed and named, so the slice is a surface gate plus, if a symbol lands, wiring the named processor - no new mechanics beyond the definitions.
+**In-game assertion:** gate first with a grep log over the new pin (`PieceContext` write surface in `structure_type.rs`, a `yungsapi` consumer in `surface.json`/SDK). If `set_block` gains an outside-`chunk_box` (or cross-chunk) write: place `betterdungeons:zombie_dungeon`, read back the surface staircase blocks outside the start chunk via `ctl block` (count 0->>=1 of the processor's staircase cells), with the unmodded control refusing the structure and `SELFTEST=1` inverting to `FAIL`/`EXIT:1`. (Before the next in-game slice: add `ctl screenshot` capture to the e2e harness in the same default leg - the inherited `NO-CAPTURE` gap.)
+
+## Slice 42 — top-up re-gate at 7ec3f5b, thirty-first pass: audit-close (0.2.10 unchanged)
+
+Skills: superpowers/using-superpowers, writing-plans, verification-before-completion; BeautifulRust/rust-best-practices
+
+Pin: Horizon `7ec3f5b46c2cd06bff377e8080bffef3e7edff19` + mixins `e59da9094f0c2fdda6c627fe9eff22dec6a906f0`, launcher 0.2.110. Class `content`, tier `data` with the deep native half. **No package change, no version bump**: the tail Next slice row (blocked-symbol re-verification at the next pin) was re-gated a thirty-first time at the campaign pin; both symbols are still absent and no other Gaps/coverage row is workable. Delivered `betterdungeons.hmod` stays 536,805 B, SHA-256 `38d5aac27c42ca9da6f5632bde9c7d3337e49785eb7531b5f76ccc2f27f35ec7`, version `0.2.10`.
+
+### Gate first (evidence `topup31-gate/`)
+
+- licence-gate exit 0: `betterdungeons: LGPL-3.0-only  status=ported -> dispatchable` (`gates.log`).
+- dispatch-gate exit 0: `betterdungeons: licence -> LGPL-3.0-only: ok` + `betterdungeons: registry -> OURS on main (status=ported): publish an Update, never an Add` (`gates.log`).
+- precheck-mod exit 3 (expected: already ported, continuation only - its verdict names "already ported - not a new dispatch", "port directory exists: ports/betterdungeons (continue it, do not scaffold anew)" and "already in the horizon-mods registry"; `precheck.log`).
+- Manifest (`package-identity.log`): `version = "0.2.10"`, `[native] horizon = "7ec3f5b46c..."`, mixins `e59da909...`, game 26.3; port manifest sha256 `490427c7eab79e816957c875e6596d5b102c600e431c740cb691548ff721a107` -> already at the campaign pin, no recut, no bump.
+- Delivered package: 536,805 B, sha above (`package-identity.log`); registry `main` head record `0.2.10` with the same sha (`registry-entry.log`; `kind = "native-mod"`, `name = "YUNG's Better Dungeons"`, `owners = ["AdLf0208"]`), no open PR for the id (`gh pr list -R horizon-rust/horizon-mods --search betterdungeons --state open` -> empty, `registry-prs.log`); author repo `AdLf0208/yungs_better_dungeons` PUBLIC default `main`. The next unused version would be 0.2.11; left unused (no product change).
+- Ownership (`ownership.log`): `GET /api/session` joined with `GET /api/session/active` - 50 sessions, 53 active entries, exactly one betterdungeons-titled session live: this one (`ses_d63867d21ffevKkNTHAzkcCTtt`, running); no other live writer owns the port.
+- Route dry-run today (`route-dryrun.log`, `gh-slice.sh route betterdungeons --kind full --dry-run`): availability-aware least-utilization selected `ROUTE_BACKEND=github` (`ubuntu-24.04`) - providers probed: github ready (active 16/20; core 80%), sengi ready (active 7/8; connection-confirmed; quota-unverified), groundbox unavailable (quota-exhausted: free_minutes_left=0, wallet_micros=-693), circle unavailable (token invalid/suspended), cloudflare ineligible (platform boundary); selected github via lowest active/max 16/20. No new dispatch this slice.
+- Pin watch (`pin-watch.log`): the fresh check timed out on today's network (exit 124), so the last recorded measurement stands: `horizon latest a8813cfb246b`, `mixins latest 4b21053b4915`, `PIN MOVED: 2,165 commit(s) ahead`. The campaign pin stays `7ec3f5b` per AGENTS.md; the repin audit is the orchestrator's decision.
+
+### Blocked re-gate at 7ec3f5b, thirty-first pass (`gate-pin-setblock.log`, `gate-pin-setblock-engine.log`, `gate-pin-yungsapi.log`)
+
+| part | measured at the pin | verdict |
+|---|---|---|
+| `PieceContext::set_block` outside `chunk_box` | SDK `world/structure_type.rs` (sha256 `6a196f8bb2a886bc75f6d3aec6120c4032bfd2511891973b9a5f980736cd7d2b`, unchanged): `:291` "The writable box: a `set_block` outside it is dropped silently", `:292` `fn chunk_box`, `:305-307` "A position outside `chunk_box` is skipped silently". Trait region read (lines 280-345): 14 `fn` matches (13 trait `fn` lines + the free `structure_type_declarations`), `set_block` is the only block write, no cross-chunk/forced variant. The engine's `Placing` impl (`native_structure_types.rs`, sha256 `2655bb0bf650fd07db9e5959dabd2078ea4fd7bccfaf679cc968fcd3c04d1f3a`, unchanged) refuses at `:184` (`if !self.chunk_box.is_inside(pos) ... return false`). Doc and code agree. | still `blocked(PieceContext::set_block outside chunk_box)` |
+| yungsapi consumer | `surface.json` 0 hits; SDK crates 0 files naming `yungsapi`; 0 consumer hits for `remove_basalt_columns_feature_in`/`remove_delta_feature_in` in the SDK crates and in the pin checkout's crates. Jar side (`YungsBetterDungeons-1.21.1-NeoForge-5.1.4.jar`, 782,160 B, sha256 `61816c3b7c9d92c6b44f93dce87ceb0a22827f20285d5d9c4d10d519d734de04`, `jar-census.log`): 482 entries, 227 `.nbt` templates; the only yungsapi-namespaced files are the two structure tags, each `replace: false`, `values: [betterdungeons:small_nether_dungeon]`. | still `blocked(yungsapi namespace not owned; consumer modifier absent)` |
+
+Neither part is expressible -> no TDD red, no product landed, no `ctl` assertion added; no red or green run id exists for this slice. Harness inspection before any edit (`harness-inspection.log`): every `tools/e2e*.sh` launches `--headless` only; `--offscreen`, `ctl screenshot` and `SHOT_DIR` are absent (offscreen_hits=0, screenshot_call_hits=0, shot_dir_hits=0; the "screenshot" matches are comments saying no screenshot oracle is claimed), so the inherited `NO-CAPTURE` shots gap stays disclosed for the next in-game slice and no harness change is made in this evidence-only slice.
+
+### Hosted evidence (Tier G primary) - standing green run adopted, no new dispatch
+
+Run **50414302702** (`test-pipeline`, `ubuntu-24.04`, conclusion success, created 2026-12-18T23:57:13Z) on branch `test/github-actions-betterdungeons` @ `800f52091aeb604e49ff90667d0708fe0db39ebe`, re-verified this slice (`hosted-adopt.log`): `gh run view` reports conclusion success with headSha `800f520` = `git ls-remote` branch head. The mirrored record (`ports/_shared/evidence/github-actions-probes/betterdungeons/run-50414302702/`, re-read this slice `hosted-evidence-read.log`): `verdict.txt` records `JOBS ladder=success e2e=success`, `PACKAGE_DEPLOYED path=ports/betterdungeons/betterdungeons.hmod size=536805 sha256=38d5aac2...`, the in-game `PASS:` line (20 stone bricks, 4 polished andesite, 107 mossy cobblestone, 331 cave air, 1 spawner carrying a dungeon mob, 2 chests with `minecraft:chests/simple_dungeon`; the same Nightly without the package refuses the structure) + `E2E EXIT:0`, and the SELFTEST `FAIL: SELFTEST: the dungeon is in the box, so the assertion is alive (selftest, must fail)` + `E2E EXIT:1`; `package-manifest.txt` carries `PACKAGE_SIZE=536805`, `PACKAGE_SHA256=38d5aac2...`, `BUILD_CMP=identical`, `SDK_PIN=7ec3f5b46c...`, `CHECK_EXIT=0`, `FITS_EXIT=0`. No e2e-shots artifact was exported (headless harness). No new dispatch was made: the pin and the package bytes are unchanged, the row was already gated thirty times at this pin, and a duplicate run would prove nothing new while taking a runner slot from a real slice.
+
+Visual: headless (blocked re-verification: no in-game leg ran this slice - both gap symbols still absent at 7ec3f5b, package bytes unchanged; the adopted standing hosted run 50414302702 is headless and exported no e2e-shots artifact), no frames, no visual claim
+CI: backend=github (adopted standing hosted run 50414302702, ROUTE_DECISION backend=github kind=full runner_label=ubuntu-24.04; no new dispatch this slice; today's availability-aware route dry-run selected ROUTE_BACKEND=github at 16/20 with GH core 80%, Sengi 7/8, Groundbox quota-exhausted, CircleCI token invalid/suspended, Cloudflare platform-ineligible); single backend: no other backend tried
+
+### Verification (fresh, after this section; `topup31-gate/gates-final.log`)
+
+- `verify-sdk-package.py betterdungeons` -> `1/1 package(s) verified`, exit 0.
+- `check-slice.py betterdungeons --strict` -> `ok betterdungeons: pin, ladder, both verdicts, notes`, exit 0.
+- `check-e2e-logs.py betterdungeons --strict` -> `logs=40 ok=40 missing-exit=0 bad-exit=0`, exit 0.
+- `check-skills.py --notes ports/betterdungeons --strict` -> `SKILLS GATE: PASS`, exit 0; `--vision` and `--ci` on this notes file -> exit 0.
+- `check-slice.py betterdungeons --strict --shots` -> `ok betterdungeons: pin, ladder, both verdicts, notes, shots`, exit 0; `check-e2e-logs.py betterdungeons --strict --shots` -> exit 1 with the two inherited pre-rule shot problems (`NO-CAPTURE`: the harness launches `--headless` only and has no screenshot call; `NO-SHOTS`: no shots manifest), disclosed and unchanged - no in-game leg ran this slice, so no frames could be captured.
+- No local build was run (hosted only, no new hosted run); no export cache or screenshot PNGs were created; nothing to clean.
+
+### Coverage after this slice (unchanged from slice 41)
+
+| family | status | proof |
+|---|---|---|
+| `small_dungeon` | tested | standing hosted run 50414302702: PASS EXIT:0, control refusal, SELFTEST EXIT:1 |
+| `skeleton_dungeon`, `zombie_dungeon`, `small_nether_dungeon`, `spider_dungeon` | tested | slice-11 legs; packaged src/content identical to the hosted-proven bytes (sha match) |
+| skeleton/zombie Java processors | tested, one part blocked | `blocked(PieceContext::set_block outside chunk_box)` re-gated this slice, still absent |
+| aggregate tag, `vanilla_dungeon_removal` | tested | slice 7, legs slice 11 |
+| `remove_basalt_columns_feature_in` / `remove_delta_feature_in` tags | blocked | re-gated this slice: 0 yungsapi consumer hits; the jar entries are tags with no consumer |
+| config toggles, `liquid_settings`, `spawn_overrides` | tested | slices 8/9/11 |
+
+## Next slice
+
+**Family:** blocked-symbol re-verification at the next pin (the same two rows) - exhausted at 7ec3f5b (slices 12-42 gated it thirty-one times with identical results); dispatch again only after the pin advances (last measured upstream 2,165 commits ahead, `horizon latest a8813cfb246b`) or a new Gaps/coverage row appears.
+**Exact gap lines:** zombie staircase "`blocked(PieceContext::set_block outside chunk_box)` - parsed + named only"; yungsapi tags "`blocked(yungsapi namespace not owned; consumer modifier absent)`" (slice-42 coverage table).
+**Why it fits the tier:** `tier data` with the deep native half; each unblock is definition/glue data the port already carries parsed and named, so the slice is a surface gate plus, if a symbol lands, wiring the named processor - no new mechanics beyond the definitions.
+**In-game assertion:** gate first with a grep log over the new pin (`PieceContext` write surface in `structure_type.rs`, a `yungsapi` consumer in `surface.json`/SDK). If `set_block` gains an outside-`chunk_box` (or cross-chunk) write: place `betterdungeons:zombie_dungeon`, read back the surface staircase blocks outside the start chunk via `ctl block` (count 0->>=1 of the processor's staircase cells), with the unmodded control refusing the structure and `SELFTEST=1` inverting to `FAIL`/`EXIT:1`. (Before the next in-game slice: add `ctl screenshot` capture to the e2e harness in the same default leg - the inherited `NO-CAPTURE` gap.)
+
+## Slice 43 — top-up re-gate at 7ec3f5b, thirty-second pass: audit-close (0.2.10 unchanged)
+
+Skills: superpowers/using-superpowers, writing-plans, verification-before-completion; BeautifulRust/rust-best-practices
+
+Pin: Horizon `7ec3f5b46c2cd06bff377e8080bffef3e7edff19` + mixins `e59da9094f0c2fdda6c627fe9eff22dec6a906f0`, launcher 0.2.110. Class `content`, tier `data` with the deep native half. **No package change, no version bump**: the tail Next slice row (blocked-symbol re-verification at the next pin) was re-gated a thirty-second time at the campaign pin; both symbols are still absent and no other Gaps/coverage row is workable. Delivered `betterdungeons.hmod` stays 536,805 B, SHA-256 `38d5aac27c42ca9da6f5632bde9c7d3337e49785eb7531b5f76ccc2f27f35ec7`, version `0.2.10`.
+
+### Gate first (evidence `topup32-gate/`)
+
+- licence-gate exit 0: `betterdungeons: LGPL-3.0-only  status=ported -> dispatchable` (`gates.log`).
+- dispatch-gate exit 0: `betterdungeons: licence -> LGPL-3.0-only: ok` + `betterdungeons: registry -> OURS on main (status=ported): publish an Update, never an Add` (`gates.log`).
+- precheck-mod exit 3 (expected: already ported, continuation only - its verdict names "already ported - not a new dispatch", "port directory exists: ports/betterdungeons (continue it, do not scaffold anew)" and "already in the horizon-mods registry"; `gates.log`).
+- Manifest (`package-identity.log`): `version = "0.2.10"`, `[native] horizon = "7ec3f5b46c..."`, mixins `e59da909...`, game 26.3; the `horizon-mod.toml` inside the delivered archive names the same pin and version; port manifest sha256 `490427c7eab79e816957c875e6596d5b102c600e431c740cb691548ff721a107` -> already at the campaign pin, no recut, no bump.
+- Delivered package: 536,805 B, sha above (`package-identity.log`); registry `main` head record `0.2.10` (published 2026-12-15) with the same sha (`registry.log`; `kind = "native-mod"`, `name = "YUNG's Better Dungeons"`, `owners = ["AdLf0208"]`), no open PR for the id (`gh pr list -R horizon-rust/horizon-mods --search betterdungeons --state open` -> empty, `registry.log`); author repo `AdLf0208/yungs_better_dungeons` PUBLIC default `main`. The next unused version would be 0.2.11; left unused (no product change).
+- Ownership (`ownership.log`): `GET /api/session` joined with `GET /api/session/active` - 50 sessions, 52 active entries; two sessions carry the title "betterdungeons topup slice", this one (`ses_d637e9ca6ffecmYYbsmca9Alsp`, running, me) and the slice-42 one (`ses_d63867d21ffevKkNTHAzkcCTtt`, not active); no other live writer owns the port.
+- Route dry-run today (`route-dryrun.log`, `gh-slice.sh route betterdungeons --kind full --dry-run`): `ROUTE_BACKEND=github` (`ubuntu-24.04`) by availability-aware least-utilization - providers probed: github ready (active 13/20; core 77%), sengi ready (active 6/8; connection-confirmed; quota-unverified), groundbox unavailable (quota-exhausted: free_minutes_left=0, wallet_micros=-693), circle unavailable (token invalid/suspended), cloudflare ineligible (platform boundary); selected github via lowest active/max 13/20. No new dispatch this slice.
+- Pin watch (`pin-watch.log`): the fresh check timed out on today's network (exit 124 after 240 s), so the last recorded measurement stands: `horizon latest a8813cfb246b`, `mixins latest 4b21053b4915`, `PIN MOVED: 2,165 commit(s) ahead`. The campaign pin stays `7ec3f5b` per AGENTS.md; the repin audit is the orchestrator's decision.
+
+### Blocked re-gate at 7ec3f5b, thirty-second pass (`gate-pin-setblock.log`, `gate-pin-setblock-engine.log`, `gate-pin-yungsapi.log`)
+
+| part | measured at the pin | verdict |
+|---|---|---|
+| `PieceContext::set_block` outside `chunk_box` | SDK `world/structure_type.rs` (sha256 `6a196f8bb2a886bc75f6d3aec6120c4032bfd2511891973b9a5f980736cd7d2b`, unchanged): `:291` "The writable box: a `set_block` outside it is dropped silently", `:292` `fn chunk_box`, `:305-307` "A position outside `chunk_box` is skipped silently". Trait region read (lines 280-345): 14 `fn` matches (13 trait `fn` lines + the free `structure_type_declarations`), `set_block` is the only block write, no cross-chunk/forced variant. The engine's `Placing` impl (`native_structure_types.rs`, sha256 `2655bb0bf650fd07db9e5959dabd2078ea4fd7bccfaf679cc968fcd3c04d1f3a`, unchanged) refuses at `:184` (`if !self.chunk_box.is_inside(pos) ... return false`) with a second `false` when the state does not convert; its `:227` "cross-chunk placement" note describes the adapter placing pieces across chunks, each piece still writing only inside its own chunk box. Doc and code agree. | still `blocked(PieceContext::set_block outside chunk_box)` |
+| yungsapi consumer | `surface.json` 0 hits; SDK crates 0 files naming `yungsapi`; 0 consumer hits for `remove_basalt_columns_feature_in`/`remove_delta_feature_in` in the SDK crates and in the pin checkout's crates. The pin checkout's `yungsapi` mentions (6 files: `horizon-port-pack` `legacy_structure_mods/mod.rs`, `pipeline.rs`, `yung.rs`; `horizon-world` `pillars.rs`, `start.rs`, `jigsaw.rs`) are the YUNG jigsaw/element forms the engine already reads, not the two structure tags. Jar side (`YungsBetterDungeons-1.21.1-NeoForge-5.1.4.jar`, 782,160 B, sha256 `61816c3b7c9d92c6b44f93dce87ceb0a22827f20285d5d9c4d10d519d734de04`, `jar-census.log`): 482 entries, file-only census 227 `.nbt` templates, 33 template pools, 12 processor lists, 5 structure definitions, 5 structure sets, 8 loot tables, 5 biome has_structure tags, 3 structure tags (the aggregate tag + the 2 yungsapi tags), 7 lang files, 2 biome modifiers; the only yungsapi-namespaced entries are the two structure tags, each `replace: false`, `values: [betterdungeons:small_nether_dungeon]`. | still `blocked(yungsapi namespace not owned; consumer modifier absent)` |
+
+Neither part is expressible -> no TDD red, no product landed, no `ctl` assertion added; no red or green run id exists for this slice. Harness inspection before any edit (`harness-inspection.log`): every `tools/e2e*.sh` launches `--headless` only; `--offscreen`, `ctl screenshot` and `SHOT_DIR` are absent (0/0/0 across all 8 scripts; the two "screenshot" matches are comments saying no screenshot oracle is claimed), so the inherited `NO-CAPTURE` shots gap stays disclosed for the next in-game slice and no harness change is made in this evidence-only slice.
+
+### Hosted evidence (Tier G primary) - standing green run adopted, no new dispatch
+
+Run **50414302702** (`test-pipeline`, `ubuntu-24.04`, conclusion success, created 2026-12-18T23:57:13Z) on branch `test/github-actions-betterdungeons` @ `800f52091aeb604e49ff90667d0708fe0db39ebe`, re-verified this slice (`hosted-adopt.log`): `gh run view` reports conclusion success with headSha `800f520` = `git ls-remote` branch head; the branch's `horizon-mod.toml` (fetched raw) has sha256 `490427c7...` equal to the port's; its artifacts are `e2e-logs-50414302702` (19,117 B), `hmod-package-50414302702` (437,066 B), `ladder-logs-50414302702` (3,952 B) - no e2e-shots artifact. The mirrored record (`ports/_shared/evidence/github-actions-probes/betterdungeons/run-50414302702/`, re-read this slice `hosted-logs-quoted.log`): `verdict.txt` records `JOBS ladder=success e2e=success`, `PACKAGE_DEPLOYED path=ports/betterdungeons/betterdungeons.hmod size=536805 sha256=38d5aac2...`, the in-game `PASS:` line (20 stone bricks, 4 polished andesite, 107 mossy cobblestone, 331 cave air, 1 spawner carrying a dungeon mob, 2 chests with `minecraft:chests/simple_dungeon`; the same Nightly without the package refuses the structure) + `E2E EXIT:0`, and the SELFTEST `FAIL: SELFTEST: the dungeon is in the box, so the assertion is alive (selftest, must fail)` + `E2E EXIT:1`; `package-manifest.txt` carries `PACKAGE_SIZE=536805`, `PACKAGE_SHA256=38d5aac2...`, `BUILD1_SHA256=BUILD2_SHA256=38d5aac2...`, `BUILD_CMP=identical`, `SDK_PIN=7ec3f5b46c...`, `CHECK_EXIT=0`, `FITS_EXIT=0`. No new dispatch was made: the pin and the package bytes are unchanged, the row was already gated thirty-one times at this pin, and a duplicate run would prove nothing new while taking a runner slot from a real slice.
+
+Visual: headless (blocked re-verification: no in-game leg ran this slice - both gap symbols still absent at 7ec3f5b, package bytes unchanged; the adopted standing hosted run 50414302702 is headless and exported no e2e-shots artifact), no frames, no visual claim
+CI: backend=github (adopted standing hosted run 50414302702, ROUTE_DECISION backend=github kind=full runner_label=ubuntu-24.04; no new dispatch this slice; today's availability-aware route dry-run selected ROUTE_BACKEND=github at 13/20 with GH core 77%, Sengi 6/8, Groundbox quota-exhausted, CircleCI token invalid/suspended, Cloudflare platform-ineligible); single backend: no other backend tried
+
+### Verification (fresh, after this section; `topup32-gate/gates-final.log`)
+
+- `verify-sdk-package.py betterdungeons` -> `1/1 package(s) verified`, exit 0 (package 536,805 B, sha above; hosted provenance run 50414302702; `CHECK_EXIT=0`, `FITS_EXIT=0`; tests `66 passed, 0 failed`; clippy 0 warnings; skills gate PASS).
+- `check-slice.py betterdungeons --strict` -> `ok betterdungeons: pin, ladder, both verdicts, notes`, exit 0.
+- `check-e2e-logs.py betterdungeons --strict` -> `logs=40 ok=40 missing-exit=0 bad-exit=0`, exit 0; `betterdungeons-e2e --strict` -> `logs=19 ok=19 missing-exit=0 bad-exit=0`, exit 0.
+- `check-skills.py --notes ports/betterdungeons --strict` -> `SKILLS GATE: PASS`, exit 0; `--vision` and `--ci` on this notes file -> exit 0.
+- `check-slice.py betterdungeons --strict --shots` -> `ok betterdungeons: pin, ladder, both verdicts, notes, shots`, exit 0; `check-e2e-logs.py betterdungeons --strict --shots` -> exit 1 with the two inherited pre-rule shot problems (`NO-CAPTURE`: the harness launches `--headless` only and has no screenshot call; `NO-SHOTS`: no shots manifest), disclosed and unchanged - no in-game leg ran this slice, so no frames could be captured.
+- No local build was run (hosted only, no new hosted run); no export cache or screenshot PNGs were created; nothing to clean.
+
+### Coverage after this slice (unchanged from slice 42)
+
+| family | status | proof |
+|---|---|---|
+| `small_dungeon` | tested | standing hosted run 50414302702: PASS EXIT:0, control refusal, SELFTEST EXIT:1 |
+| `skeleton_dungeon`, `zombie_dungeon`, `small_nether_dungeon`, `spider_dungeon` | tested | slice-11 legs; packaged src/content identical to the hosted-proven bytes (sha match) |
+| skeleton/zombie Java processors | tested, one part blocked | `blocked(PieceContext::set_block outside chunk_box)` re-gated this slice, still absent |
+| aggregate tag, `vanilla_dungeon_removal` | tested | slice 7, legs slice 11 |
+| `remove_basalt_columns_feature_in` / `remove_delta_feature_in` tags | blocked | re-gated this slice: 0 yungsapi consumer hits; the jar entries are tags with no consumer |
+| config toggles, `liquid_settings`, `spawn_overrides` | tested | slices 8/9/11 |
+
+## Next slice
+
+**Family:** blocked-symbol re-verification at the next pin (the same two rows) - exhausted at 7ec3f5b (slices 12-43 gated it thirty-two times with identical results); dispatch again only after the pin advances (last measured upstream 2,165 commits ahead, `horizon latest a8813cfb246b`) or a new Gaps/coverage row appears.
+**Exact gap lines:** zombie staircase "`blocked(PieceContext::set_block outside chunk_box)` - parsed + named only"; yungsapi tags "`blocked(yungsapi namespace not owned; consumer modifier absent)`" (slice-43 coverage table).
+**Why it fits the tier:** `tier data` with the deep native half; each unblock is definition/glue data the port already carries parsed and named, so the slice is a surface gate plus, if a symbol lands, wiring the named processor - no new mechanics beyond the definitions.
+**In-game assertion:** gate first with a grep log over the new pin (`PieceContext` write surface in `structure_type.rs`, a `yungsapi` consumer in `surface.json`/SDK). If `set_block` gains an outside-`chunk_box` (or cross-chunk) write: place `betterdungeons:zombie_dungeon`, read back the surface staircase blocks outside the start chunk via `ctl block` (count 0->>=1 of the processor's staircase cells), with the unmodded control refusing the structure and `SELFTEST=1` inverting to `FAIL`/`EXIT:1`. (Before the next in-game slice: add `ctl screenshot` capture to the e2e harness in the same default leg - the inherited `NO-CAPTURE` gap.)
+
+## Slice 44 — top-up re-gate at 7ec3f5b, thirty-third pass: audit-close (0.2.10 unchanged)
+
+Skills: superpowers/using-superpowers, writing-plans, test-driven-development, systematic-debugging, verification-before-completion; BeautifulRust/rust-best-practices
+
+Pin: Horizon `7ec3f5b46c2cd06bff377e8080bffef3e7edff19` + mixins `e59da9094f0c2fdda6c627fe9eff22dec6a906f0`, launcher 0.2.110. Class `content`, tier `data` with the deep native half. **No package change, no version bump**: the tail Next slice row (blocked-symbol re-verification at the next pin) was re-gated a thirty-third time at the campaign pin; both symbols are still absent and no other Gaps/coverage row is workable. Delivered `betterdungeons.hmod` stays 536,805 B, SHA-256 `38d5aac27c42ca9da6f5632bde9c7d3337e49785eb7531b5f76ccc2f27f35ec7`, version `0.2.10`.
+
+### Gate first (evidence `topup33-gate/`)
+
+- licence-gate exit 0: `betterdungeons: LGPL-3.0-only  status=ported -> dispatchable` (`gates.log`).
+- dispatch-gate exit 0: `betterdungeons: licence -> LGPL-3.0-only: ok` + `betterdungeons: registry -> OURS on main (status=ported): publish an Update, never an Add` (`gates.log`).
+- precheck-mod exit 3 (expected: already ported, continuation only - its verdict names "already ported - not a new dispatch", "port directory exists: ports/betterdungeons (continue it, do not scaffold anew)" and "already in the horizon-mods registry"; `precheck.log`).
+- Manifest (`package-identity.log`): `version = "0.2.10"`, `[native] horizon = "7ec3f5b46c..."`, mixins `e59da909...`, game 26.3; port manifest sha256 `490427c7eab79e816957c875e6596d5b102c600e431c740cb691548ff721a107` -> already at the campaign pin, no recut, no bump.
+- Delivered package: 536,805 B, sha above (`package-identity.log`); registry `main` head record `0.2.10` (published 2026-12-15) with the same sha (`registry.log`; `kind = "native-mod"`, `name = "YUNG's Better Dungeons"`, `owners = ["AdLf0208"]`), no open PR for the id (`gh pr list -R horizon-rust/horizon-mods --search betterdungeons --state open` -> `[]`); author repo `AdLf0208/yungs_better_dungeons` PUBLIC default `main`. The next unused version would be 0.2.11; left unused (no product change).
+- Ownership (`ownership.log`): `GET /api/session` joined with `GET /api/session/active` - 50 sessions, 52 active entries; two sessions carry the title "betterdungeons topup slice", this dispatched writer (`ses_d6373fe08ffeMqu7siUJjk14P3`) and the slice-43 one (`ses_d637e9ca6ffecmYYbsmca9Alsp`, not active); no other live writer owns the port.
+- Route dry-run today (`route-dryrun.log`, `gh-slice.sh route betterdungeons --kind full --dry-run`): `ROUTE_BACKEND=github` (`ubuntu-24.04`) by availability-aware least-utilization - providers probed: github ready (active 18/20; core 98%), sengi at capacity (active 8/8; queued 1), groundbox unavailable (quota-exhausted: free_minutes_left=0, wallet_micros=-693), circle unavailable (token invalid/suspended), cloudflare ineligible (platform boundary); eligible loads github 18/20; GH active 33 runs / 18 jobs (17 hosted runs), ledger remaining 372,611 of 400,000. No new dispatch this slice.
+- Pin watch (`pin-watch.log`): fresh check completed, exit 2 - `horizon latest 009a43cb8d25`, `mixins latest 4b21053b4915`, `PIN MOVED: 2,264 commit(s) ahead`; the hook/helper delta is not measurable (no native-hooks.json at one end), so a repin audit is needed before dispatching against the new surface. The campaign pin stays `7ec3f5b` per AGENTS.md; the repin audit is the orchestrator's decision.
+
+### Blocked re-gate at 7ec3f5b, thirty-third pass (`gate-pin-setblock.log`, `gate-pin-setblock-engine.log`, `gate-pin-yungsapi.log`)
+
+| part | measured at the pin | verdict |
+|---|---|---|
+| `PieceContext::set_block` outside `chunk_box` | SDK `world/structure_type.rs` (sha256 `6a196f8bb2a886bc75f6d3aec6120c4032bfd2511891973b9a5f980736cd7d2b`, unchanged): `:291` "The writable box: a `set_block` outside it is dropped silently", `:292` `fn chunk_box`, `:305-307` "A position outside `chunk_box` is skipped silently". Trait region read (lines 280-345): 14 `fn` matches (13 `PieceContext` methods + the test `noise_column_clips_outside_y_without_overflow`), `set_block` is the only block write, no cross-chunk/forced variant. The engine's `Placing` impl (`native_structure_types.rs`, sha256 `2655bb0bf650fd07db9e5959dabd2078ea4fd7bccfaf679cc968fcd3c04d1f3a`, unchanged) refuses at `:184` (`if !self.chunk_box.is_inside(pos) ... return false`) with a second `false` at `:190-192` when the state does not convert; its `:227` "cross-chunk placement" note describes the adapter placing pieces across chunks, each piece still writing only inside its own chunk box. Doc and code agree. | still `blocked(PieceContext::set_block outside chunk_box)` |
+| yungsapi consumer | `surface.json` 0 hits; SDK crates 0 files naming `yungsapi`; 0 consumer hits for `remove_basalt_columns_feature_in`/`remove_delta_feature_in` in the SDK crates and in the pin checkout's crates. The pin checkout's `yungsapi` mentions (6 files: `horizon-port-pack` `legacy_structure_mods/mod.rs`, `pipeline.rs`, `yung.rs`; `horizon-world` `pillars.rs`, `start.rs`, `jigsaw.rs`) are the YUNG jigsaw/element forms the engine already reads, not the two structure tags. Jar side (`YungsBetterDungeons-1.21.1-NeoForge-5.1.4.jar`, 782,160 B, sha256 `61816c3b7c9d92c6b44f93dce87ceb0a22827f20285d5d9c4d10d519d734de04`, `jar-census.log`): 482 entries; the only yungsapi-namespaced entries are the two structure tags, each `replace: false`, `values: [betterdungeons:small_nether_dungeon]`. | still `blocked(yungsapi namespace not owned; consumer modifier absent)` |
+
+Neither part is expressible -> no TDD red, no product landed, no `ctl` assertion added; no red or green run id exists for this slice. Harness inspection before any edit (`harness-inspection.log`): every `tools/e2e*.sh` launches `--headless` only; `--offscreen`, `ctl screenshot` and `SHOT_DIR` are absent (0/0/0 across all 8 scripts; the two "screenshot" matches are comments saying no screenshot oracle is claimed), so the inherited `NO-CAPTURE` shots gap stays disclosed for the next in-game slice and no harness change is made in this evidence-only slice.
+
+### Hosted evidence (Tier G primary) - standing green run adopted, no new dispatch
+
+Run **50414302702** (`test-pipeline`, `ubuntu-24.04`, conclusion success, created 2026-12-18T23:57:13Z) on branch `test/github-actions-betterdungeons` @ `800f52091aeb604e49ff90667d0708fe0db39ebe`, re-verified this slice (`hosted-adopt.log`): `gh run view` reports conclusion success with headSha `800f520` = `git ls-remote` branch head; it remains the branch's newest successful run (`gh run list` shows 50401679674 success before it and 50398590907 failure older). The mirrored record (`ports/_shared/evidence/github-actions-probes/betterdungeons/run-50414302702/`, re-read this slice `hosted-evidence-read.log`): `verdict.txt` records `JOBS ladder=success e2e=success`, `PACKAGE_DEPLOYED path=ports/betterdungeons/betterdungeons.hmod size=536805 sha256=38d5aac2...`, the in-game `PASS:` line (20 stone bricks, 4 polished andesite, 107 mossy cobblestone, 331 cave air, 1 spawner carrying a dungeon mob, 2 chests with `minecraft:chests/simple_dungeon`; the same Nightly without the package refuses the structure) + `E2E EXIT:0`, and the SELFTEST `FAIL: SELFTEST: the dungeon is in the box, so the assertion is alive (selftest, must fail)` + `E2E EXIT:1`; `package-manifest.txt` carries `PACKAGE_SIZE=536805`, `PACKAGE_SHA256=38d5aac2...`, `BUILD1_SHA256=BUILD2_SHA256=38d5aac2...`, `BUILD_CMP=identical`, `SDK_PIN=7ec3f5b46c...`, `CHECK_EXIT=0`, `FITS_EXIT=0`. No e2e-shots artifact was exported (headless harness). No new dispatch was made: the pin and the package bytes are unchanged, the row was already gated thirty-two times at this pin, and a duplicate run would prove nothing new while taking a runner slot from a real slice.
+
+Visual: headless (blocked re-verification: no in-game leg ran this slice - both gap symbols still absent at 7ec3f5b, package bytes unchanged; the adopted standing hosted run 50414302702 is headless and exported no e2e-shots artifact), no frames, no visual claim
+CI: backend=github (adopted standing hosted run 50414302702, ROUTE_DECISION backend=github kind=full runner_label=ubuntu-24.04; no new dispatch this slice; today's availability-aware route dry-run selected ROUTE_BACKEND=github at 18/20 with GH core 98%, Sengi at capacity 8/8 queued 1, Groundbox quota-exhausted, CircleCI token invalid/suspended, Cloudflare platform-ineligible); single backend: no other backend tried
+
+### Verification (fresh, after this section; `topup33-gate/gates-final.log`)
+
+- `verify-sdk-package.py betterdungeons` -> `1/1 package(s) verified`, exit 0 (package 536,805 B, sha above; hosted provenance run 50414302702; `CHECK_EXIT=0`, `FITS_EXIT=0`; tests `66 passed, 0 failed`; clippy 0 warnings; skills gate PASS).
+- `check-slice.py betterdungeons --strict` -> `ok betterdungeons: pin, ladder, both verdicts, notes`, exit 0.
+- `check-e2e-logs.py betterdungeons --strict` -> `logs=40 ok=40 missing-exit=0 bad-exit=0`, exit 0; `betterdungeons-e2e --strict` -> `logs=19 ok=19 missing-exit=0 bad-exit=0`, exit 0.
+- `check-skills.py --notes ports/betterdungeons --strict` -> `SKILLS GATE: PASS`, exit 0; `--vision` and `--ci` on this notes file -> exit 0.
+- `check-slice.py betterdungeons --strict --shots` -> `ok betterdungeons: pin, ladder, both verdicts, notes, shots`, exit 0; `check-e2e-logs.py betterdungeons --strict --shots` -> exit 1 with the two inherited pre-rule shot problems (`NO-CAPTURE`: the harness launches `--headless` only and has no screenshot call; `NO-SHOTS`: no shots manifest), disclosed and unchanged - no in-game leg ran this slice, so no frames could be captured.
+- No local build was run (hosted only, no new hosted run); no export cache or screenshot PNGs were created; nothing to clean.
+
+### Coverage after this slice (unchanged from slice 43)
+
+| family | status | proof |
+|---|---|---|
+| `small_dungeon` | tested | standing hosted run 50414302702: PASS EXIT:0, control refusal, SELFTEST EXIT:1 |
+| `skeleton_dungeon`, `zombie_dungeon`, `small_nether_dungeon`, `spider_dungeon` | tested | slice-11 legs; packaged src/content identical to the hosted-proven bytes (sha match) |
+| skeleton/zombie Java processors | tested, one part blocked | `blocked(PieceContext::set_block outside chunk_box)` re-gated this slice, still absent |
+| aggregate tag, `vanilla_dungeon_removal` | tested | slice 7, legs slice 11 |
+| `remove_basalt_columns_feature_in` / `remove_delta_feature_in` tags | blocked | re-gated this slice: 0 yungsapi consumer hits; the jar entries are tags with no consumer |
+| config toggles, `liquid_settings`, `spawn_overrides` | tested | slices 8/9/11 |
+
+## Next slice
+
+**Family:** blocked-symbol re-verification at the next pin (the same two rows) - exhausted at 7ec3f5b (slices 12-44 gated it thirty-three times with identical results); dispatch again only after the campaign pin advances (upstream measured 2,264 commits ahead today, `horizon latest 009a43cb8d25`) or a new Gaps/coverage row appears.
+**Exact gap lines:** zombie staircase "`blocked(PieceContext::set_block outside chunk_box)` - parsed + named only"; yungsapi tags "`blocked(yungsapi namespace not owned; consumer modifier absent)`" (slice-44 coverage table).
+**Why it fits the tier:** `tier data` with the deep native half; each unblock is definition/glue data the port already carries parsed and named, so the slice is a surface gate plus, if a symbol lands, wiring the named processor - no new mechanics beyond the definitions.
+**In-game assertion:** gate first with a grep log over the new pin (`PieceContext` write surface in `structure_type.rs`, a `yungsapi` consumer in `surface.json`/SDK). If `set_block` gains an outside-`chunk_box` (or cross-chunk) write: place `betterdungeons:zombie_dungeon`, read back the surface staircase blocks outside the start chunk via `ctl block` (count 0->>=1 of the processor's staircase cells), with the unmodded control refusing the structure and `SELFTEST=1` inverting to `FAIL`/`EXIT:1`. (Before the next in-game slice: add `ctl screenshot` capture to the e2e harness in the same default leg - the inherited `NO-CAPTURE` gap.)
+
+## Slice 45 — top-up re-gate at 7ec3f5b, thirty-fourth pass: audit-close (0.2.10 unchanged)
+
+Skills: superpowers/using-superpowers, writing-plans, verification-before-completion; BeautifulRust/rust-best-practices
+
+Pin: Horizon `7ec3f5b46c2cd06bff377e8080bffef3e7edff19` + mixins `e59da9094f0c2fdda6c627fe9eff22dec6a906f0`, launcher 0.2.110. Class `content`, tier `data` with the deep native half. **No package change, no version bump**: the tail Next slice row (blocked-symbol re-verification at the next pin) was re-gated a thirty-fourth time at the campaign pin; both symbols are still absent and no other Gaps/coverage row is workable. Delivered `betterdungeons.hmod` stays 536,805 B, SHA-256 `38d5aac27c42ca9da6f5632bde9c7d3337e49785eb7531b5f76ccc2f27f35ec7`, version `0.2.10`.
+
+### Gate first (evidence `topup34-gate/`)
+
+- licence-gate exit 0: `betterdungeons: LGPL-3.0-only  status=ported -> dispatchable` (`gates.log`).
+- dispatch-gate exit 0: `betterdungeons: licence -> LGPL-3.0-only: ok` + `betterdungeons: registry -> OURS on main (status=ported): publish an Update, never an Add` (`gates.log`).
+- precheck-mod exit 3 (expected: already ported, continuation only - "already ported - not a new dispatch", "port directory exists: ports/betterdungeons (continue it, do not scaffold anew)" and "already in the horizon-mods registry"; `gates.log`).
+- Manifest (`package-identity.log`): `version = "0.2.10"`, `[native] horizon = "7ec3f5b46c..."`, mixins `e59da909...`, game 26.3; the `horizon-mod.toml` inside the delivered archive names the same pin and version; port manifest sha256 `490427c7eab79e816957c875e6596d5b102c600e431c740cb691548ff721a107` -> already at the campaign pin, no recut, no bump.
+- Delivered package: 536,805 B, sha above (`package-identity.log`); registry `main` head record `0.2.10` with the same sha (`registry.log`; `kind = "native-mod"`, `name = "YUNG's Better Dungeons"`, `owners = ["AdLf0208"]`), no open PR for the id (`gh pr list -R horizon-rust/horizon-mods --search betterdungeons --state open` -> empty); author repo `AdLf0208/yungs_better_dungeons` PUBLIC default `main`. The next unused version would be 0.2.11; left unused (no product change).
+- Ownership (`ownership.log`): `GET /api/session` - exactly one session titled "betterdungeons topup slice" exists and it is this subagent (`ses_d636a2d50ffetfgalkz5OxIM1q`, `OPENCODE_SESSION_ID`); no other live writer owns the port.
+- Route dry-run today (`route-dryrun.log`, `gh-slice.sh route betterdungeons --kind full --dry-run`): `ROUTE_BACKEND=github` (`ubuntu-24.04`) by availability-aware least-utilization - github ready (active 16/20; core 92%), sengi queued backlog 4 >= 4, groundbox unavailable (quota-exhausted: free_minutes_left=0, wallet_micros=-693), circle unavailable (token invalid/suspended), cloudflare ineligible (platform boundary); selected github via lowest active/max 16/20; GH active runs 39 / jobs 16, ledger remaining 372,611 of 400,000. No new dispatch this slice.
+- Pin watch (`pin-watch.log`): the fresh check timed out on today's network (240 s, exit 124), so the last recorded measurement (slice 44) stands: `horizon latest 009a43cb8d25`, `mixins latest 4b21053b4915`, `PIN MOVED: 2,264 commit(s) ahead`. The campaign pin stays `7ec3f5b` per AGENTS.md; the repin audit is the orchestrator's decision.
+
+### Blocked re-gate at 7ec3f5b, thirty-fourth pass (`gate-pin-setblock.log`, `gate-pin-setblock-engine.log`, `gate-pin-yungsapi.log`)
+
+| part | measured at the pin | verdict |
+|---|---|---|
+| `PieceContext::set_block` outside `chunk_box` | SDK `world/structure_type.rs` (sha256 `6a196f8bb2a886bc75f6d3aec6120c4032bfd2511891973b9a5f980736cd7d2b`, unchanged): `:291` "The writable box: a `set_block` outside it is dropped silently", `:292` `fn chunk_box`, `:305-307` "A position outside `chunk_box` is skipped silently". Trait region read: `set_block` is the only block write, no cross-chunk/forced variant. The engine's `Placing` impl (`native_structure_types.rs`, sha256 `2655bb0bf650fd07db9e5959dabd2078ea4fd7bccfaf679cc968fcd3c04d1f3a`, unchanged) refuses outside the box (`:184` `if !self.chunk_box.is_inside(pos) ... return false`), so the doc and the code agree. | still `blocked(PieceContext::set_block outside chunk_box)` |
+| yungsapi consumer | `surface.json` 0 hits; SDK crates 0 files naming `yungsapi`; 0 consumer hits for `remove_basalt_columns_feature_in`/`remove_delta_feature_in` in the SDK crates and in the pin checkout's crates. The pin checkout's `yungsapi` mentions (6 files: `horizon-port-pack` `legacy_structure_mods/mod.rs`, `pipeline.rs`, `yung.rs`; `horizon-world` `pillars.rs`, `start.rs`, `jigsaw.rs`) are the YUNG jigsaw/element forms the engine already reads, not the two structure tags. Jar side (`YungsBetterDungeons-1.21.1-NeoForge-5.1.4.jar`, 782,160 B, sha256 `61816c3b7c9d92c6b44f93dce87ceb0a22827f20285d5d9c4d10d519d734de04`, `jar-census.log`): 482 entries, 227 `.nbt` templates; the only yungsapi-namespaced entries are the two structure tags, each `replace: false`, `values: [betterdungeons:small_nether_dungeon]`. | still `blocked(yungsapi namespace not owned; consumer modifier absent)` |
+
+Neither part is expressible -> no TDD red, no product landed, no `ctl` assertion added; no red or green run id exists for this slice. Harness inspection before any edit (`harness-inspection.log`): all eight `tools/e2e*.sh` launch `--headless` only; `--offscreen`, `ctl screenshot` and `SHOT_DIR` are absent (0/0/0; the two "screenshot" matches are comments saying no screenshot oracle is claimed), so the inherited `NO-CAPTURE` shots gap stays disclosed for the next in-game slice and no harness change is made in this evidence-only slice.
+
+### Hosted evidence (Tier G primary) - standing green run adopted, no new dispatch
+
+Run **50414302702** (`test-pipeline`, `ubuntu-24.04`, conclusion success, created 2026-12-18T23:57:13Z) on branch `test/github-actions-betterdungeons` @ `800f52091aeb604e49ff90667d0708fe0db39ebe`, re-verified this slice (`hosted-adopt.log`, `hosted-logs-quoted.log`): `gh run view` reports conclusion success with headSha `800f520` = `git ls-remote` branch head; its two jobs are `ladder (fmt/test/clippy): success` and `e2e (install/prepare/native-build + tools/e2e.sh): success`; the branch's `horizon-mod.toml` (fetched raw) has sha256 `490427c7...` equal to the port's; its artifacts are `e2e-logs-50414302702` (19,117 B), `hmod-package-50414302702` (437,066 B), `ladder-logs-50414302702` (3,952 B) - no e2e-shots artifact. The mirrored run record (`ports/_shared/evidence/github-actions-probes/betterdungeons/run-50414302702/`) re-read: `package-manifest.txt` carries `PACKAGE_SIZE=536805`, `PACKAGE_SHA256=38d5aac2...`, `BUILD1_SHA256=BUILD2_SHA256=38d5aac2...`, `BUILD_CMP=identical`, `SDK_PIN=7ec3f5b46c...`, `CHECK_EXIT=0`, `FITS_EXIT=0`; `verdict.txt` records `JOBS ladder=success e2e=success`, `PACKAGE_DEPLOYED path=ports/betterdungeons/betterdungeons.hmod size=536805 sha256=38d5aac2...`, the in-game `PASS:` line (20 stone bricks, 4 polished andesite, 107 mossy cobblestone, 331 cave air, 1 spawner carrying a dungeon mob, 2 chests with `minecraft:chests/simple_dungeon`; the same Nightly without the package refuses the structure) + `E2E EXIT:0`, and the SELFTEST `FAIL: SELFTEST: the dungeon is in the box, so the assertion is alive (selftest, must fail)` + `E2E EXIT:1`; the ladder logs carry unit `66 passed; 0 failed` `EXIT:0` and fmt/clippy `EXIT:0` (0 warnings); the native build log `native-7ec3f5b-dff0aa8601a8 built and selected for its instance.` `EXIT:0`. No new dispatch was made: the pin and the package bytes are unchanged, the row was already gated thirty-three times at this pin, and a duplicate run would prove nothing new while taking a runner slot from a real slice.
+
+Visual: headless (blocked re-verification: no in-game leg ran this slice - both gap symbols still absent at 7ec3f5b, package bytes unchanged; the adopted standing hosted run 50414302702 is headless and exported no e2e-shots artifact), no frames, no visual claim
+CI: backend=github (adopted standing hosted run 50414302702, ROUTE_DECISION backend=github kind=full runner_label=ubuntu-24.04; no new dispatch this slice; today's availability-aware route dry-run selected ROUTE_BACKEND=github at 16/20 with GH core 92%, Sengi queued backlog 4, Groundbox quota-exhausted, CircleCI token invalid/suspended, Cloudflare platform-ineligible); single backend: no other backend tried
+
+### Verification (fresh, after this section; `topup34-gate/gates-final.log`)
+
+- `verify-sdk-package.py betterdungeons` -> `1/1 package(s) verified`, exit 0 (package 536,805 B, sha above; hosted provenance run 50414302702; `CHECK_EXIT=0`, `FITS_EXIT=0`; tests `66 passed, 0 failed`; clippy 0 warnings; skills gate PASS).
+- `check-slice.py betterdungeons --strict` -> `ok betterdungeons: pin, ladder, both verdicts, notes`, exit 0; `--strict --shots` -> `ok betterdungeons: pin, ladder, both verdicts, notes, shots`, exit 0.
+- `check-e2e-logs.py betterdungeons --strict` -> `logs=40 ok=40 missing-exit=0 bad-exit=0`, exit 0; `betterdungeons-e2e --strict` -> `logs=19 ok=19 missing-exit=0 bad-exit=0`, exit 0.
+- `check-skills.py --notes ports/betterdungeons --strict` -> `SKILLS GATE: PASS`, exit 0; `--vision` on this notes file -> `Visual line valid (mod=betterdungeons)`, exit 0; `--ci` -> `CI backend line valid`, exit 0.
+- `check-e2e-logs.py betterdungeons --strict --shots` -> **exit 1** with `NO-CAPTURE` (the in-game harness has no screenshot call; it launches `--headless` only) and `NO-SHOTS` (green in-game logs but no shots manifest), `shot-problems=2`: the two inherited pre-rule shot problems, disclosed and unchanged - no in-game leg ran this slice, so no frames could be captured.
+- No local build was run (hosted only, no new hosted run); no export cache or screenshot PNGs were created; nothing to clean.
+
+### Coverage after this slice (unchanged from slice 44)
+
+| family | status | proof |
+|---|---|---|
+| `small_dungeon` | tested | standing hosted run 50414302702: PASS EXIT:0, control refusal, SELFTEST EXIT:1 |
+| `skeleton_dungeon`, `zombie_dungeon`, `small_nether_dungeon`, `spider_dungeon` | tested | slice-11 legs; packaged src/content identical to the hosted-proven bytes (sha match) |
+| skeleton/zombie Java processors | tested, one part blocked | `blocked(PieceContext::set_block outside chunk_box)` re-gated this slice, still absent |
+| aggregate tag, `vanilla_dungeon_removal` | tested | slice 7, legs slice 11 |
+| `remove_basalt_columns_feature_in` / `remove_delta_feature_in` tags | blocked | re-gated this slice: 0 yungsapi consumer hits; the jar entries are tags with no consumer |
+| config toggles, `liquid_settings`, `spawn_overrides` | tested | slices 8/9/11 |
+
+## Slice 46 — top-up re-gate at 7ec3f5b, thirty-fifth pass: audit-close (0.2.10 unchanged)
+
+Skills: superpowers/using-superpowers, writing-plans, test-driven-development, systematic-debugging, verification-before-completion; BeautifulRust/rust-best-practices
+
+Pin: Horizon `7ec3f5b46c2cd06bff377e8080bffef3e7edff19` + mixins `e59da9094f0c2fdda6c627fe9eff22dec6a906f0`, launcher 0.2.110. Class `content`, tier `data` with the deep native half. **No package change, no version bump**: the tail Next slice row (blocked-symbol re-verification at the next pin) was re-gated a thirty-fifth time at the campaign pin; both symbols are still absent and no other Gaps/coverage row is workable. Delivered `betterdungeons.hmod` stays 536,805 B, SHA-256 `38d5aac27c42ca9da6f5632bde9c7d3337e49785eb7531b5f76ccc2f27f35ec7`, version `0.2.10`.
+
+### Gate first (evidence `topup35-gate/`)
+
+- licence-gate exit 0: `betterdungeons: LGPL-3.0-only  status=ported -> dispatchable` (`gates.log`).
+- dispatch-gate exit 0: `betterdungeons: licence -> LGPL-3.0-only: ok` + `betterdungeons: registry -> OURS on main (status=ported): publish an Update, never an Add` (`gates.log`).
+- precheck-mod exit 3 (expected: already ported, continuation only - "already ported - not a new dispatch", "port directory exists: ports/betterdungeons (continue it, do not scaffold anew)" and "already in the horizon-mods registry"; `gates.log`).
+- Manifest (`package-identity.log`): `version = "0.2.10"`, `[native] horizon = "7ec3f5b46c..."`, mixins `e59da909...`, game 26.3; the `horizon-mod.toml` inside the delivered archive names the same pin and version; port manifest sha256 `490427c7eab79e816957c875e6596d5b102c600e431c740cb691548ff721a107` -> already at the campaign pin, no recut, no bump.
+- Delivered package: 536,805 B, sha above (`package-identity.log`); registry `main` head record `0.2.10` with the same sha (`registry.log`; `kind = "native-mod"`, `name = "YUNG's Better Dungeons"`, `owners = ["AdLf0208"]`), no open PR for the id (`gh pr list -R horizon-rust/horizon-mods --search betterdungeons --state open` -> `[]`); author repo `AdLf0208/yungs_better_dungeons` PUBLIC default `main`. The next unused version would be 0.2.11; left unused (no product change).
+- Ownership (`ownership.log`): `GET /api/session` joined with `GET /api/session/active` - 50 sessions, 52 active entries; exactly one session carries the title "betterdungeons topup slice" and it is this subagent (`ses_d635fb7d6ffeeKUZravPGjmGzW`, active=True, `OPENCODE_SESSION_ID`); no other live writer owns the port.
+- Route dry-run today (`route-dryrun.log`, `gh-slice.sh route betterdungeons --kind full --dry-run`): `ROUTE_BACKEND=github` (`ubuntu-24.04`) by availability-aware least-utilization - github ready (active 13/20; core 87%), sengi ready (managed runner, active 7/8; quota-unverified), groundbox unavailable (quota-exhausted: free_minutes_left=0, wallet_micros=-693), circle unavailable (token invalid/suspended), cloudflare ineligible (platform boundary); selected github via lowest active/max 13/20; GH active runs 33 / jobs 13, ledger remaining 372,611 of 400,000. No new dispatch this slice.
+- Pin watch (`pin-watch.log`): the fresh check timed out on today's network (240 s, exit 124), so the last recorded measurement (slice 44) stands: `horizon latest 009a43cb8d25`, `mixins latest 4b21053b4915`, `PIN MOVED: 2,264 commit(s) ahead`. The campaign pin stays `7ec3f5b` per AGENTS.md; the repin audit is the orchestrator's decision.
+
+### Blocked re-gate at 7ec3f5b, thirty-fifth pass (`gate-pin-setblock.log`, `gate-pin-setblock-engine.log`, `gate-pin-yungsapi.log`)
+
+| part | measured at the pin | verdict |
+|---|---|---|
+| `PieceContext::set_block` outside `chunk_box` | SDK `world/structure_type.rs` (sha256 `6a196f8bb2a886bc75f6d3aec6120c4032bfd2511891973b9a5f980736cd7d2b`, unchanged): `:291` "The writable box: a `set_block` outside it is dropped silently", `:292` `fn chunk_box`, `:305-307` "A position outside `chunk_box` is skipped silently". Trait region read (lines 280-345): 15 `fn` matches (13 `PieceContext` methods + the free `structure_type_declarations` + the test `noise_column_clips_outside_y_without_overflow`), `set_block` is the only block write, no cross-chunk/forced variant. The engine's `Placing` impl (`native_structure_types.rs`, sha256 `2655bb0bf650fd07db9e5959dabd2078ea4fd7bccfaf679cc968fcd3c04d1f3a`, unchanged) refuses at `:184` (`if !self.chunk_box.is_inside(pos) ... return false`); its `:227` "cross-chunk placement" note describes the adapter placing pieces across chunks, each piece still writing only inside its own chunk box. Doc and code agree. | still `blocked(PieceContext::set_block outside chunk_box)` |
+| yungsapi consumer | `surface.json` 0 hits; SDK crates 0 files naming `yungsapi`; 0 consumer hits for `remove_basalt_columns_feature_in`/`remove_delta_feature_in` in the SDK crates and in the pin checkout's crates. The pin checkout's `yungsapi` mentions (6 files: `horizon-port-pack` `legacy_structure_mods/mod.rs`, `pipeline.rs`, `yung.rs`; `horizon-world` `pillars.rs`, `start.rs`, `jigsaw.rs`) are the YUNG jigsaw/element forms the engine already reads, not the two structure tags. Jar side (`YungsBetterDungeons-1.21.1-NeoForge-5.1.4.jar`, 782,160 B, sha256 `61816c3b7c9d92c6b44f93dce87ceb0a22827f20285d5d9c4d10d519d734de04`, `jar-census.log`): 482 entries, 227 `.nbt` templates (the same census as slices 12-45); the only yungsapi-namespaced entries are the two structure tags, each `replace: false`, `values: [betterdungeons:small_nether_dungeon]`. | still `blocked(yungsapi namespace not owned; consumer modifier absent)` |
+
+Neither part is expressible -> no TDD red, no product landed, no `ctl` assertion added; no red or green run id exists for this slice. Harness inspection before any edit (`harness-inspection.log`): all eight `tools/e2e*.sh` launch `--headless` only; `--offscreen`, `ctl screenshot` and `SHOT_DIR` are absent (0/0/0; the two "screenshot" matches are comments saying no screenshot oracle is claimed), so the inherited `NO-CAPTURE` shots gap stays disclosed for the next in-game slice and no harness change is made in this evidence-only slice.
+
+### Hosted evidence (Tier G primary) - standing green run adopted, no new dispatch
+
+Run **50414302702** (`test-pipeline`, `ubuntu-24.04`, conclusion success, created 2026-12-18T23:57:13Z) on branch `test/github-actions-betterdungeons` @ `800f52091aeb604e49ff90667d0708fe0db39ebe`, re-verified this slice (`hosted-adopt.log`, `hosted-logs-quoted.log`): `gh run view` reports conclusion success with headSha `800f520` = `git ls-remote` branch head; it remains the branch's newest successful run (`gh run list` shows 50401679674 success before it and 50398590907 failure older); the branch's `horizon-mod.toml` (fetched raw) has sha256 `490427c7...` equal to the port's; its artifacts are `e2e-logs-50414302702` (19,117 B), `hmod-package-50414302702` (437,066 B), `ladder-logs-50414302702` (3,952 B) - no e2e-shots artifact. The mirrored run record (`ports/_shared/evidence/github-actions-probes/betterdungeons/run-50414302702/`) re-read: `package-manifest.txt` carries `PACKAGE_SIZE=536805`, `PACKAGE_SHA256=38d5aac2...`, `BUILD1_SHA256=BUILD2_SHA256=38d5aac2...`, `BUILD_CMP=identical`, `SDK_PIN=7ec3f5b46c...`, `CHECK_EXIT=0`, `FITS_EXIT=0`; `verdict.txt` records `JOBS ladder=success e2e=success`, `PACKAGE_DEPLOYED path=ports/betterdungeons/betterdungeons.hmod size=536805 sha256=38d5aac2...`, the in-game `PASS:` line (20 stone bricks, 4 polished andesite, 107 mossy cobblestone, 331 cave air, 1 spawner carrying a dungeon mob, 2 chests with `minecraft:chests/simple_dungeon`; the same Nightly without the package refuses the structure) + `E2E EXIT:0`, and the SELFTEST `FAIL: SELFTEST: the dungeon is in the box, so the assertion is alive (selftest, must fail)` + `E2E EXIT:1`; the ladder logs carry unit `66 passed; 0 failed` and the native build log `native-7ec3f5b-dff0aa8601a8 built and selected for its instance.`. No new dispatch was made: the pin and the package bytes are unchanged, the row was already gated thirty-four times at this pin, and a duplicate run would prove nothing new while taking a runner slot from a real slice.
+
+Visual: headless (blocked re-verification: no in-game leg ran this slice - both gap symbols still absent at 7ec3f5b, package bytes unchanged; the adopted standing hosted run 50414302702 is headless and exported no e2e-shots artifact), no frames, no visual claim
+CI: backend=github (adopted standing hosted run 50414302702, ROUTE_DECISION backend=github kind=full runner_label=ubuntu-24.04; no new dispatch this slice; today's availability-aware route dry-run selected ROUTE_BACKEND=github at 13/20 with GH core 87%, Sengi 7/8, Groundbox quota-exhausted, CircleCI token invalid/suspended, Cloudflare platform-ineligible); single backend: no other backend tried
+
+### Verification (fresh, after this section; `topup35-gate/gates-final.log`)
+
+- `verify-sdk-package.py betterdungeons` -> `1/1 package(s) verified`, exit 0 (package 536,805 B, sha above; hosted provenance run 50414302702; `CHECK_EXIT=0`, `FITS_EXIT=0`; tests `66 passed, 0 failed`; clippy 0 warnings; skills gate PASS).
+- `check-slice.py betterdungeons --strict` -> `ok betterdungeons: pin, ladder, both verdicts, notes`, exit 0; `--strict --shots` -> `ok betterdungeons: pin, ladder, both verdicts, notes, shots`, exit 0.
+- `check-e2e-logs.py betterdungeons --strict` -> `logs=40 ok=40 missing-exit=0 bad-exit=0`, exit 0; `betterdungeons-e2e --strict` -> `logs=19 ok=19 missing-exit=0 bad-exit=0`, exit 0.
+- `check-skills.py --notes ports/betterdungeons --strict` -> `SKILLS GATE: PASS`, exit 0; `--vision` on this notes file -> `Visual line valid (mod=betterdungeons)`, exit 0; `--ci` -> `CI backend line valid`, exit 0.
+- `check-e2e-logs.py betterdungeons --strict --shots` -> **exit 1** with `NO-CAPTURE` (the in-game harness has no screenshot call; it launches `--headless` only) and `NO-SHOTS` (green in-game logs but no shots manifest), `shot-problems=2`: the two inherited pre-rule shot problems, disclosed and unchanged - no in-game leg ran this slice, so no frames could be captured.
+- No local build was run (hosted only, no new hosted run); no export cache or screenshot PNGs were created; nothing to clean.
+
+### Coverage after this slice (unchanged from slice 45)
+
+| family | status | proof |
+|---|---|---|
+| `small_dungeon` | tested | standing hosted run 50414302702: PASS EXIT:0, control refusal, SELFTEST EXIT:1 |
+| `skeleton_dungeon`, `zombie_dungeon`, `small_nether_dungeon`, `spider_dungeon` | tested | slice-11 legs; packaged src/content identical to the hosted-proven bytes (sha match) |
+| skeleton/zombie Java processors | tested, one part blocked | `blocked(PieceContext::set_block outside chunk_box)` re-gated this slice, still absent |
+| aggregate tag, `vanilla_dungeon_removal` | tested | slice 7, legs slice 11 |
+| `remove_basalt_columns_feature_in` / `remove_delta_feature_in` tags | blocked | re-gated this slice: 0 yungsapi consumer hits; the jar entries are tags with no consumer |
+| config toggles, `liquid_settings`, `spawn_overrides` | tested | slices 8/9/11 |
+
+## Next slice
+
+**Family:** blocked-symbol re-verification at the next pin (the same two rows) - exhausted at 7ec3f5b (slices 12-46 gated it thirty-five times with identical results); dispatch again only after the campaign pin advances (last measured upstream 2,264 commits ahead, `horizon latest 009a43cb8d25`; the fresh check timed out again this slice) or a new Gaps/coverage row appears.
+**Exact gap lines:** zombie staircase "`blocked(PieceContext::set_block outside chunk_box)` - parsed + named only"; yungsapi tags "`blocked(yungsapi namespace not owned; consumer modifier absent)`" (slice-46 coverage table).
+**Why it fits the tier:** `tier data` with the deep native half; each unblock is definition/glue data the port already carries parsed and named, so the slice is a surface gate plus, if a symbol lands, wiring the named processor - no new mechanics beyond the definitions.
+**In-game assertion:** gate first with a grep log over the new pin (`PieceContext` write surface in `structure_type.rs`, a `yungsapi` consumer in `surface.json`/SDK). If `set_block` gains an outside-`chunk_box` (or cross-chunk) write: place `betterdungeons:zombie_dungeon`, read back the surface staircase blocks outside the start chunk via `ctl block` (count 0->>=1 of the processor's staircase cells), with the unmodded control refusing the structure and `SELFTEST=1` inverting to `FAIL`/`EXIT:1`. (Before the next in-game slice: add `ctl screenshot` capture to the e2e harness in the same default leg - the inherited `NO-CAPTURE` gap.)
+
+## Slice 47 — top-up re-gate at 7ec3f5b, thirty-sixth pass: audit-close (0.2.10 unchanged)
+
+Skills: superpowers/using-superpowers, writing-plans, test-driven-development, systematic-debugging, verification-before-completion; BeautifulRust/rust-best-practices
+
+Pin: Horizon `7ec3f5b46c2cd06bff377e8080bffef3e7edff19` + mixins `e59da9094f0c2fdda6c627fe9eff22dec6a906f0`, launcher 0.2.110. Class `content`, tier `data` with the deep native half. **No package change, no version bump**: the tail Next slice row (blocked-symbol re-verification at the next pin) was re-gated a thirty-sixth time at the campaign pin; both symbols are still absent and no other Gaps/coverage row is workable. Delivered `betterdungeons.hmod` stays 536,805 B, SHA-256 `38d5aac27c42ca9da6f5632bde9c7d3337e49785eb7531b5f76ccc2f27f35ec7`, version `0.2.10`.
+
+### Gate first (evidence `topup36-gate/`)
+
+- licence-gate exit 0: `betterdungeons: LGPL-3.0-only  status=ported -> dispatchable` (`gates.log`).
+- dispatch-gate exit 0: `betterdungeons: licence -> LGPL-3.0-only: ok` + `betterdungeons: registry -> OURS on main (status=ported): publish an Update, never an Add` (`gates.log`).
+- precheck-mod exit 3 (expected: already ported, continuation only - "already ported - not a new dispatch", "port directory exists: ports/betterdungeons (continue it, do not scaffold anew)" and "already in the horizon-mods registry"; `gates.log`).
+- Manifest (`package-identity.log`): `version = "0.2.10"`, `[native] horizon = "7ec3f5b46c..."`, mixins `e59da909...`, game 26.3; the `horizon-mod.toml` inside the delivered archive names the same pin and version; port manifest sha256 `490427c7eab79e816957c875e6596d5b102c600e431c740cb691548ff721a107` -> already at the campaign pin, no recut, no bump.
+- Delivered package: 536,805 B, sha above (295 files inside; `package-identity.log`); registry `main` head record `0.2.10` (published 2026-12-15) with the same sha (`registry.log`; `kind = "native-mod"`, `name = "YUNG's Better Dungeons"`, `owners = ["AdLf0208"]`), no open PR for the id (`gh pr list -R horizon-rust/horizon-mods --search betterdungeons --state open` -> `[]`); author repo `AdLf0208/yungs_better_dungeons` PUBLIC default `main`. The next unused version would be 0.2.11; left unused (no product change).
+- Ownership (`ownership.log`): `GET /api/session` joined with `GET /api/session/active` - 50 sessions, 55 active entries; exactly one session carries the title "betterdungeons topup slice" and it is this subagent (`ses_d63516b60ffewLSxL7o8XYNq50`, active, `OPENCODE_SESSION_ID`); no other live writer owns the port.
+- Route dry-run today (`route-dryrun.log`, `gh-slice.sh route betterdungeons --kind full --dry-run`): `ROUTE_BACKEND=github` (`ubuntu-24.04`) by availability-aware least-utilization - github at capacity (active 20/20; core 79%), sengi at capacity (active 8/8; queued 2), groundbox unavailable (quota-exhausted: free_minutes_left=0, wallet_micros=-693), circle unavailable (token invalid/suspended), cloudflare ineligible (platform boundary); `ROUTE_RATIONALE=GH queued: no eligible provider`; GH active runs 28 / jobs 20 (16 hosted), ledger remaining 372,611 of 400,000. No new dispatch this slice.
+- Pin watch (`pin-watch.log`): the fresh check timed out on today's network (240 s, exit 124), so the last recorded measurement (slice 44) stands: `horizon latest 009a43cb8d25`, `mixins latest 4b21053b4915`, `PIN MOVED: 2,264 commit(s) ahead`. The campaign pin stays `7ec3f5b` per AGENTS.md; the repin audit is the orchestrator's decision.
+
+### Blocked re-gate at 7ec3f5b, thirty-sixth pass (`gate-pin-setblock.log`, `gate-pin-setblock-engine.log`, `gate-pin-yungsapi.log`)
+
+| part | measured at the pin | verdict |
+|---|---|---|
+| `PieceContext::set_block` outside `chunk_box` | SDK `world/structure_type.rs` (sha256 `6a196f8bb2a886bc75f6d3aec6120c4032bfd2511891973b9a5f980736cd7d2b`, unchanged): `:291` "The writable box: a `set_block` outside it is dropped silently", `:292` `fn chunk_box`, `:305-307` "A position outside `chunk_box` is skipped silently". The trait region (lines 280-345) read: `set_block` is the only block write (`block` is a read, `block_entity` writes NBT), no cross-chunk/forced variant. The engine's `Placing` impl (`native_structure_types.rs`, sha256 `2655bb0bf650fd07db9e5959dabd2078ea4fd7bccfaf679cc968fcd3c04d1f3a`, unchanged) refuses at `:184` (`if !self.chunk_box.is_inside(pos) ... return false`) and at `:192-193` when the state does not convert; its `:227` "cross-chunk placement" note describes the adapter placing pieces across chunks, each piece still writing only inside its own chunk box. Doc and code agree. | still `blocked(PieceContext::set_block outside chunk_box)` |
+| yungsapi consumer | `surface.json` 0 hits; SDK crates 0 files naming `yungsapi`; 0 consumer hits for `remove_basalt_columns_feature_in`/`remove_delta_feature_in` in the SDK crates and in the pin checkout's crates. The pin checkout's `yungsapi` mentions (6 files: `horizon-port-pack` `legacy_structure_mods/mod.rs`, `pipeline.rs`, `yung.rs`; `horizon-world` `pillars.rs`, `start.rs`, `jigsaw.rs`) are the YUNG jigsaw/element forms the engine already reads, not the two structure tags. Jar side (`YungsBetterDungeons-1.21.1-NeoForge-5.1.4.jar`, 782,160 B, sha256 `61816c3b7c9d92c6b44f93dce87ceb0a22827f20285d5d9c4d10d519d734de04`, `jar-census.log`): 482 entries; 227 `.nbt` templates, 33 template pools, 12 processor lists, 5 structure definitions, 5 structure sets, 8 loot tables, 5 biome has_structure tags, 3 structure tags, 7 lang files, 2 biome-modifier JSONs (forge + neoforge namespaces); the only yungsapi-namespaced files are the two structure tags, each `replace: false`, `values: [betterdungeons:small_nether_dungeon]` (read from the jar in `gate-pin-yungsapi.log`). | still `blocked(yungsapi namespace not owned; consumer modifier absent)` |
+
+Neither part is expressible -> no TDD red, no product landed, no `ctl` assertion added; no red or green run id exists for this slice. Harness inspection before any edit (`harness-inspection.log`): all eight `tools/e2e*.sh` launch `--headless` only; `--offscreen`, `ctl screenshot` and `SHOT_DIR` are absent (0/0/0 across all 8 scripts; the two "screenshot" matches are comments saying no screenshot oracle is claimed), so the inherited `NO-CAPTURE` shots gap stays disclosed for the next in-game slice and no harness change is made in this evidence-only slice.
+
+### Hosted evidence (Tier G primary) - standing green run adopted, no new dispatch
+
+Run **50414302702** (`test-pipeline`, `ubuntu-24.04`, conclusion success, created 2026-12-18T23:57:13Z) on branch `test/github-actions-betterdungeons` @ `800f52091aeb604e49ff90667d0708fe0db39ebe`, re-verified this slice (`hosted-adopt.log`, `hosted-logs-quoted.log`): `gh run view` reports conclusion success with headSha `800f520` = `git ls-remote` branch head, and it remains the branch's newest successful run; its two jobs are `ladder (fmt/test/clippy): success` and `e2e (install/prepare/native-build + tools/e2e.sh): success`. The mirrored run record (`ports/_shared/evidence/github-actions-probes/betterdungeons/run-50414302702/`) re-read: `package-manifest.txt` carries `PACKAGE_SIZE=536805`, `PACKAGE_SHA256=38d5aac2...`, `BUILD1_SHA256=BUILD2_SHA256=38d5aac2...`, `BUILD_CMP=identical`, `SDK_PIN=7ec3f5b46c...`, `CHECK_EXIT=0`, `FITS_EXIT=0`; `verdict.txt` records `JOBS ladder=success e2e=success`, `PACKAGE_DEPLOYED path=ports/betterdungeons/betterdungeons.hmod size=536805 sha256=38d5aac2...`, the in-game `PASS:` line (20 stone bricks, 4 polished andesite, 107 mossy cobblestone, 331 cave air, 1 spawner carrying a dungeon mob, 2 chests with `minecraft:chests/simple_dungeon`; the same Nightly without the package refuses the structure) + `E2E EXIT:0`, and the SELFTEST `FAIL: SELFTEST: the dungeon is in the box, so the assertion is alive (selftest, must fail)` + `E2E EXIT:1`; the ladder logs carry unit `66 passed; 0 failed` `EXIT:0` and fmt/clippy `EXIT:0` (0 warnings); the native build log `native-7ec3f5b-dff0aa8601a8 built and selected for its instance.` `EXIT:0`, package check/fits `EXIT:0`. No e2e-shots artifact was exported (headless harness). No new dispatch was made: the pin and the package bytes are unchanged, the row was already gated thirty-five times at this pin, and a duplicate run would prove nothing new while taking a runner slot from a real slice.
+
+Visual: headless (blocked re-verification: no in-game leg ran this slice - both gap symbols still absent at 7ec3f5b, package bytes unchanged; the adopted standing hosted run 50414302702 is headless and exported no e2e-shots artifact), no frames, no visual claim
+CI: backend=github (adopted standing hosted run 50414302702, ROUTE_DECISION backend=github kind=full runner_label=ubuntu-24.04; no new dispatch this slice; today's availability-aware route dry-run selected ROUTE_BACKEND=github as the GH queued fallback with github at capacity 20/20 core 79%, Sengi at capacity 8/8 queued 2, Groundbox quota-exhausted, CircleCI token invalid/suspended, Cloudflare platform-ineligible); single backend: no other backend tried
+
+### Verification (fresh, after this section; `topup36-gate/gates-final.log`)
+
+- `verify-sdk-package.py betterdungeons` -> `1/1 package(s) verified`, exit 0 (package 536,805 B, sha above; hosted provenance run 50414302702; `CHECK_EXIT=0`, `FITS_EXIT=0`; tests `66 passed, 0 failed`; clippy 0 warnings; skills gate PASS).
+- `check-slice.py betterdungeons --strict` -> `ok betterdungeons: pin, ladder, both verdicts, notes`, exit 0; `--strict --shots` -> `ok betterdungeons: pin, ladder, both verdicts, notes, shots`, exit 0.
+- `check-e2e-logs.py betterdungeons --strict` -> `logs=40 ok=40 missing-exit=0 bad-exit=0`, exit 0; `betterdungeons-e2e --strict` -> `logs=19 ok=19 missing-exit=0 bad-exit=0`, exit 0.
+- `check-skills.py --notes ports/betterdungeons --strict` -> `SKILLS GATE: PASS`, exit 0; `--vision` on this notes file -> `Visual line valid (mod=betterdungeons)`, exit 0; `--ci` -> `CI backend line valid`, exit 0.
+- `check-e2e-logs.py betterdungeons --strict --shots` -> **exit 1** with `NO-CAPTURE` (the in-game harness has no screenshot call; it launches `--headless` only) and `NO-SHOTS` (green in-game logs but no shots manifest), `shot-problems=2`: the two inherited pre-rule shot problems, disclosed and unchanged - no in-game leg ran this slice, so no frames could be captured.
+- No local build was run (hosted only, no new hosted run); no export cache or screenshot PNGs were created; nothing to clean.
+
+### Coverage after this slice (unchanged from slice 46)
+
+| family | status | proof |
+|---|---|---|
+| `small_dungeon` | tested | standing hosted run 50414302702: PASS EXIT:0, control refusal, SELFTEST EXIT:1 |
+| `skeleton_dungeon`, `zombie_dungeon`, `small_nether_dungeon`, `spider_dungeon` | tested | slice-11 legs; packaged src/content identical to the hosted-proven bytes (sha match) |
+| skeleton/zombie Java processors | tested, one part blocked | `blocked(PieceContext::set_block outside chunk_box)` re-gated this slice, still absent |
+| aggregate tag, `vanilla_dungeon_removal` | tested | slice 7, legs slice 11 |
+| `remove_basalt_columns_feature_in` / `remove_delta_feature_in` tags | blocked | re-gated this slice: 0 yungsapi consumer hits; the jar entries are tags with no consumer |
+| config toggles, `liquid_settings`, `spawn_overrides` | tested | slices 8/9/11 |
+
+## Slice 48 — top-up re-gate at 7ec3f5b, thirty-seventh pass: audit-close (0.2.10 unchanged)
+
+Skills: superpowers/using-superpowers, writing-plans, test-driven-development, systematic-debugging, verification-before-completion; BeautifulRust/rust-best-practices
+
+Pin: Horizon `7ec3f5b46c2cd06bff377e8080bffef3e7edff19` + mixins `e59da9094f0c2fdda6c627fe9eff22dec6a906f0`, launcher 0.2.110. Class `content`, tier `data` with the deep native half. **No package change, no version bump**: the tail Next slice row (blocked-symbol re-verification at the next pin) was re-gated a thirty-seventh time at the campaign pin; both symbols are still absent and no other Gaps/coverage row is workable. Delivered `betterdungeons.hmod` stays 536,805 B, SHA-256 `38d5aac27c42ca9da6f5632bde9c7d3337e49785eb7531b5f76ccc2f27f35ec7`, version `0.2.10`.
+
+### Gate first (evidence `topup37-gate/`)
+
+- licence-gate exit 0: `betterdungeons: LGPL-3.0-only  status=ported -> dispatchable` (`gates.log`).
+- dispatch-gate exit 0: `betterdungeons: licence -> LGPL-3.0-only: ok` + `betterdungeons: registry -> OURS on main (status=ported): publish an Update, never an Add` (`gates.log`).
+- precheck-mod exit 3 (expected: already ported, continuation only - "already ported - not a new dispatch", "port directory exists: ports/betterdungeons (continue it, do not scaffold anew)" and "already in the horizon-mods registry"; `gates.log`).
+- Manifest (`package-identity.log`): `version = "0.2.10"`, `[native] horizon = "7ec3f5b46c..."`, mixins `e59da909...`, game 26.3; the `horizon-mod.toml` inside the delivered archive names the same pin and version -> already at the campaign pin, no recut, no bump.
+- Delivered package: 536,805 B, sha above (295 files inside; `package-identity.log`); registry `main` head record `0.2.10` (published 2026-12-15) with the same sha (`registry.log`; `kind = "native-mod"`, `name = "YUNG's Better Dungeons"`), no open PR for the id (`gh pr list -R horizon-rust/horizon-mods --search betterdungeons --state open` -> empty); author repo `AdLf0208/yungs_better_dungeons` PUBLIC default `main`. The next unused version would be 0.2.11; left unused (no product change).
+- Ownership (`ownership.log`): exactly one session carries a betterdungeons title ("betterdungeons topup slice") and it is this subagent (`ses_d63425a8affegjod90tBhyYmbj`, running); no other live writer owns the port.
+- Route dry-run today (`route-dryrun.log`, `gh-slice.sh route betterdungeons --kind full --dry-run`): `ROUTE_BACKEND=sengi` (`sengi-basic-4-ubuntu-2404`) by availability-aware least-utilization - github ready (active 19/20; core 72%), sengi ready (active 7/8; quota-unverified), groundbox unavailable (quota-exhausted: free_minutes_left=0, wallet_micros=-693), circle unavailable (token invalid/suspended), cloudflare ineligible (platform boundary); selected sengi 7/8 among eligible (github 19/20). Ledger remaining 372,611 of 400,000. No new dispatch this slice.
+- Pin watch (`pin-watch.log`): the fresh check ran to its timeout with no output (0-byte log, network-stalled - the slice-46/47 class), so the last recorded measurement (slice 44) stands: `horizon latest 009a43cb8d25`, `mixins latest 4b21053b4915`, `PIN MOVED: 2,264 commit(s) ahead`. The campaign pin stays `7ec3f5b` per AGENTS.md; the repin audit is the orchestrator's decision.
+
+### Blocked re-gate at 7ec3f5b, thirty-seventh pass (`gate-pin-setblock.log`, `gate-pin-setblock-engine.log`, `gate-pin-yungsapi.log`)
+
+| part | measured at the pin | verdict |
+|---|---|---|
+| `PieceContext::set_block` outside `chunk_box` | SDK `world/structure_type.rs` (sha256 `6a196f8bb2a886bc75f6d3aec6120c4032bfd2511891973b9a5f980736cd7d2b`, unchanged): `:291` "The writable box: a `set_block` outside it is dropped silently", `:292` `fn chunk_box`, `:305-307` "A position outside `chunk_box` is skipped silently". The `PieceContext` trait read (13 `fn` lines): `set_block` is the only block write (`block` is a read, `block_entity` writes NBT); no cross-chunk/forced variant. The engine's `Placing` impl (`native_structure_types.rs`, sha256 `2655bb0bf650fd07db9e5959dabd2078ea4fd7bccfaf679cc968fcd3c04d1f3a`, unchanged) refuses at `:184` (`if !self.chunk_box.is_inside(pos) ... return false`) and at `:192-193` when the state does not convert; its `:227` "cross-chunk placement" note describes the adapter placing pieces across chunks, each piece still writing only inside its own chunk box. Doc and code agree. | still `blocked(PieceContext::set_block outside chunk_box)` |
+| yungsapi consumer | `surface.json` 0 hits; SDK crates 0 files naming `yungsapi`; 0 consumer hits for `remove_basalt_columns_feature_in`/`remove_delta_feature_in` in the pin checkout's crates. The pin checkout's 6 `yungsapi` files (`horizon-port-pack` `legacy_structure_mods/mod.rs`, `pipeline.rs`, `yung.rs`; `horizon-world` `pillars.rs`, `start.rs`, `jigsaw.rs`) are the YUNG jigsaw/element forms the engine already reads, not the two structure tags. Jar side (`YungsBetterDungeons-1.21.1-NeoForge-5.1.4.jar`, 782,160 B, sha256 `61816c3b7c9d92c6b44f93dce87ceb0a22827f20285d5d9c4d10d519d734de04`, `jar-census.log`): 482 entries (389 files); 227 `.nbt` templates, 33 template pools, 12 processor lists, 8 files under `worldgen/structure/` (5 definitions + the aggregate tag + the 2 yungsapi tags), 5 structure sets, 8 loot tables, 5 biome has_structure tags, 3 structure tags, 7 lang files; the only yungsapi-namespaced files are the two structure tags, each `replace: false`, `values: [betterdungeons:small_nether_dungeon]` (read from the jar). | still `blocked(yungsapi namespace not owned; consumer modifier absent)` |
+
+Neither part is expressible -> no TDD red, no product landed, no `ctl` assertion added; no red or green run id exists for this slice. Harness inspection before any edit (`harness-inspection.log`): all eight `tools/e2e*.sh` launch `--headless` only; `--offscreen`, `ctl screenshot` and `SHOT_DIR` are absent (0/0/0 across all 8 scripts; the two "screenshot" matches are comments saying no screenshot oracle is claimed), so the inherited `NO-CAPTURE` shots gap stays disclosed for the next in-game slice and no harness change is made in this evidence-only slice.
+
+### Hosted evidence (Tier G primary) - standing green run adopted, no new dispatch
+
+Run **50414302702** (`test-pipeline`, `ubuntu-24.04`, conclusion success, created 2026-12-18T23:57:13Z) on branch `test/github-actions-betterdungeons` @ `800f52091aeb604e49ff90667d0708fe0db39ebe`, re-verified this slice (`hosted-adopt.log`, `hosted-logs-quoted.log`): `git ls-remote` branch head is `800f520` = the run's `headSha`, and `gh run list` shows it still the branch's newest successful run; its two jobs are `ladder (fmt/test/clippy): success` and `e2e (install/prepare/native-build + tools/e2e.sh): success`. The mirrored run record (`ports/_shared/evidence/github-actions-probes/betterdungeons/run-50414302702/`) re-read: `package-manifest.txt` carries `PACKAGE_SIZE=536805`, `PACKAGE_SHA256=38d5aac2...`, `BUILD1_SHA256=BUILD2_SHA256=38d5aac2...`, `BUILD_CMP=identical`, `SDK_PIN=7ec3f5b46c...`, `CHECK_EXIT=0`, `FITS_EXIT=0`; `verdict.txt` records `JOBS ladder=success e2e=success`, `PACKAGE_DEPLOYED path=ports/betterdungeons/betterdungeons.hmod size=536805 sha256=38d5aac2...`, the in-game `PASS:` line (20 stone bricks, 4 polished andesite, 107 mossy cobblestone, 331 cave air, 1 spawner carrying a dungeon mob, 2 chests with `minecraft:chests/simple_dungeon`; the same Nightly without the package refuses the structure) + `E2E EXIT:0`, and the SELFTEST `FAIL: SELFTEST: the dungeon is in the box, so the assertion is alive (selftest, must fail)` + `E2E EXIT:1`; `unit.log` carries `66 passed; 0 failed` and clippy/fmt `EXIT:0` (0 warnings); the native build log `native-7ec3f5b-dff0aa8601a8 built and selected for its instance.` `EXIT:0`. No e2e-shots artifact was exported (headless harness). No new dispatch was made: the pin and the package bytes are unchanged, the row was already gated thirty-six times at this pin, and a duplicate run would prove nothing new while taking a runner slot from a real slice.
+
+Visual: headless (blocked re-verification: no in-game leg ran this slice - both gap symbols still absent at 7ec3f5b, package bytes unchanged; the adopted standing hosted run 50414302702 is headless and exported no e2e-shots artifact), no frames, no visual claim
+CI: backend=github (adopted standing hosted run 50414302702, ROUTE_DECISION backend=github kind=full runner_label=ubuntu-24.04; no new dispatch this slice; today's availability-aware route dry-run selected ROUTE_BACKEND=sengi at 7/8 with github ready 19/20 core 72%, Groundbox quota-exhausted, CircleCI token invalid/suspended, Cloudflare platform-ineligible); single backend: no other backend tried
+
+### Verification (fresh, after this section; `topup37-gate/gates-final.log`)
+
+- `verify-sdk-package.py betterdungeons` -> `1/1 package(s) verified`, exit 0 (package 536,805 B, sha above; hosted provenance run 50414302702; `CHECK_EXIT=0`, `FITS_EXIT=0`; tests `66 passed, 0 failed`; clippy 0 warnings; skills gate PASS).
+- `check-slice.py betterdungeons --strict` -> `ok betterdungeons: pin, ladder, both verdicts, notes`, exit 0.
+- `check-e2e-logs.py betterdungeons --strict` -> `logs=40 ok=40 missing-exit=0 bad-exit=0`, exit 0; `betterdungeons-e2e --strict` -> `logs=19 ok=19 missing-exit=0 bad-exit=0`, exit 0.
+- `check-skills.py --notes ports/betterdungeons --strict` -> `SKILLS GATE: PASS`, exit 0; `--vision` on this notes file -> exit 0; `--ci` -> exit 0.
+- `check-e2e-logs.py betterdungeons --strict --shots` -> exit 1 with `NO-CAPTURE` (the in-game harness has no screenshot call; it launches `--headless` only) and `NO-SHOTS` (green in-game logs but no shots manifest), `shot-problems=2`: the two inherited pre-rule shot problems, disclosed and unchanged - no in-game leg ran this slice, so no frames could be captured.
+- Unchanged-bytes proof: `38d5aac27c42ca9da6f5632bde9c7d3337e49785eb7531b5f76ccc2f27f35ec7  ports/betterdungeons/betterdungeons.hmod`.
+- No local build was run (hosted only, no new hosted run); no export cache or screenshot PNGs were created; nothing to clean.
+
+### Coverage after this slice (unchanged from slice 47)
+
+| family | status | proof |
+|---|---|---|
+| `small_dungeon` | tested | standing hosted run 50414302702: PASS EXIT:0, control refusal, SELFTEST EXIT:1 |
+| `skeleton_dungeon`, `zombie_dungeon`, `small_nether_dungeon`, `spider_dungeon` | tested | slice-11 legs; packaged src/content identical to the hosted-proven bytes (sha match) |
+| skeleton/zombie Java processors | tested, one part blocked | `blocked(PieceContext::set_block outside chunk_box)` re-gated this slice, still absent |
+| aggregate tag, `vanilla_dungeon_removal` | tested | slice 7, legs slice 11 |
+| `remove_basalt_columns_feature_in` / `remove_delta_feature_in` tags | blocked | re-gated this slice: 0 yungsapi consumer hits; the jar entries are tags with no consumer |
+| config toggles, `liquid_settings`, `spawn_overrides` | tested | slices 8/9/11 |
+
+## Next slice
+
+**Family:** blocked-symbol re-verification at the next pin (the same two rows) - exhausted at 7ec3f5b (slices 12-48 gated it thirty-seven times with identical results); dispatch again only after the campaign pin advances (last measured upstream 2,264 commits ahead, `horizon latest 009a43cb8d25`; the fresh check did not return again this slice) or a new Gaps/coverage row appears.
+**Exact gap lines:** zombie staircase "`blocked(PieceContext::set_block outside chunk_box)` - parsed + named only"; yungsapi tags "`blocked(yungsapi namespace not owned; consumer modifier absent)`" (slice-48 coverage table).
+**Why it fits the tier:** `tier data` with the deep native half; each unblock is definition/glue data the port already carries parsed and named, so the slice is a surface gate plus, if a symbol lands, wiring the named processor - no new mechanics beyond the definitions.
+**In-game assertion:** gate first with a grep log over the new pin (`PieceContext` write surface in `structure_type.rs`, a `yungsapi` consumer in `surface.json`/SDK). If `set_block` gains an outside-`chunk_box` (or cross-chunk) write: place `betterdungeons:zombie_dungeon`, read back the surface staircase blocks outside the start chunk via `ctl block` (count 0->>=1 of the processor's staircase cells), with the unmodded control refusing the structure and `SELFTEST=1` inverting to `FAIL`/`EXIT:1`. (Before the next in-game slice: add `ctl screenshot` capture to the e2e harness in the same default leg - the inherited `NO-CAPTURE` gap.)
+
+## Slice 49 — top-up re-gate at 7ec3f5b, thirty-eighth pass: audit-close (0.2.10 unchanged)
+
+Skills: superpowers/using-superpowers, writing-plans, test-driven-development, systematic-debugging, verification-before-completion; BeautifulRust/rust-best-practices
+
+Pin: Horizon `7ec3f5b46c2cd06bff377e8080bffef3e7edff19` + mixins `e59da9094f0c2fdda6c627fe9eff22dec6a906f0`, launcher 0.2.110. Class `content`, tier `data` with the deep native half. **No package change, no version bump**: the tail Next slice row (blocked-symbol re-verification at the next pin) was re-gated a thirty-eighth time at the campaign pin; both symbols are still absent and no other Gaps/coverage row is workable. Delivered `betterdungeons.hmod` stays 536,805 B, SHA-256 `38d5aac27c42ca9da6f5632bde9c7d3337e49785eb7531b5f76ccc2f27f35ec7`, version `0.2.10`.
+
+### Gate first (evidence `topup38-gate/`)
+
+- licence-gate exit 0: `betterdungeons: LGPL-3.0-only  status=ported -> dispatchable` (`gates.log`).
+- dispatch-gate exit 0: `betterdungeons: licence -> LGPL-3.0-only: ok` + `betterdungeons: registry -> OURS on main (status=ported): publish an Update, never an Add` (`gates.log`).
+- precheck-mod exit 3 (expected: already ported, continuation only - "already ported - not a new dispatch", "port directory exists: ports/betterdungeons (continue it, do not scaffold anew)" and "already in the horizon-mods registry"; `gates-partial.log`).
+- Manifest (`package-identity.log`): `version = "0.2.10"`, `[native] horizon = "7ec3f5b46c..."`, mixins `e59da909...`, game 26.3; the `horizon-mod.toml` inside the delivered archive names the same pin and version; port manifest sha256 `490427c7eab79e816957c875e6596d5b102c600e431c740cb691548ff721a107` -> already at the campaign pin, no recut, no bump.
+- Delivered package: 536,805 B, sha above (295 files inside; `package-identity.log`); registry `main` head record `0.2.10` (published 2026-12-15) with the same sha (`registry.log`; `kind = "native-mod"`, `name = "YUNG's Better Dungeons"`, `owners = ["AdLf0208"]`), no open PR for the id (`gh pr list -R horizon-rust/horizon-mods --search betterdungeons --state open` -> empty, exit 0); author repo `AdLf0208/yungs_better_dungeons` PUBLIC default `main`. The next unused version would be 0.2.11; left unused (no product change).
+- Ownership (`ownership.log`): exactly one session carries a betterdungeons title ("betterdungeons topup slice") and it is this subagent (`ses_d6335809affes64zXY1ozxmnLH`, running); 50 sessions, 50 active entries; no other live writer owns the port.
+- Route dry-run today (`route-dryrun.log`, `gh-slice.sh route betterdungeons --kind full --dry-run`): `ROUTE_BACKEND=sengi` (`sengi-basic-4-ubuntu-2404`) by availability-aware least-utilization - github at capacity (active 24/20; core 96%), sengi ready (active 4/8; connection-confirmed, quota-unverified), groundbox unavailable (quota-exhausted: free_minutes_left=0, wallet_micros=-693), circle unavailable (token invalid/suspended), cloudflare ineligible (platform boundary); selected sengi 4/8 among eligible. Ledger remaining 372,611 of 400,000. No new dispatch this slice.
+- Pin watch (`pin-watch.log`): the fresh check timed out on today's network (240 s, exit 124, no output), so the last recorded measurement (slice 44) stands: `horizon latest 009a43cb8d25`, `mixins latest 4b21053b4915`, `PIN MOVED: 2,264 commit(s) ahead`. The campaign pin stays `7ec3f5b` per AGENTS.md; the repin audit is the orchestrator's decision.
+
+### Blocked re-gate at 7ec3f5b, thirty-eighth pass (`gate-pin-setblock.log`, `gate-pin-setblock-engine.log`, `gate-pin-yungsapi.log`)
+
+| part | measured at the pin | verdict |
+|---|---|---|
+| `PieceContext::set_block` outside `chunk_box` | SDK `world/structure_type.rs` (sha256 `6a196f8bb2a886bc75f6d3aec6120c4032bfd2511891973b9a5f980736cd7d2b`, unchanged): `:291` "The writable box: a `set_block` outside it is dropped silently", `:292` `fn chunk_box`, `:305-307` "A position outside `chunk_box` is skipped silently". The `PieceContext` trait read (13 `fn` lines): `set_block` is the only block write (`block` is a read, `block_entity` writes NBT); no cross-chunk/forced variant. The engine's `Placing` impl (`native_structure_types.rs`, sha256 `2655bb0bf650fd07db9e5959dabd2078ea4fd7bccfaf679cc968fcd3c04d1f3a`, unchanged) refuses at `:184` (`if !self.chunk_box.is_inside(pos) ... return false`) and at `:193` when the state does not convert; its `:227` "cross-chunk placement" note describes the adapter placing pieces across chunks, each piece still writing only inside its own chunk box. Doc and code agree. | still `blocked(PieceContext::set_block outside chunk_box)` |
+| yungsapi consumer | `surface.json` 0 hits; SDK crates 0 files naming `yungsapi`; 0 consumer hits for `remove_basalt_columns_feature_in`/`remove_delta_feature_in` in the SDK crates and in the pin checkout's crates. The pin checkout's 6 `yungsapi` files (`horizon-port-pack` `legacy_structure_mods/mod.rs`, `pipeline.rs`, `yung.rs`; `horizon-world` `pillars.rs`, `start.rs`, `jigsaw.rs`) are the YUNG jigsaw/element forms the engine already reads, not the two structure tags. Jar side (`YungsBetterDungeons-1.21.1-NeoForge-5.1.4.jar`, 782,160 B, sha256 `61816c3b7c9d92c6b44f93dce87ceb0a22827f20285d5d9c4d10d519d734de04`): 482 entries (389 files); 227 `.nbt` templates, 33 template pools, 12 processor lists, 8 files under `worldgen/structure/` (5 definitions + the aggregate tag + the 2 yungsapi tags), 5 structure sets, 8 loot tables, 5 biome has_structure tags, 3 structure tags, 7 lang files, 2 biome modifiers; the only yungsapi-namespaced files are the two structure tags, each `replace: false`, `values: [betterdungeons:small_nether_dungeon]` (read from the jar). | still `blocked(yungsapi namespace not owned; consumer modifier absent)` |
+
+Neither part is expressible -> no TDD red, no product landed, no `ctl` assertion added; no red or green run id exists for this slice. Harness inspection before any edit (`harness-inspection.log`): all eight `tools/e2e*.sh` launch `--headless` only; `--offscreen`, `ctl screenshot` and `SHOT_DIR` are absent (0/0/0 across all 8 scripts; the two "screenshot" matches are comments saying no screenshot oracle is claimed), so the inherited `NO-CAPTURE` shots gap stays disclosed for the next in-game slice and no harness change is made in this evidence-only slice.
+
+### Hosted evidence (Tier G primary) - standing green run adopted, no new dispatch
+
+Run **50414302702** (`test-pipeline`, `ubuntu-24.04`, conclusion success, created 2026-12-18T23:57:13Z) on branch `test/github-actions-betterdungeons` @ `800f52091aeb604e49ff90667d0708fe0db39ebe`, re-verified this slice (`hosted-adopt.log`, `hosted-logs-quoted.log`): `git ls-remote` branch head is `800f520` = the run's `headSha`, and `gh run list` shows it still the branch's newest successful run; its two jobs are `ladder (fmt/test/clippy): success` and `e2e (install/prepare/native-build + tools/e2e.sh): success`; its artifacts are `e2e-logs-50414302702` (19,117 B), `hmod-package-50414302702` (437,066 B), `ladder-logs-50414302702` (3,952 B) - no e2e-shots artifact (headless harness). The mirrored run record (`ports/_shared/evidence/github-actions-probes/betterdungeons/run-50414302702/`) re-read: `package-manifest.txt` carries `PACKAGE_SIZE=536805`, `PACKAGE_SHA256=38d5aac2...`, `BUILD1_SHA256=BUILD2_SHA256=38d5aac2...`, `BUILD_CMP=identical`, `SDK_PIN=7ec3f5b46c...`, `CHECK_EXIT=0`, `FITS_EXIT=0`; `verdict.txt` records `JOBS ladder=success e2e=success`, `PACKAGE_DEPLOYED path=ports/betterdungeons/betterdungeons.hmod size=536805 sha256=38d5aac2...`, the in-game `PASS:` line (20 stone bricks, 4 polished andesite, 107 mossy cobblestone, 331 cave air, 1 spawner carrying a dungeon mob, 2 chests with `minecraft:chests/simple_dungeon`; the same Nightly without the package refuses the structure) + `E2E EXIT:0`, and the SELFTEST `FAIL: SELFTEST: the dungeon is in the box, so the assertion is alive (selftest, must fail)` + `E2E EXIT:1`; `unit.log` carries `66 passed; 0 failed` and clippy/fmt `EXIT:0` (0 warnings); the native build log `native-7ec3f5b-dff0aa8601a8 built and selected for its instance.` `EXIT:0`. No new dispatch was made: the pin and the package bytes are unchanged, the row was already gated thirty-seven times at this pin, and a duplicate run would prove nothing new while taking a runner slot from a real slice.
+
+Visual: headless (blocked re-verification: no in-game leg ran this slice - both gap symbols still absent at 7ec3f5b, package bytes unchanged; the adopted standing hosted run 50414302702 is headless and exported no e2e-shots artifact), no frames, no visual claim
+CI: backend=github (adopted standing hosted run 50414302702, ROUTE_DECISION backend=github kind=full runner_label=ubuntu-24.04; no new dispatch this slice; today's availability-aware route dry-run selected ROUTE_BACKEND=sengi at 4/8 with github at capacity 24/20 core 96%, Groundbox quota-exhausted, CircleCI token invalid/suspended, Cloudflare platform-ineligible); single backend: no other backend tried
+
+### Verification (fresh, after this section; `topup38-gate/gates-final.log`)
+
+- `verify-sdk-package.py betterdungeons` -> `1/1 package(s) verified`, exit 0 (package 536,805 B, sha above; hosted provenance run 50414302702; `CHECK_EXIT=0`, `FITS_EXIT=0`; tests `66 passed, 0 failed`; clippy 0 warnings; skills gate PASS).
+- `check-slice.py betterdungeons --strict` -> `ok betterdungeons: pin, ladder, both verdicts, notes`, exit 0; `--strict --shots` -> `ok betterdungeons: pin, ladder, both verdicts, notes, shots`, exit 0.
+- `check-e2e-logs.py betterdungeons --strict` -> `logs=40 ok=40 missing-exit=0 bad-exit=0`, exit 0; `betterdungeons-e2e --strict` -> `logs=19 ok=19 missing-exit=0 bad-exit=0`, exit 0.
+- `check-skills.py --notes ports/betterdungeons --strict` -> `SKILLS GATE: PASS`, exit 0; `--vision` on this notes file -> `Visual line valid (mod=betterdungeons)`, exit 0; `--ci` -> `CI backend line valid`, exit 0.
+- `check-e2e-logs.py betterdungeons --strict --shots` -> exit 1 with `NO-CAPTURE` (the in-game harness has no screenshot call; it launches `--headless` only) and `NO-SHOTS` (green in-game logs but no shots manifest), `shot-problems=2`: the two inherited pre-rule shot problems, disclosed and unchanged - no in-game leg ran this slice, so no frames could be captured.
+- Unchanged-bytes proof: `38d5aac27c42ca9da6f5632bde9c7d3337e49785eb7531b5f76ccc2f27f35ec7  ports/betterdungeons/betterdungeons.hmod`.
+- No local build was run (hosted only, no new hosted run); no export cache or screenshot PNGs were created; nothing to clean.
+
+### Coverage after this slice (unchanged from slice 48)
+
+| family | status | proof |
+|---|---|---|
+| `small_dungeon` | tested | standing hosted run 50414302702: PASS EXIT:0, control refusal, SELFTEST EXIT:1 |
+| `skeleton_dungeon`, `zombie_dungeon`, `small_nether_dungeon`, `spider_dungeon` | tested | slice-11 legs; packaged src/content identical to the hosted-proven bytes (sha match) |
+| skeleton/zombie Java processors | tested, one part blocked | `blocked(PieceContext::set_block outside chunk_box)` re-gated this slice, still absent |
+| aggregate tag, `vanilla_dungeon_removal` | tested | slice 7, legs slice 11 |
+| `remove_basalt_columns_feature_in` / `remove_delta_feature_in` tags | blocked | re-gated this slice: 0 yungsapi consumer hits; the jar entries are tags with no consumer |
+| config toggles, `liquid_settings`, `spawn_overrides` | tested | slices 8/9/11 |
+
+## Next slice
+
+**Family:** blocked-symbol re-verification at the next pin (the same two rows) - exhausted at 7ec3f5b (slices 12-49 gated it thirty-eight times with identical results); dispatch again only after the campaign pin advances (last measured upstream 2,264 commits ahead, `horizon latest 009a43cb8d25`; the fresh check timed out again this slice) or a new Gaps/coverage row appears.
+**Exact gap lines:** zombie staircase "`blocked(PieceContext::set_block outside chunk_box)` - parsed + named only"; yungsapi tags "`blocked(yungsapi namespace not owned; consumer modifier absent)`" (slice-49 coverage table).
+**Why it fits the tier:** `tier data` with the deep native half; each unblock is definition/glue data the port already carries parsed and named, so the slice is a surface gate plus, if a symbol lands, wiring the named processor - no new mechanics beyond the definitions.
+**In-game assertion:** gate first with a grep log over the new pin (`PieceContext` write surface in `structure_type.rs`, a `yungsapi` consumer in `surface.json`/SDK). If `set_block` gains an outside-`chunk_box` (or cross-chunk) write: place `betterdungeons:zombie_dungeon`, read back the surface staircase blocks outside the start chunk via `ctl block` (count 0->>=1 of the processor's staircase cells), with the unmodded control refusing the structure and `SELFTEST=1` inverting to `FAIL`/`EXIT:1`. (Before the next in-game slice: add `ctl screenshot` capture to the e2e harness in the same default leg - the inherited `NO-CAPTURE` gap.)
+
+## Slice 50 — top-up re-gate at 7ec3f5b, thirty-ninth pass: audit-close (0.2.10 unchanged)
+
+Skills: superpowers/using-superpowers, writing-plans, test-driven-development, systematic-debugging, verification-before-completion; BeautifulRust/rust-best-practices
+
+Pin: Horizon `7ec3f5b46c2cd06bff377e8080bffef3e7edff19` + mixins `e59da9094f0c2fdda6c627fe9eff22dec6a906f0`, launcher 0.2.110. Class `content`, tier `data` with the deep native half. **No package change, no version bump**: the tail Next slice row (blocked-symbol re-verification at the next pin) was re-gated a thirty-ninth time at the campaign pin; both symbols are still absent and no other Gaps/coverage row is workable. Delivered `betterdungeons.hmod` stays 536,805 B, SHA-256 `38d5aac27c42ca9da6f5632bde9c7d3337e49785eb7531b5f76ccc2f27f35ec7`, version `0.2.10`.
+
+### Gate first (evidence `topup39-gate/`)
+
+- licence-gate exit 0: `betterdungeons: LGPL-3.0-only  status=ported -> dispatchable` (`gates.log`).
+- dispatch-gate exit 0: `betterdungeons: licence -> LGPL-3.0-only: ok` + `betterdungeons: registry -> OURS on main (status=ported): publish an Update, never an Add` (`gates.log`).
+- precheck-mod exit 3 (expected: already ported, continuation only - "already ported - not a new dispatch", "port directory exists: ports/betterdungeons (continue it, do not scaffold anew)" and "already in the horizon-mods registry"; `gates-partial.log`).
+- Manifest (`package-identity.log`): `version = "0.2.10"`, `[native] horizon = "7ec3f5b46c..."`, mixins `e59da909...`, game 26.3; the `horizon-mod.toml` inside the delivered archive names the same pin and version; port manifest sha256 `490427c7eab79e816957c875e6596d5b102c600e431c740cb691548ff721a107` -> already at the campaign pin, no recut, no bump.
+- Delivered package: 536,805 B, sha above (295 files inside; `package-identity.log`); registry `main` head record `0.2.10` (published 2026-12-15) with the same sha (`registry.log`; `kind = "native-mod"`, `name = "YUNG's Better Dungeons"`, `owners = ["AdLf0208"]`), no open PR for the id (`gh pr list -R horizon-rust/horizon-mods --search betterdungeons --state open` -> empty, exit 0); author repo `AdLf0208/yungs_better_dungeons` PUBLIC default `main`. The next unused version would be 0.2.11; left unused (no product change).
+- Ownership (`ownership.log`): exactly one **active** session carries a betterdungeons title ("betterdungeons topup slice") and it is this subagent (`ses_d632cf530ffei9NrfahSdtecII`, `{"type":"running"}`); a stale inactive session with the same title exists (`ses_d6335809affes64zXY1ozxmnLH`, not in the active list) but is not a live writer. 50 sessions, 48 active entries; no other live writer owns the port.
+- Route dry-run today (`route-dryrun.log`, `gh-slice.sh route betterdungeons --kind full --dry-run`): `ROUTE_BACKEND=sengi` (`sengi-basic-4-ubuntu-2404`) by availability-aware least-utilization - github ready (active 19/20; core -1% = unavailable), sengi ready (active 6/8; connection-confirmed, quota-unverified), groundbox unavailable (probe-failed: account API unreachable), circle unavailable (token invalid/suspended), cloudflare ineligible (platform boundary); selected sengi 6/8 among eligible. Ledger remaining 372,611 of 400,000. No new dispatch this slice.
+- Pin watch (`pin-watch.log`): the fresh check timed out on today's network (240 s, exit 124, no output), so the last recorded measurement (slice 44) stands: `horizon latest 009a43cb8d25`, `mixins latest 4b21053b4915`, `PIN MOVED: 2,264 commit(s) ahead`. The campaign pin stays `7ec3f5b` per AGENTS.md; the repin audit is the orchestrator's decision.
+
+### Blocked re-gate at 7ec3f5b, thirty-ninth pass (`gate-pin-setblock.log`, `gate-pin-setblock-engine.log`, `gate-pin-yungsapi.log`)
+
+| part | measured at the pin | verdict |
+|---|---|---|
+| `PieceContext::set_block` outside `chunk_box` | SDK `world/structure_type.rs` (sha256 `6a196f8bb2a886bc75f6d3aec6120c4032bfd2511891973b9a5f980736cd7d2b`, unchanged): `:291` "The writable box: a `set_block` outside it is dropped silently", `:292` `fn chunk_box`, `:305-307` "A position outside `chunk_box` is skipped silently". The `PieceContext` trait region (lines 280-345) read: 15 `fn` lines, `set_block` is the only block write (`block` is a read, `block_entity` writes NBT); no cross-chunk/forced variant. The engine's `Placing` impl (`native_structure_types.rs`, sha256 `2655bb0bf650fd07db9e5959dabd2078ea4fd7bccfaf679cc968fcd3c04d1f3a`, unchanged) refuses at `:184` (`if !self.chunk_box.is_inside(pos) ... return false`) and at `:193` when the state does not convert; its `:227` "cross-chunk placement" note describes the adapter placing pieces across chunks, each piece still writing only inside its own chunk box. Doc and code agree. | still `blocked(PieceContext::set_block outside chunk_box)` |
+| yungsapi consumer | `surface.json` 0 hits; SDK crates 0 files naming `yungsapi`; 0 consumer hits for `remove_basalt_columns_feature_in`/`remove_delta_feature_in` in the SDK crates and in the pin checkout's crates. The pin checkout's 6 `yungsapi` files (`horizon-port-pack` `legacy_structure_mods/mod.rs`, `pipeline.rs`, `yung.rs`; `horizon-world` `pillars.rs`, `start.rs`, `jigsaw.rs`) are the YUNG jigsaw/element forms the engine already reads, not the two structure tags. Jar side (`YungsBetterDungeons-1.21.1-NeoForge-5.1.4.jar`, 782,160 B, sha256 `61816c3b7c9d92c6b44f93dce87ceb0a22827f20285d5d9c4d10d519d734de04`): 482 entries (389 files); 227 `.nbt` templates, 33 template pools, 12 processor lists, 8 files under `worldgen/structure/` (5 definitions + the aggregate tag + the 2 yungsapi tags), 5 structure sets, 8 loot tables, 5 biome has_structure tags, 3 structure tags, 7 lang files, 2 biome modifiers; the only yungsapi-namespaced files are the two structure tags, each `replace: false`, `values: [betterdungeons:small_nether_dungeon]` (read from the jar). | still `blocked(yungsapi namespace not owned; consumer modifier absent)` |
+
+Neither part is expressible -> no TDD red, no product landed, no `ctl` assertion added; no red or green run id exists for this slice. Harness inspection before any edit (`harness-inspection.log`): all eight `tools/e2e*.sh` launch `--headless` only; `--offscreen`, `ctl screenshot` and `SHOT_DIR` are absent (0/0/0 across all 8 scripts; the two "screenshot" matches are comments saying no screenshot oracle is claimed), so the inherited `NO-CAPTURE` shots gap stays disclosed for the next in-game slice and no harness change is made in this evidence-only slice.
+
+### Hosted evidence (Tier G primary) - standing green run adopted, no new dispatch
+
+Run **50414302702** (`test-pipeline`, `ubuntu-24.04`, conclusion success, created 2026-12-18T23:57:13Z) on branch `test/github-actions-betterdungeons` @ `800f52091aeb604e49ff90667d0708fe0db39ebe`, re-verified this slice (`hosted-adopt.log`, `hosted-logs-quoted.log`): `git ls-remote` branch head is `800f520` = the run's `headSha`, and `gh run list` shows it still the branch's newest successful run; its two jobs are `ladder (fmt/test/clippy): success` and `e2e (install/prepare/native-build + tools/e2e.sh): success`; its artifacts are `e2e-logs-50414302702` (19,117 B), `hmod-package-50414302702` (437,066 B), `ladder-logs-50414302702` (3,952 B) - no e2e-shots artifact (headless harness). The mirrored run record (`ports/_shared/evidence/github-actions-probes/betterdungeons/run-50414302702/`) re-read: `package-manifest.txt` carries `PACKAGE_SIZE=536805`, `PACKAGE_SHA256=38d5aac2...`, `BUILD1_SHA256=BUILD2_SHA256=38d5aac2...`, `BUILD_CMP=identical`, `SDK_PIN=7ec3f5b46c...`, `CHECK_EXIT=0`, `FITS_EXIT=0`; `verdict.txt` records `JOBS ladder=success e2e=success`, `PACKAGE_DEPLOYED path=ports/betterdungeons/betterdungeons.hmod size=536805 sha256=38d5aac2...`, the in-game `PASS:` line (20 stone bricks, 4 polished andesite, 107 mossy cobblestone, 331 cave air, 1 spawner carrying a dungeon mob, 2 chests with `minecraft:chests/simple_dungeon`; the same Nightly without the package refuses the structure) + `E2E EXIT:0`, and the SELFTEST `FAIL: SELFTEST: the dungeon is in the box, so the assertion is alive (selftest, must fail)` + `E2E EXIT:1`; `unit.log` carries `66 passed; 0 failed` and clippy/fmt `EXIT:0` (0 warnings); the native build log `native-7ec3f5b-dff0aa8601a8 built and selected for its instance.` `EXIT:0`. No new dispatch was made: the pin and the package bytes are unchanged, the row was already gated thirty-eight times at this pin, and a duplicate run would prove nothing new while taking a runner slot from a real slice.
+
+Visual: headless (blocked re-verification: no in-game leg ran this slice - both gap symbols still absent at 7ec3f5b, package bytes unchanged; the adopted standing hosted run 50414302702 is headless and exported no e2e-shots artifact), no frames, no visual claim
+CI: backend=github (adopted standing hosted run 50414302702, ROUTE_DECISION backend=github kind=full runner_label=ubuntu-24.04; no new dispatch this slice; today's availability-aware route dry-run selected ROUTE_BACKEND=sengi at 6/8 with github ready 19/20 core unavailable, Groundbox probe-failed, CircleCI token invalid/suspended, Cloudflare platform-ineligible); single backend: no other backend tried
+
+### Verification (fresh, after this section; `topup39-gate/gates-final.log`)
+
+- `verify-sdk-package.py betterdungeons` -> `1/1 package(s) verified`, exit 0 (package 536,805 B, sha above; hosted provenance run 50414302702; `CHECK_EXIT=0`, `FITS_EXIT=0`; tests `66 passed, 0 failed`; clippy 0 warnings; skills gate PASS).
+- `check-slice.py betterdungeons --strict` -> `ok betterdungeons: pin, ladder, both verdicts, notes`, exit 0; `--strict --shots` -> `ok betterdungeons: pin, ladder, both verdicts, notes, shots`, exit 0.
+- `check-e2e-logs.py betterdungeons --strict` -> `logs=40 ok=40 missing-exit=0 bad-exit=0`, exit 0; `betterdungeons-e2e --strict` -> `logs=19 ok=19 missing-exit=0 bad-exit=0`, exit 0.
+- `check-skills.py --notes ports/betterdungeons --strict` -> `SKILLS GATE: PASS`, exit 0; `--vision` on this notes file -> `Visual line valid (mod=betterdungeons)`, exit 0; `--ci` -> `CI backend line valid`, exit 0.
+- `check-e2e-logs.py betterdungeons --strict --shots` -> **exit 1** with `NO-CAPTURE` (the in-game harness has no screenshot call; it launches `--headless` only) and `NO-SHOTS` (green in-game logs but no shots manifest), `shot-problems=2`: the two inherited pre-rule shot problems, disclosed and unchanged - no in-game leg ran this slice, so no frames could be captured.
+- Unchanged-bytes proof: `38d5aac27c42ca9da6f5632bde9c7d3337e49785eb7531b5f76ccc2f27f35ec7  ports/betterdungeons/betterdungeons.hmod`.
+- No local build was run (hosted only, no new hosted run); no export cache or screenshot PNGs were created; nothing to clean.
+
+### Coverage after this slice (unchanged from slice 49)
+
+| family | status | proof |
+|---|---|---|
+| `small_dungeon` | tested | standing hosted run 50414302702: PASS EXIT:0, control refusal, SELFTEST EXIT:1 |
+| `skeleton_dungeon`, `zombie_dungeon`, `small_nether_dungeon`, `spider_dungeon` | tested | slice-11 legs; packaged src/content identical to the hosted-proven bytes (sha match) |
+| skeleton/zombie Java processors | tested, one part blocked | `blocked(PieceContext::set_block outside chunk_box)` re-gated this slice, still absent |
+| aggregate tag, `vanilla_dungeon_removal` | tested | slice 7, legs slice 11 |
+| `remove_basalt_columns_feature_in` / `remove_delta_feature_in` tags | blocked | re-gated this slice: 0 yungsapi consumer hits; the jar entries are tags with no consumer |
+| config toggles, `liquid_settings`, `spawn_overrides` | tested | slices 8/9/11 |
+
+## Next slice
+
+**Family:** blocked-symbol re-verification at the next pin (the same two rows) - exhausted at 7ec3f5b (slices 12-50 gated it thirty-nine times with identical results); dispatch again only after the campaign pin advances (last measured upstream 2,264 commits ahead, `horizon latest 009a43cb8d25`; the fresh check timed out again this slice) or a new Gaps/coverage row appears.
+**Exact gap lines:** zombie staircase "`blocked(PieceContext::set_block outside chunk_box)` - parsed + named only"; yungsapi tags "`blocked(yungsapi namespace not owned; consumer modifier absent)`" (slice-50 coverage table).
+**Why it fits the tier:** `tier data` with the deep native half; each unblock is definition/glue data the port already carries parsed and named, so the slice is a surface gate plus, if a symbol lands, wiring the named processor - no new mechanics beyond the definitions.
+**In-game assertion:** gate first with a grep log over the new pin (`PieceContext` write surface in `structure_type.rs`, a `yungsapi` consumer in `surface.json`/SDK). If `set_block` gains an outside-`chunk_box` (or cross-chunk) write: place `betterdungeons:zombie_dungeon`, read back the surface staircase blocks outside the start chunk via `ctl block` (count 0->>=1 of the processor's staircase cells), with the unmodded control refusing the structure and `SELFTEST=1` inverting to `FAIL`/`EXIT:1`. (Before the next in-game slice: add `ctl screenshot` capture to the e2e harness in the same default leg - the inherited `NO-CAPTURE` gap.)
+
+## Slice 51 — top-up re-gate at 7ec3f5b, fortieth pass: audit-close (0.2.10 unchanged)
+
+Skills: superpowers/using-superpowers, writing-plans, test-driven-development, verification-before-completion; BeautifulRust/rust-best-practices
+
+Pin: Horizon `7ec3f5b46c2cd06bff377e8080bffef3e7edff19` + mixins `e59da9094f0c2fdda6c627fe9eff22dec6a906f0`, launcher 0.2.110. Class `content`, tier `data` with the deep native half. **No package change, no version bump**: the tail Next slice row (blocked-symbol re-verification at the next pin) was re-gated a fortieth time at the campaign pin; both symbols are still absent and no other Gaps/coverage row is workable. Delivered `betterdungeons.hmod` stays 536,805 B, SHA-256 `38d5aac27c42ca9da6f5632bde9c7d3337e49785eb7531b5f76ccc2f27f35ec7`, version `0.2.10`.
+
+### Gate first (evidence `topup40-gate/`)
+
+- licence-gate exit 0: `betterdungeons: LGPL-3.0-only  status=ported -> dispatchable` (`gates.log`).
+- dispatch-gate exit 0: `betterdungeons: licence -> LGPL-3.0-only: ok` + `betterdungeons: registry -> OURS on main (status=ported): publish an Update, never an Add` (`gates.log`).
+- precheck-mod exit 3 (expected: already ported, continuation only - "already ported - not a new dispatch", "port directory exists: ports/betterdungeons (continue it, do not scaffold anew)" and "already in the horizon-mods registry"; `gates-partial.log`).
+- Manifest (`package-identity.log`): `version = "0.2.10"`, `[native] horizon = "7ec3f5b46c..."`, mixins `e59da909...`, game 26.3; the `horizon-mod.toml` inside the delivered archive names the same pin and version; port manifest sha256 `490427c7eab79e816957c875e6596d5b102c600e431c740cb691548ff721a107` -> already at the campaign pin, no recut, no bump.
+- Delivered package: 536,805 B, sha above (295 files inside; `package-identity.log`); registry `main` head record `0.2.10` (published 2026-12-15) with the same sha (`registry.log`; `kind = "native-mod"`, `name = "YUNG's Better Dungeons"`, `owners = ["AdLf0208"]`), no open PR for the id (`gh pr list -R horizon-rust/horizon-mods --search betterdungeons --state open` -> empty, exit 0); author repo `AdLf0208/yungs_better_dungeons` PUBLIC default `main`. The next unused version would be 0.2.11; left unused (no product change).
+- Ownership (`ownership.log`): exactly one **active** session carries a betterdungeons title ("betterdungeons topup slice") and it is this subagent (`ses_d632040a6ffeEI78WY1IX7hgFd`, listed active); the slice-50 session with the same title (`ses_d632cf530ffei9NrfahSdtecII`) is no longer in the active list and is not a live writer. 50 sessions, 52 active entries; no other live writer owns the port.
+- Route dry-run today (`route-dryrun.log`, `gh-slice.sh route betterdungeons --kind full --dry-run`): `ROUTE_BACKEND=github` (`ubuntu-24.04`) by availability-aware least-utilization - github ready (active 19/20; core 83%), sengi unavailable (circuit-open: queued-stalled, queued 4, oldest 904s >= 900s, cooldown 358s), groundbox unavailable (quota-exhausted: free_minutes_left=0, wallet_micros=-693), circle unavailable (token invalid/suspended), cloudflare ineligible (platform boundary); selected github 19/20 among eligible. Ledger remaining 372,611 of 400,000. No new dispatch this slice.
+- Pin watch (`pin-watch.log`): the fresh check timed out on today's network (240 s, exit 124, no output), so the last recorded measurement (slice 44) stands: `horizon latest 009a43cb8d25`, `mixins latest 4b21053b4915`, `PIN MOVED: 2,264 commit(s) ahead`. The campaign pin stays `7ec3f5b` per AGENTS.md; the repin audit is the orchestrator's decision.
+
+### Blocked re-gate at 7ec3f5b, fortieth pass (`gate-pin-setblock.log`, `gate-pin-setblock-engine.log`, `gate-pin-yungsapi.log`)
+
+| part | measured at the pin | verdict |
+|---|---|---|
+| `PieceContext::set_block` outside `chunk_box` | SDK `world/structure_type.rs` (sha256 `6a196f8bb2a886bc75f6d3aec6120c4032bfd2511891973b9a5f980736cd7d2b`, unchanged): `:291` "The writable box: a `set_block` outside it is dropped silently", `:292` `fn chunk_box`, `:305-307` "A position outside `chunk_box` is skipped silently". The `PieceContext` trait region (lines 280-345) read: 15 `fn` lines, `set_block` is the only block write (`block` is a read, `block_entity` writes NBT); no cross-chunk/forced variant. The engine's `Placing` impl (`native_structure_types.rs`, sha256 `2655bb0bf650fd07db9e5959dabd2078ea4fd7bccfaf679cc968fcd3c04d1f3a`, unchanged) refuses at `:184` (`if !self.chunk_box.is_inside(pos) ... return false`) and at `:193` when the state does not convert; its `:227` "cross-chunk placement" note describes the adapter placing pieces across chunks, each piece still writing only inside its own chunk box. Doc and code agree. | still `blocked(PieceContext::set_block outside chunk_box)` |
+| yungsapi consumer | `surface.json` 0 hits; SDK crates 0 files naming `yungsapi`; 0 consumer hits for `remove_basalt_columns_feature_in`/`remove_delta_feature_in` in the SDK crates and in the pin checkout's crates. The pin checkout's 6 `yungsapi` files (`horizon-port-pack` `legacy_structure_mods/mod.rs`, `pipeline.rs`, `yung.rs`; `horizon-world` `pillars.rs`, `start.rs`, `jigsaw.rs`) are the YUNG jigsaw/element forms the engine already reads, not the two structure tags. Jar side (`YungsBetterDungeons-1.21.1-NeoForge-5.1.4.jar`, 782,160 B, sha256 `61816c3b7c9d92c6b44f93dce87ceb0a22827f20285d5d9c4d10d519d734de04`): 482 entries (389 files); 227 `.nbt` templates, 33 template pools, 12 processor lists, 8 files under `worldgen/structure/` (5 definitions + the aggregate tag + the 2 yungsapi tags), 5 structure sets, 8 loot tables, 5 biome has_structure tags, 3 structure tags, 7 lang files, 2 biome modifiers; the only yungsapi-namespaced files are the two structure tags, each `replace: false`, `values: [betterdungeons:small_nether_dungeon]` (read from the jar). | still `blocked(yungsapi namespace not owned; consumer modifier absent)` |
+
+Neither part is expressible -> no TDD red, no product landed, no `ctl` assertion added; no red or green run id exists for this slice. Harness inspection before any edit (`harness-inspection.log`): all eight `tools/e2e*.sh` launch `--headless` only; `--offscreen`, `ctl screenshot` and `SHOT_DIR` are absent (0/0/0 across all 8 scripts; the two "screenshot" matches are comments saying no screenshot oracle is claimed), so the inherited `NO-CAPTURE` shots gap stays disclosed for the next in-game slice and no harness change is made in this evidence-only slice.
+
+### Hosted evidence (Tier G primary) - standing green run adopted, no new dispatch
+
+Run **50414302702** (`test-pipeline`, `ubuntu-24.04`, conclusion success, created 2026-12-18T23:57:13Z) on branch `test/github-actions-betterdungeons` @ `800f52091aeb604e49ff90667d0708fe0db39ebe`, re-verified this slice (`hosted-adopt.log`, `hosted-logs-quoted.log`): `git ls-remote` branch head is `800f520` = the run's `headSha`, and `gh run list` shows it still the branch's newest successful run; its two jobs are `ladder (fmt/test/clippy): success` and `e2e (install/prepare/native-build + tools/e2e.sh): success`; its artifacts are `e2e-logs-50414302702` (19,117 B), `hmod-package-50414302702` (437,066 B), `ladder-logs-50414302702` (3,952 B) - no e2e-shots artifact (headless harness). The mirrored run record (`ports/_shared/evidence/github-actions-probes/betterdungeons/run-50414302702/`) re-read: `package-manifest.txt` carries `PACKAGE_SIZE=536805`, `PACKAGE_SHA256=38d5aac2...`, `BUILD1_SHA256=BUILD2_SHA256=38d5aac2...`, `BUILD_CMP=identical`, `SDK_PIN=7ec3f5b46c...`, `CHECK_EXIT=0`, `FITS_EXIT=0`; `verdict.txt` records `JOBS ladder=success e2e=success`, `PACKAGE_DEPLOYED path=ports/betterdungeons/betterdungeons.hmod size=536805 sha256=38d5aac2...`, the in-game `PASS:` line (20 stone bricks, 4 polished andesite, 107 mossy cobblestone, 331 cave air, 1 spawner carrying a dungeon mob, 2 chests with `minecraft:chests/simple_dungeon`; the same Nightly without the package refuses the structure) + `E2E EXIT:0`, and the SELFTEST `FAIL: SELFTEST: the dungeon is in the box, so the assertion is alive (selftest, must fail)` + `E2E EXIT:1`; `unit.log` carries `66 passed; 0 failed` and clippy/fmt `EXIT:0` (0 warnings); the native build log `native-7ec3f5b-dff0aa8601a8 built and selected for its instance.` `EXIT:0`. No new dispatch was made: the pin and the package bytes are unchanged, the row was already gated thirty-nine times at this pin, and a duplicate run would prove nothing new while taking a runner slot from a real slice.
+
+Visual: headless (blocked re-verification: no in-game leg ran this slice - both gap symbols still absent at 7ec3f5b, package bytes unchanged; the adopted standing hosted run 50414302702 is headless and exported no e2e-shots artifact), no frames, no visual claim
+CI: backend=github (adopted standing hosted run 50414302702, ROUTE_DECISION backend=github kind=full runner_label=ubuntu-24.04; no new dispatch this slice; today's availability-aware route dry-run selected ROUTE_BACKEND=github at 19/20 with core 83%, Sengi circuit-open, Groundbox quota-exhausted, CircleCI token invalid/suspended, Cloudflare platform-ineligible); single backend: no other backend tried
+
+### Verification (fresh, after this section; `topup40-gate/gates-final.log`)
+
+- `verify-sdk-package.py betterdungeons` -> `1/1 package(s) verified`, exit 0 (package 536,805 B, sha above; hosted provenance run 50414302702; `CHECK_EXIT=0`, `FITS_EXIT=0`; tests `66 passed, 0 failed`; clippy 0 warnings; skills gate PASS).
+- `check-slice.py betterdungeons --strict` -> `ok betterdungeons: pin, ladder, both verdicts, notes`, exit 0; `--strict --shots` -> `ok betterdungeons: pin, ladder, both verdicts, notes, shots`, exit 0.
+- `check-e2e-logs.py betterdungeons --strict` -> `logs=40 ok=40 missing-exit=0 bad-exit=0`, exit 0; `betterdungeons-e2e --strict` -> `logs=19 ok=19 missing-exit=0 bad-exit=0`, exit 0.
+- `check-skills.py --notes ports/betterdungeons --strict` -> `SKILLS GATE: PASS`, exit 0; `--vision` on this notes file -> `Visual line valid (mod=betterdungeons)`, exit 0; `--ci` -> `CI backend line valid`, exit 0.
+- `check-e2e-logs.py betterdungeons --strict --shots` -> exit 1 with `NO-CAPTURE` (the in-game harness has no screenshot call; it launches `--headless` only) and `NO-SHOTS` (green in-game logs but no shots manifest), `shot-problems=2`: the two inherited pre-rule shot problems, disclosed and unchanged - no in-game leg ran this slice, so no frames could be captured.
+- Unchanged-bytes proof: `38d5aac27c42ca9da6f5632bde9c7d3337e49785eb7531b5f76ccc2f27f35ec7  ports/betterdungeons/betterdungeons.hmod`.
+- No local build was run (hosted only, no new hosted run); no export cache or screenshot PNGs were created; nothing to clean.
+
+### Coverage after this slice (unchanged from slice 50)
+
+| family | status | proof |
+|---|---|---|
+| `small_dungeon` | tested | standing hosted run 50414302702: PASS EXIT:0, control refusal, SELFTEST EXIT:1 |
+| `skeleton_dungeon`, `zombie_dungeon`, `small_nether_dungeon`, `spider_dungeon` | tested | slice-11 legs; packaged src/content identical to the hosted-proven bytes (sha match) |
+| skeleton/zombie Java processors | tested, one part blocked | `blocked(PieceContext::set_block outside chunk_box)` re-gated this slice, still absent |
+| aggregate tag, `vanilla_dungeon_removal` | tested | slice 7, legs slice 11 |
+| `remove_basalt_columns_feature_in` / `remove_delta_feature_in` tags | blocked | re-gated this slice: 0 yungsapi consumer hits; the jar entries are tags with no consumer |
+| config toggles, `liquid_settings`, `spawn_overrides` | tested | slices 8/9/11 |
+
+## Next slice
+
+**Family:** blocked-symbol re-verification at the next pin (the same two rows) - exhausted at 7ec3f5b (slices 12-51 gated it forty times with identical results); dispatch again only after the campaign pin advances (last measured upstream 2,264 commits ahead, `horizon latest 009a43cb8d25`; the fresh check timed out again this slice) or a new Gaps/coverage row appears.
+**Exact gap lines:** zombie staircase "`blocked(PieceContext::set_block outside chunk_box)` - parsed + named only"; yungsapi tags "`blocked(yungsapi namespace not owned; consumer modifier absent)`" (slice-51 coverage table).
+**Why it fits the tier:** `tier data` with the deep native half; each unblock is definition/glue data the port already carries parsed and named, so the slice is a surface gate plus, if a symbol lands, wiring the named processor - no new mechanics beyond the definitions.
+**In-game assertion:** gate first with a grep log over the new pin (`PieceContext` write surface in `structure_type.rs`, a `yungsapi` consumer in `surface.json`/SDK). If `set_block` gains an outside-`chunk_box` (or cross-chunk) write: place `betterdungeons:zombie_dungeon`, read back the surface staircase blocks outside the start chunk via `ctl block` (count 0->>=1 of the processor's staircase cells), with the unmodded control refusing the structure and `SELFTEST=1` inverting to `FAIL`/`EXIT:1`. (Before the next in-game slice: add `ctl screenshot` capture to the e2e harness in the same default leg - the inherited `NO-CAPTURE` gap.)
+
+## Slice 52 — top-up re-gate at 7ec3f5b, forty-first pass: audit-close (0.2.10 unchanged)
+
+Skills: superpowers/using-superpowers, writing-plans, test-driven-development, verification-before-completion; BeautifulRust/rust-best-practices
+
+Pin: Horizon `7ec3f5b46c2cd06bff377e8080bffef3e7edff19` + mixins `e59da9094f0c2fdda6c627fe9eff22dec6a906f0`, launcher 0.2.110. Class `content`, tier `data` with the deep native half. **No package change, no version bump**: the tail Next slice row (blocked-symbol re-verification at the next pin) was re-gated a forty-first time at the campaign pin; both symbols are still absent and no other Gaps/coverage row is workable. Delivered `betterdungeons.hmod` stays 536,805 B, SHA-256 `38d5aac27c42ca9da6f5632bde9c7d3337e49785eb7531b5f76ccc2f27f35ec7`, version `0.2.10`.
+
+### Gate first (evidence `topup41-gate/`)
+
+- licence-gate exit 0: `betterdungeons: LGPL-3.0-only  status=ported -> dispatchable` (`gates.log`).
+- dispatch-gate exit 0: `betterdungeons: licence -> LGPL-3.0-only: ok` + `betterdungeons: registry -> OURS on main (status=ported): publish an Update, never an Add` (`gates.log`).
+- precheck-mod exit 3 (expected: already ported, continuation only - "already ported - not a new dispatch", "port directory exists: ports/betterdungeons (continue it, do not scaffold anew)" and "already in the horizon-mods registry"; `gates-partial.log`).
+- Manifest (`package-identity.log`): `version = "0.2.10"`, `[native] horizon = "7ec3f5b46c..."`, mixins `e59da909...`, game 26.3; the `horizon-mod.toml` inside the delivered archive names the same pin and version; port manifest sha256 `490427c7eab79e816957c875e6596d5b102c600e431c740cb691548ff721a107` -> already at the campaign pin, no recut, no bump. No file under `src/`, `assets/`, `data/`, `Cargo.toml` or `horizon-mod.toml` is newer than the delivered package.
+- Delivered package: 536,805 B, sha above (295 files inside; `package-identity.log`); registry `main` head record `0.2.10` (published 2026-12-15) with the same sha (`registry.log`; `kind = "native-mod"`, `name = "YUNG's Better Dungeons"`, `owners = ["AdLf0208"]`), no open PR for the id (`gh pr list -R horizon-rust/horizon-mods --search betterdungeons --state open` -> empty, exit 0); author repo `AdLf0208/yungs_better_dungeons` PUBLIC default `main`. The next unused version would be 0.2.11; left unused (no product change).
+- Ownership (`ownership.log`): two live sessions carried the title at gate time - this subagent (`ses_d63145015ffe2lcrJwvkvp5fXF`) and a duplicate dispatch (`ses_d6313d5dfffesZ0AaahL1goA74`), both briefed for slice 52. The duplicate went inactive at 10:50:33 without writing any slice-52 record (no section in `notes.md`, no report, no evidence files), leaving this subagent the sole live writer, which proceeded. The slice-51 session (`ses_d632040a6ffeEI78WY1IX7hgFd`) is inactive. 50 sessions, 47 active entries at the check.
+- Route dry-run today (`route-dryrun.log`, `gh-slice.sh route betterdungeons --kind full --dry-run`): `ROUTE_BACKEND=sengi` (`sengi-basic-4-ubuntu-2404`) by availability-aware least-utilization - github ready (active 15/20; core 70%), sengi ready (active 4/8; connection-confirmed, quota-unverified), groundbox unavailable (quota-exhausted: free_minutes_left=0, wallet_micros=-693), circle unavailable (token invalid/suspended), cloudflare ineligible (platform boundary); selected sengi 4/8 among eligible. No new dispatch this slice.
+- Pin watch (`pin-watch.log`): the fresh check timed out on today's network (240 s, exit 124, no output), so the last recorded measurement (slice 44) stands: `horizon latest 009a43cb8d25`, `mixins latest 4b21053b4915`, `PIN MOVED: 2,264 commit(s) ahead`. The campaign pin stays `7ec3f5b` per AGENTS.md; the repin audit is the orchestrator's decision.
+
+### Blocked re-gate at 7ec3f5b, forty-first pass (`gate-pin-setblock.log`, `gate-pin-setblock-engine.log`, `gate-pin-yungsapi.log`)
+
+| part | measured at the pin | verdict |
+|---|---|---|
+| `PieceContext::set_block` outside `chunk_box` | SDK `world/structure_type.rs` (sha256 `6a196f8bb2a886bc75f6d3aec6120c4032bfd2511891973b9a5f980736cd7d2b`, unchanged): `:291` "The writable box: a `set_block` outside it is dropped silently", `:292` `fn chunk_box`, `:305-307` "A position outside `chunk_box` is skipped silently". The `PieceContext` trait region (lines 280-345) read: 13 `fn` lines, `set_block` is the only block write (`block` is a read, `block_entity` writes NBT); no cross-chunk/forced variant. The engine's `Placing` impl (`native_structure_types.rs`, sha256 `2655bb0bf650fd07db9e5959dabd2078ea4fd7bccfaf679cc968fcd3c04d1f3a`, unchanged) refuses at `:184` (`if !self.chunk_box.is_inside(pos) ... return false`); its `:227` "cross-chunk placement" note describes the adapter placing pieces across chunks, each piece still writing only inside its own chunk box. Doc and code agree. | still `blocked(PieceContext::set_block outside chunk_box)` |
+| yungsapi consumer | `surface.json` 0 hits; SDK crates 0 files naming `yungsapi`; 0 consumer hits for `remove_basalt_columns_feature_in`/`remove_delta_feature_in` in the SDK crates and in the pin checkout's crates. The pin checkout's 6 `yungsapi` files (`horizon-port-pack` `legacy_structure_mods/mod.rs`, `pipeline.rs`, `yung.rs`; `horizon-world` `pillars.rs`, `start.rs`, `jigsaw.rs`) are the YUNG jigsaw/element forms the engine already reads, not the two structure tags. Jar side (`YungsBetterDungeons-1.21.1-NeoForge-5.1.4.jar`, 782,160 B, sha256 `61816c3b7c9d92c6b44f93dce87ceb0a22827f20285d5d9c4d10d519d734de04`): 482 entries (389 files); 227 `.nbt` templates, 33 template pools, 12 processor lists, 8 files under `worldgen/structure/` (5 definitions + the aggregate tag + the 2 yungsapi tags), 5 structure sets, 8 loot tables, 5 biome has_structure tags, 3 structure tags, 7 lang files, 2 biome modifiers; the only yungsapi-namespaced files are the two structure tags, each `replace: false`, `values: [betterdungeons:small_nether_dungeon]` (read from the jar). | still `blocked(yungsapi namespace not owned; consumer modifier absent)` |
+
+Neither part is expressible -> no TDD red, no product landed, no `ctl` assertion added; no red or green run id exists for this slice. Harness inspection before any edit (`harness-inspection.log`): all eight `tools/e2e*.sh` launch `--headless` only; `--offscreen`, `ctl screenshot` and `SHOT_DIR` are absent (0/0/0 across all 8 scripts; the two "screenshot" matches are comments saying no screenshot oracle is claimed), so the inherited `NO-CAPTURE` shots gap stays disclosed for the next in-game slice and no harness change is made in this evidence-only slice.
+
+### Hosted evidence (Tier G primary) - standing green run adopted, no new dispatch
+
+Run **50414302702** (`test-pipeline`, `ubuntu-24.04`, conclusion success, created 2026-12-18T23:57:13Z) on branch `test/github-actions-betterdungeons` @ `800f52091aeb604e49ff90667d0708fe0db39ebe`, re-verified this slice (`hosted-adopt.log`, `hosted-logs-quoted.log`): `git ls-remote` branch head is `800f520` = the run's `headSha`, and `gh run list` shows it still the branch's newest successful run; its two jobs are `ladder (fmt/test/clippy): success` and `e2e (install/prepare/native-build + tools/e2e.sh): success`; its artifacts are `e2e-logs-50414302702` (19,117 B), `hmod-package-50414302702` (437,066 B), `ladder-logs-50414302702` (3,952 B) - no e2e-shots artifact (headless harness). The mirrored run record (`ports/_shared/evidence/github-actions-probes/betterdungeons/run-50414302702/`) re-read: `package-manifest.txt` carries `PACKAGE_SIZE=536805`, `PACKAGE_SHA256=38d5aac2...`, `BUILD1_SHA256=BUILD2_SHA256=38d5aac2...`, `BUILD_CMP=identical`, `SDK_PIN=7ec3f5b46c...`, `CHECK_EXIT=0`, `FITS_EXIT=0`; `verdict.txt` records `JOBS ladder=success e2e=success`, `PACKAGE_DEPLOYED path=ports/betterdungeons/betterdungeons.hmod size=536805 sha256=38d5aac2...`, the in-game `PASS:` line (20 stone bricks, 4 polished andesite, 107 mossy cobblestone, 331 cave air, 1 spawner carrying a dungeon mob, 2 chests with `minecraft:chests/simple_dungeon`; the same Nightly without the package refuses the structure) + `E2E EXIT:0`, and the SELFTEST `FAIL: SELFTEST: the dungeon is in the box, so the assertion is alive (selftest, must fail)` + `E2E EXIT:1`; `unit.log` carries `66 passed; 0 failed` and clippy/fmt `EXIT:0` (0 warnings); the native build log `EXIT:0`. No new dispatch was made: the pin and the package bytes are unchanged, the row was already gated forty times at this pin, and a duplicate run would prove nothing new while taking a runner slot from a real slice.
+
+Visual: headless (blocked re-verification: no in-game leg ran this slice - both gap symbols still absent at 7ec3f5b, package bytes unchanged; the adopted standing hosted run 50414302702 is headless and exported no e2e-shots artifact), no frames, no visual claim
+CI: backend=github (adopted standing hosted run 50414302702, ROUTE_DECISION backend=github kind=full runner_label=ubuntu-24.04; no new dispatch this slice; today's availability-aware route dry-run selected ROUTE_BACKEND=sengi at 4/8 with github ready 15/20 core 70%, Groundbox quota-exhausted, CircleCI token invalid/suspended, Cloudflare platform-ineligible); single backend: no other backend tried
+
+### Verification (fresh, after this section; `topup41-gate/gates-final.log`)
+
+- `verify-sdk-package.py betterdungeons` -> `1/1 package(s) verified`, exit 0 (package 536,805 B, sha above; hosted provenance run 50414302702; `CHECK_EXIT=0`, `FITS_EXIT=0`; tests `66 passed, 0 failed`; clippy 0 warnings; skills gate PASS).
+- `check-slice.py betterdungeons --strict` -> `ok betterdungeons: pin, ladder, both verdicts, notes`, exit 0; `--strict --shots` -> `ok betterdungeons: pin, ladder, both verdicts, notes, shots`, exit 0.
+- `check-e2e-logs.py betterdungeons --strict` -> `logs=40 ok=40 missing-exit=0 bad-exit=0`, exit 0; `betterdungeons-e2e --strict` -> `logs=19 ok=19 missing-exit=0 bad-exit=0`, exit 0.
+- `check-skills.py --notes ports/betterdungeons --strict` -> `SKILLS GATE: PASS`, exit 0; `--vision` on this notes file -> `Visual line valid (mod=betterdungeons)`, exit 0; `--ci` -> `CI backend line valid`, exit 0.
+- `check-e2e-logs.py betterdungeons --strict --shots` -> exit 1 with `NO-CAPTURE` (the in-game harness has no screenshot call; it launches `--headless` only) and `NO-SHOTS` (green in-game logs but no shots manifest), `shot-problems=2`: the two inherited pre-rule shot problems, disclosed and unchanged - no in-game leg ran this slice, so no frames could be captured.
+- Unchanged-bytes proof: `38d5aac27c42ca9da6f5632bde9c7d3337e49785eb7531b5f76ccc2f27f35ec7  ports/betterdungeons/betterdungeons.hmod`.
+- No local build was run (hosted only, no new hosted run); no export cache or screenshot PNGs were created; nothing to clean.
+
+### Coverage after this slice (unchanged from slice 51)
+
+| family | status | proof |
+|---|---|---|
+| `small_dungeon` | tested | standing hosted run 50414302702: PASS EXIT:0, control refusal, SELFTEST EXIT:1 |
+| `skeleton_dungeon`, `zombie_dungeon`, `small_nether_dungeon`, `spider_dungeon` | tested | slice-11 legs; packaged src/content identical to the hosted-proven bytes (sha match) |
+| skeleton/zombie Java processors | tested, one part blocked | `blocked(PieceContext::set_block outside chunk_box)` re-gated this slice, still absent |
+| aggregate tag, `vanilla_dungeon_removal` | tested | slice 7, legs slice 11 |
+| `remove_basalt_columns_feature_in` / `remove_delta_feature_in` tags | blocked | re-gated this slice: 0 yungsapi consumer hits; the jar entries are tags with no consumer |
+| config toggles, `liquid_settings`, `spawn_overrides` | tested | slices 8/9/11 |
+
+## Next slice
+
+**Family:** blocked-symbol re-verification at the next pin (the same two rows) - exhausted at 7ec3f5b (slices 12-52 gated it forty-one times with identical results); dispatch again only after the campaign pin advances (last measured upstream 2,264 commits ahead, `horizon latest 009a43cb8d25`; the fresh check timed out again this slice) or a new Gaps/coverage row appears.
+**Exact gap lines:** zombie staircase "`blocked(PieceContext::set_block outside chunk_box)` - parsed + named only"; yungsapi tags "`blocked(yungsapi namespace not owned; consumer modifier absent)`" (slice-52 coverage table).
+**Why it fits the tier:** `tier data` with the deep native half; each unblock is definition/glue data the port already carries parsed and named, so the slice is a surface gate plus, if a symbol lands, wiring the named processor - no new mechanics beyond the definitions.
+**In-game assertion:** gate first with a grep log over the new pin (`PieceContext` write surface in `structure_type.rs`, a `yungsapi` consumer in `surface.json`/SDK). If `set_block` gains an outside-`chunk_box` (or cross-chunk) write: place `betterdungeons:zombie_dungeon`, read back the surface staircase blocks outside the start chunk via `ctl block` (count 0->>=1 of the processor's staircase cells), with the unmodded control refusing the structure and `SELFTEST=1` inverting to `FAIL`/`EXIT:1`. (Before the next in-game slice: add `ctl screenshot` capture to the e2e harness in the same default leg - the inherited `NO-CAPTURE` gap.)
+
+## Slice 53 — top-up re-gate at 7ec3f5b, forty-second pass: audit-close (0.2.10 unchanged)
+
+Skills: superpowers/using-superpowers, writing-plans, test-driven-development, systematic-debugging, verification-before-completion; BeautifulRust/rust-best-practices
+
+Pin: Horizon `7ec3f5b46c2cd06bff377e8080bffef3e7edff19` + mixins `e59da9094f0c2fdda6c627fe9eff22dec6a906f0`, launcher 0.2.110. Class `content`, tier `data` with the deep native half. **No package change, no version bump**: the tail Next slice row (blocked-symbol re-verification at the next pin) was re-gated a forty-second time at the campaign pin; both symbols are still absent and no other Gaps/coverage row is workable. Delivered `betterdungeons.hmod` stays 536,805 B, SHA-256 `38d5aac27c42ca9da6f5632bde9c7d3337e49785eb7531b5f76ccc2f27f35ec7`, version `0.2.10`.
+
+### Gate first (evidence `topup42-gate/`)
+
+- licence-gate exit 0: `betterdungeons: LGPL-3.0-only  status=ported -> dispatchable` (`gates.log`).
+- dispatch-gate exit 0: `betterdungeons: licence -> LGPL-3.0-only: ok` + `betterdungeons: registry -> OURS on main (status=ported): publish an Update, never an Add` (`gates.log`).
+- precheck-mod exit 3 (expected: already ported, continuation only - "already ported - not a new dispatch", "port directory exists: ports/betterdungeons (continue it, do not scaffold anew)" and "already in the horizon-mods registry"; `gates-partial.log`).
+- Manifest (`package-identity.log`): `version = "0.2.10"`, `[native] horizon = "7ec3f5b46c..."`, mixins `e59da909...`, game 26.3; the `horizon-mod.toml` inside the delivered archive names the same pin and version; port manifest sha256 `490427c7eab79e816957c875e6596d5b102c600e431c740cb691548ff721a107` -> already at the campaign pin, no recut, no bump. No file under `src/`, `assets/`, `data/`, `Cargo.toml` or `horizon-mod.toml` is newer than the delivered package.
+- Delivered package: 536,805 B, sha above (295 files inside; `package-identity.log`); registry `main` head record `0.2.10` (published 2026-12-15) with the same sha (`registry.log`; `kind = "native-mod"`, `name = "YUNG's Better Dungeons"`, `owners = ["AdLf0208"]`), no open PR for the id (`gh pr list -R horizon-rust/horizon-mods --search betterdungeons --state open` -> empty, exit 0); author repo `AdLf0208/yungs_better_dungeons` PUBLIC default `main`. The next unused version would be 0.2.11; left unused (no product change).
+- Ownership (`ownership.log`): two sessions carry the betterdungeons title: this subagent (`ses_d6304a74fffeVsm0yNI8kybNX0`, in the active list) and the slice-52 session (`ses_d63145015ffe2lcrJwvkvp5fXF`, no longer active). 54 active entries in the snapshot; no other live writer owns the port.
+- Route dry-run today (`route-dryrun.log`, `gh-slice.sh route betterdungeons --kind full --dry-run`): `ROUTE_BACKEND=sengi` (`sengi-basic-4-ubuntu-2404`) by availability-aware least-utilization - github at capacity (active 22/20; core 99%), sengi ready (active 4/8; connection-confirmed, quota-unverified), groundbox unavailable (quota-exhausted: free_minutes_left=0, wallet_micros=-693), circle unavailable (token invalid/suspended), cloudflare ineligible (platform boundary); selected sengi 4/8 among eligible. No new dispatch this slice.
+- Pin watch (`pin-watch.log`): the fresh check timed out on today's network (240 s, exit 124, no output), so the last recorded measurement (slice 44) stands: `horizon latest 009a43cb8d25`, `mixins latest 4b21053b4915`, `PIN MOVED: 2,264 commit(s) ahead`. The campaign pin stays `7ec3f5b` per AGENTS.md; the repin audit is the orchestrator's decision.
+- Jar census re-derived (`jar-census.log`; `ports/_shared/licence-cache/YungsBetterDungeons-1.21.1-NeoForge-5.1.4.jar`, 782,160 B, sha256 `61816c3b7c9d92c6b44f93dce87ceb0a22827f20285d5d9c4d10d519d734de04`): 482 entries / 389 files; 227 `.nbt` templates, 33 template pools, 12 processor lists, 8 files under `worldgen/structure/`, 5 structure sets, 8 loot tables, 5 biome has_structure tags, 3 structure tags, 7 lang files, 2 biome modifiers.
+
+### Blocked re-gate at 7ec3f5b, forty-second pass (`gate-pin-setblock.log`, `gate-pin-setblock-engine.log`, `gate-pin-yungsapi.log`)
+
+| part | measured at the pin | verdict |
+|---|---|---|
+| `PieceContext::set_block` outside `chunk_box` | SDK `world/structure_type.rs` (sha256 `6a196f8bb2a886bc75f6d3aec6120c4032bfd2511891973b9a5f980736cd7d2b`, unchanged): `:291` "The writable box: a `set_block` outside it is dropped silently", `:292` `fn chunk_box`, `:305-307` "A position outside `chunk_box` is skipped silently". The `PieceContext` trait region (lines 280-350) read: 13 `fn` lines, `set_block` is the only block write (`block` is a read, `block_entity` writes NBT); no cross-chunk/forced variant. The engine's `Placing` impl (`native_structure_types.rs`, sha256 `2655bb0bf650fd07db9e5959dabd2078ea4fd7bccfaf679cc968fcd3c04d1f3a`, unchanged) refuses at `:184` (`if !self.chunk_box.is_inside(pos) ... return false`); its `:227` "cross-chunk placement" note describes the adapter placing pieces across chunks, each piece still writing only inside its own chunk box. Doc and code agree. | still `blocked(PieceContext::set_block outside chunk_box)` |
+| yungsapi consumer | `surface.json` 0 hits; SDK crates 0 files naming `yungsapi`; 0 consumer hits for `remove_basalt_columns_feature_in`/`remove_delta_feature_in` in the SDK crates and in the pin checkout's crates. The pin checkout's 6 `yungsapi` files (`horizon-port-pack` `legacy_structure_mods/mod.rs`, `pipeline.rs`, `yung.rs`; `horizon-world` `pillars.rs`, `start.rs`, `jigsaw.rs`) are the YUNG jigsaw/element forms the engine already reads, not the two structure tags. Jar side: the only yungsapi-namespaced files are the two structure tags, each `replace: false`, `values: [betterdungeons:small_nether_dungeon]` (read from the jar this slice). | still `blocked(yungsapi namespace not owned; consumer modifier absent)` |
+
+Neither part is expressible -> no TDD red, no product landed, no `ctl` assertion added; no red or green run id exists for this slice. Harness inspection before any edit (`harness-inspection.log`): all eight `tools/e2e*.sh` launch `--headless` only; `--offscreen`, `ctl screenshot` and `SHOT_DIR` are absent (0/0/0 across all 8 scripts; the two "screenshot" matches are comments saying no screenshot oracle is claimed), so the inherited `NO-CAPTURE` shots gap stays disclosed for the next in-game slice and no harness change is made in this evidence-only slice.
+
+### Hosted evidence (Tier G primary) - standing green run adopted, no new dispatch
+
+Run **50414302702** (`test-pipeline`, `ubuntu-24.04`, conclusion success, created 2026-12-18T23:57:13Z) on branch `test/github-actions-betterdungeons` @ `800f52091aeb604e49ff90667d0708fe0db39ebe`, re-verified this slice (`hosted-adopt.log`, `hosted-logs-quoted.log`): `git ls-remote` branch head is `800f520` = the run's `headSha`, and `gh run list` shows it still the branch's newest successful run; its two jobs are `ladder (fmt/test/clippy): success` and `e2e (install/prepare/native-build + tools/e2e.sh): success`; its artifacts are `e2e-logs-50414302702` (19,117 B), `hmod-package-50414302702` (437,066 B), `ladder-logs-50414302702` (3,952 B) - no e2e-shots artifact (headless harness). The mirrored run record (`ports/_shared/evidence/github-actions-probes/betterdungeons/run-50414302702/`) re-read: `package-manifest.txt` carries `PACKAGE_SIZE=536805`, `PACKAGE_SHA256=38d5aac2...`, `BUILD1_SHA256=BUILD2_SHA256=38d5aac2...`, `BUILD_CMP=identical`, `SDK_PIN=7ec3f5b46c...`, `CHECK_EXIT=0`, `FITS_EXIT=0`; `verdict.txt` records `JOBS ladder=success e2e=success`, `PACKAGE_DEPLOYED path=ports/betterdungeons/betterdungeons.hmod size=536805 sha256=38d5aac2...`, the in-game `PASS:` line (20 stone bricks, 4 polished andesite, 107 mossy cobblestone, 331 cave air, 1 spawner carrying a dungeon mob, 2 chests with `minecraft:chests/simple_dungeon`; the same Nightly without the package refuses the structure) + `E2E EXIT:0`, and the SELFTEST `FAIL: SELFTEST: the dungeon is in the box, so the assertion is alive (selftest, must fail)` + `E2E EXIT:1`; `unit.log` carries `66 passed; 0 failed` and clippy/fmt `EXIT:0` (0 warnings); the run's `route-decision.txt` records `ROUTE_BACKEND=github` (`ubuntu-24.04`) at dispatch. No new dispatch was made: the pin and the package bytes are unchanged, the row was already gated forty-one times at this pin, and a duplicate run would prove nothing new while taking a runner slot from a real slice.
+
+Visual: headless (blocked re-verification: no in-game leg ran this slice - both gap symbols still absent at 7ec3f5b, package bytes unchanged; the adopted standing hosted run 50414302702 is headless and exported no e2e-shots artifact), no frames, no visual claim
+CI: backend=github (adopted standing hosted run 50414302702, ROUTE_DECISION backend=github kind=full runner_label=ubuntu-24.04; no new dispatch this slice; today's availability-aware route dry-run selected ROUTE_BACKEND=sengi at 4/8 with github at capacity 22/20 core 99%, Groundbox quota-exhausted, CircleCI token invalid/suspended, Cloudflare platform-ineligible); single backend: no other backend tried
+
+### Verification (fresh, after this section; `topup42-gate/gates-final.log`)
+
+- `verify-sdk-package.py betterdungeons` -> `1/1 package(s) verified`, exit 0 (package 536,805 B, sha above; hosted provenance run 50414302702; `CHECK_EXIT=0`, `FITS_EXIT=0`; tests `66 passed, 0 failed`; clippy 0 warnings; skills gate PASS).
+- `check-slice.py betterdungeons --strict` -> `ok betterdungeons: pin, ladder, both verdicts, notes`, exit 0; `--strict --shots` -> `ok betterdungeons: pin, ladder, both verdicts, notes, shots`, exit 0.
+- `check-e2e-logs.py betterdungeons --strict` -> `logs=40 ok=40 missing-exit=0 bad-exit=0`, exit 0; `betterdungeons-e2e --strict` -> `logs=19 ok=19 missing-exit=0 bad-exit=0`, exit 0.
+- `check-skills.py --notes ports/betterdungeons --strict` -> `SKILLS GATE: PASS`, exit 0; `--vision` on this notes file -> `Visual line valid (mod=betterdungeons)`, exit 0; `--ci` -> `CI backend line valid`, exit 0.
+- `check-e2e-logs.py betterdungeons --strict --shots` -> **exit 1** with `NO-CAPTURE` (the in-game harness has no screenshot call; it launches `--headless` only) and `NO-SHOTS` (green in-game logs but no shots manifest), `shot-problems=2`: the two inherited pre-rule shot problems, disclosed and unchanged - no in-game leg ran this slice, so no frames could be captured.
+- Unchanged-bytes proof: `38d5aac27c42ca9da6f5632bde9c7d3337e49785eb7531b5f76ccc2f27f35ec7  ports/betterdungeons/betterdungeons.hmod`.
+- No local build was run (hosted only, no new hosted run); no export cache or screenshot PNGs were created; nothing to clean.
+
+### Coverage after this slice (unchanged from slice 52)
+
+| family | status | proof |
+|---|---|---|
+| `small_dungeon` | tested | standing hosted run 50414302702: PASS EXIT:0, control refusal, SELFTEST EXIT:1 |
+| `skeleton_dungeon`, `zombie_dungeon`, `small_nether_dungeon`, `spider_dungeon` | tested | slice-11 legs; packaged src/content identical to the hosted-proven bytes (sha match) |
+| skeleton/zombie Java processors | tested, one part blocked | `blocked(PieceContext::set_block outside chunk_box)` re-gated this slice, still absent |
+| aggregate tag, `vanilla_dungeon_removal` | tested | slice 7, legs slice 11 |
+| `remove_basalt_columns_feature_in` / `remove_delta_feature_in` tags | blocked | re-gated this slice: 0 yungsapi consumer hits; the jar entries are tags with no consumer |
+| config toggles, `liquid_settings`, `spawn_overrides` | tested | slices 8/9/11 |
+
+## Next slice
+
+**Family:** blocked-symbol re-verification at the next pin (the same two rows) - exhausted at 7ec3f5b (slices 12-53 gated it forty-two times with identical results); dispatch again only after the campaign pin advances (last measured upstream 2,264 commits ahead, `horizon latest 009a43cb8d25`; the fresh check timed out again this slice) or a new Gaps/coverage row appears.
+**Exact gap lines:** zombie staircase "`blocked(PieceContext::set_block outside chunk_box)` - parsed + named only"; yungsapi tags "`blocked(yungsapi namespace not owned; consumer modifier absent)`" (slice-53 coverage table).
+**Why it fits the tier:** `tier data` with the deep native half; each unblock is definition/glue data the port already carries parsed and named, so the slice is a surface gate plus, if a symbol lands, wiring the named processor - no new mechanics beyond the definitions.
+**In-game assertion:** gate first with a grep log over the new pin (`PieceContext` write surface in `structure_type.rs`, a `yungsapi` consumer in `surface.json`/SDK). If `set_block` gains an outside-`chunk_box` (or cross-chunk) write: place `betterdungeons:zombie_dungeon`, read back the surface staircase blocks outside the start chunk via `ctl block` (count 0->>=1 of the processor's staircase cells), with the unmodded control refusing the structure and `SELFTEST=1` inverting to `FAIL`/`EXIT:1`. (Before the next in-game slice: add `ctl screenshot` capture to the e2e harness in the same default leg - the inherited `NO-CAPTURE` gap.)
+
+## Slice 54 — top-up re-gate at 7ec3f5b, forty-third pass: audit-close (0.2.10 unchanged)
+
+Skills: superpowers/using-superpowers, writing-plans, verification-before-completion; BeautifulRust/rust-best-practices
+
+Pin: Horizon `7ec3f5b46c2cd06bff377e8080bffef3e7edff19` + mixins `e59da9094f0c2fdda6c627fe9eff22dec6a906f0`, launcher 0.2.110. Class `content`, tier `data` with the deep native half. **No package change, no version bump**: the tail Next slice row (blocked-symbol re-verification at the next pin) was re-gated a forty-third time at the campaign pin; both symbols are still absent and no other Gaps/coverage row is workable. Delivered `betterdungeons.hmod` stays 536,805 B, SHA-256 `38d5aac27c42ca9da6f5632bde9c7d3337e49785eb7531b5f76ccc2f27f35ec7`, version `0.2.10`.
+
+### Gate first (evidence `topup43-gate/`)
+
+- licence-gate exit 0: `betterdungeons: LGPL-3.0-only  status=ported -> dispatchable` (`gates.log`).
+- dispatch-gate exit 0: `betterdungeons: licence -> LGPL-3.0-only: ok` + `betterdungeons: registry -> OURS on main (status=ported): publish an Update, never an Add` (`gates.log`).
+- precheck-mod exit 3 (expected: already ported, continuation only - "already ported - not a new dispatch", "port directory exists: ports/betterdungeons (continue it, do not scaffold anew)" and "already in the horizon-mods registry"; `gates-partial.log`).
+- Manifest (`package-identity.log`): `version = "0.2.10"`, `[native] horizon = "7ec3f5b46c..."`, mixins `e59da909...`, game 26.3; the `horizon-mod.toml` inside the delivered archive names the same pin and version; port manifest sha256 `490427c7eab79e816957c875e6596d5b102c600e431c740cb691548ff721a107` -> already at the campaign pin, no recut, no bump. No file under `src/`, `assets/`, `data/`, `Cargo.toml` or `horizon-mod.toml` is newer than the delivered package.
+- Delivered package: 536,805 B, sha above (295 files inside; `package-identity.log`); registry `main` head record `0.2.10` (published 2026-12-15) with the same sha (`registry.log`; `kind = "native-mod"`, `name = "YUNG's Better Dungeons"`, `owners = ["AdLf0208"]`), no open PR for the id (`gh pr list -R horizon-rust/horizon-mods --search betterdungeons --state open` -> empty, exit 0); author repo `AdLf0208/yungs_better_dungeons` PUBLIC default `main`. The next unused version would be 0.2.11; left unused (no product change).
+- Ownership (`ownership.log`): one betterdungeons-titled session in the snapshot - this subagent (`ses_d62e70e1dffe1S8h9IuWgbxfU6`, title "betterdungeons topup slice", ACTIVE); no other live writer owns the port. 50 sessions, 59 active entries at the check.
+- Route dry-run today (`route-dryrun.log`, `gh-slice.sh route betterdungeons --kind full --dry-run`): `ROUTE_BACKEND=github` (`ubuntu-24.04`) by availability-aware least-utilization - github ready (active 16/20; core 76%); sengi at capacity (active 10/8; queued 1); groundbox unavailable (quota-exhausted: free_minutes_left=0, wallet_micros=-693); circle unavailable (token invalid/suspended); cloudflare ineligible (platform boundary). No new dispatch this slice.
+- Pin watch (`pin-watch.log`): the fresh check **succeeded** today: `horizon latest 22fe6f875727`, `mixins latest 4b21053b4915`, `PIN MOVED: 2349 commit(s) ahead` (exit 2; the previous measurement was `009a43cb8d25`, 2,264 ahead). The campaign pin stays `7ec3f5b` per AGENTS.md; the repin audit is the orchestrator's decision.
+- Jar census re-derived (`jar-census.log`; `ports/_shared/licence-cache/YungsBetterDungeons-1.21.1-NeoForge-5.1.4.jar`, 782,160 B, sha256 `61816c3b7c9d92c6b44f93dce87ceb0a22827f20285d5d9c4d10d519d734de04`): 482 entries / 389 files; 227 `.nbt` templates, 33 template pools, 12 processor lists, 8 files under `worldgen/structure/`, 5 structure sets, 8 loot tables, 5 biome has_structure tags, 3 structure tags, 7 lang files, 2 biome modifiers.
+
+### Blocked re-gate at 7ec3f5b, forty-third pass (`gate-pin-setblock.log`, `gate-pin-setblock-engine.log`, `gate-pin-yungsapi.log`)
+
+| part | measured at the pin | verdict |
+|---|---|---|
+| `PieceContext::set_block` outside `chunk_box` | SDK `world/structure_type.rs` (sha256 `6a196f8bb2a886bc75f6d3aec6120c4032bfd2511891973b9a5f980736cd7d2b`, unchanged): `:291` "The writable box: a `set_block` outside it is dropped silently", `:292` `fn chunk_box`, `:305-307` "A position outside `chunk_box` is skipped silently". The `PieceContext` trait region (lines 280-350) read: the trait has 13 methods (14 `fn` lines counted, the 14th a test fn); `set_block` is the only block write (`block` is a read, `block_entity` writes NBT); no cross-chunk/forced variant. The engine's `Placing` impl (`native_structure_types.rs`, sha256 `2655bb0bf650fd07db9e5959dabd2078ea4fd7bccfaf679cc968fcd3c04d1f3a`, unchanged) refuses at `:184` (`if !self.chunk_box.is_inside(pos) ... return false`); its `:227` "cross-chunk placement" note describes the adapter placing pieces across chunks, each piece still writing only inside its own chunk box. Doc and code agree. | still `blocked(PieceContext::set_block outside chunk_box)` |
+| yungsapi consumer | `surface.json` 0 hits; SDK crates 0 files naming `yungsapi`; 0 consumer hits for `remove_basalt_columns_feature_in`/`remove_delta_feature_in` in the SDK crates and in the pin checkout's crates. The pin checkout's 6 `yungsapi` files (`horizon-port-pack` `legacy_structure_mods/mod.rs`, `pipeline.rs`, `yung.rs`; `horizon-world` `pillars.rs`, `start.rs`, `jigsaw.rs`) are the YUNG jigsaw/element forms the engine already reads, not the two structure tags. Jar side: the only yungsapi-namespaced files are the two structure tags, each `replace: false`, `values: [betterdungeons:small_nether_dungeon]` (read from the jar this slice). | still `blocked(yungsapi namespace not owned; consumer modifier absent)` |
+
+Neither part is expressible -> no TDD red, no product landed, no `ctl` assertion added; no red or green run id exists for this slice. Harness inspection before any edit (`harness-inspection.log`): all eight `tools/e2e*.sh` launch `--headless` only; `--offscreen`, `ctl screenshot` and `SHOT_DIR` are absent (0/0/0 across all 8 scripts; the two "screenshot" matches are comments saying no screenshot oracle is claimed), so the inherited `NO-CAPTURE` shots gap stays disclosed for the next in-game slice and no harness change is made in this evidence-only slice.
+
+### Hosted evidence (Tier G primary) - standing green run adopted, no new dispatch
+
+Run **50414302702** (`test-pipeline`, `ubuntu-24.04`, conclusion success, created 2026-12-18T23:57:13Z) on branch `test/github-actions-betterdungeons` @ `800f52091aeb604e49ff90667d0708fe0db39ebe`, re-verified this slice (`hosted-adopt.log`, `hosted-logs-quoted.log`): `git ls-remote` branch head is `800f520` = the run's `headSha`, and `gh run list` shows it still the branch's newest successful run; its two jobs are `ladder (fmt/test/clippy): success` and `e2e (install/prepare/native-build + tools/e2e.sh): success`; its artifacts are `e2e-logs-50414302702` (19,117 B), `hmod-package-50414302702` (437,066 B), `ladder-logs-50414302702` (3,952 B) - no e2e-shots artifact (headless harness). The mirrored run record (`ports/_shared/evidence/github-actions-probes/betterdungeons/run-50414302702/`) re-read: `package-manifest.txt` carries `PACKAGE_SIZE=536805`, `PACKAGE_SHA256=38d5aac2...`, `BUILD1_SHA256=BUILD2_SHA256=38d5aac2...`, `BUILD_CMP=identical`, `SDK_PIN=7ec3f5b46c...`, `CHECK_EXIT=0`, `FITS_EXIT=0`; `verdict.txt` records `JOBS ladder=success e2e=success`, `PACKAGE_DEPLOYED path=ports/betterdungeons/betterdungeons.hmod size=536805 sha256=38d5aac2...`, the in-game `PASS:` line (20 stone bricks, 4 polished andesite, 107 mossy cobblestone, 331 cave air, 1 spawner carrying a dungeon mob, 2 chests with `minecraft:chests/simple_dungeon`; the same Nightly without the package refuses the structure) + `E2E EXIT:0`, and the SELFTEST `FAIL: SELFTEST: the dungeon is in the box, so the assertion is alive (selftest, must fail)` + `E2E EXIT:1`; `unit.log` carries `66 passed; 0 failed` and clippy/fmt `EXIT:0` (0 warnings); the native build log `EXIT:0`; the run's `route-decision.txt` records `ROUTE_BACKEND=github` (`ubuntu-24.04`) at dispatch. No new dispatch was made: the pin and the package bytes are unchanged, the row was already gated forty-two times at this pin, and a duplicate run would prove nothing new while taking a runner slot from a real slice.
+
+Visual: headless (blocked re-verification: no in-game leg ran this slice - both gap symbols still absent at 7ec3f5b, package bytes unchanged; the adopted standing hosted run 50414302702 is headless and exported no e2e-shots artifact), no frames, no visual claim
+CI: backend=github (adopted standing hosted run 50414302702, ROUTE_DECISION backend=github kind=full runner_label=ubuntu-24.04; no new dispatch this slice; today's availability-aware route dry-run selected ROUTE_BACKEND=github at 16/20 with sengi at capacity 10/8, Groundbox quota-exhausted, CircleCI token invalid/suspended, Cloudflare platform-ineligible); single backend: no other backend tried
+
+### Verification (fresh, after this section; `topup43-gate/gates-final.log`)
+
+- `verify-sdk-package.py betterdungeons` -> `1/1 package(s) verified`, exit 0 (package 536,805 B, sha above; hosted provenance run 50414302702; `CHECK_EXIT=0`, `FITS_EXIT=0`; tests `66 passed, 0 failed`; clippy 0 warnings; skills gate PASS).
+- `check-slice.py betterdungeons --strict` -> `ok betterdungeons: pin, ladder, both verdicts, notes`, exit 0; `--strict --shots` -> `ok betterdungeons: pin, ladder, both verdicts, notes, shots`, exit 0.
+- `check-e2e-logs.py betterdungeons --strict` -> `logs=40 ok=40 missing-exit=0 bad-exit=0`, exit 0; `betterdungeons-e2e --strict` -> `logs=19 ok=19 missing-exit=0 bad-exit=0`, exit 0.
+- `check-skills.py --notes ports/betterdungeons --strict` -> `SKILLS GATE: PASS`, exit 0; `--vision` on this notes file -> `Visual line valid (mod=betterdungeons)`, exit 0; `--ci` -> `CI backend line valid`, exit 0.
+- `check-e2e-logs.py betterdungeons --strict --shots` -> exit 1 with `NO-CAPTURE` (the in-game harness has no screenshot call; it launches `--headless` only) and `NO-SHOTS` (green in-game logs but no shots manifest), `shot-problems=2`: the two inherited pre-rule shot problems, disclosed and unchanged - no in-game leg ran this slice, so no frames could be captured.
+- Unchanged-bytes proof: `38d5aac27c42ca9da6f5632bde9c7d3337e49785eb7531b5f76ccc2f27f35ec7  ports/betterdungeons/betterdungeons.hmod`.
+- No local build was run (hosted only, no new hosted run); no export cache or screenshot PNGs were created; nothing to clean.
+
+### Coverage after this slice (unchanged from slice 53)
+
+| family | status | proof |
+|---|---|---|
+| `small_dungeon` | tested | standing hosted run 50414302702: PASS EXIT:0, control refusal, SELFTEST EXIT:1 |
+| `skeleton_dungeon`, `zombie_dungeon`, `small_nether_dungeon`, `spider_dungeon` | tested | slice-11 legs; packaged src/content identical to the hosted-proven bytes (sha match) |
+| skeleton/zombie Java processors | tested, one part blocked | `blocked(PieceContext::set_block outside chunk_box)` re-gated this slice, still absent |
+| aggregate tag, `vanilla_dungeon_removal` | tested | slice 7, legs slice 11 |
+| `remove_basalt_columns_feature_in` / `remove_delta_feature_in` tags | blocked | re-gated this slice: 0 yungsapi consumer hits; the jar entries are tags with no consumer |
+| config toggles, `liquid_settings`, `spawn_overrides` | tested | slices 8/9/11 |
+
+## Next slice
+
+**Family:** blocked-symbol re-verification at the next pin (the same two rows) - exhausted at 7ec3f5b (slices 12-54 gated it forty-three times with identical results); dispatch again only after the campaign pin advances (upstream measured today at 2,349 commits ahead, `horizon latest 22fe6f875727`) or a new Gaps/coverage row appears.
+**Exact gap lines:** zombie staircase "`blocked(PieceContext::set_block outside chunk_box)` - parsed + named only"; yungsapi tags "`blocked(yungsapi namespace not owned; consumer modifier absent)`" (slice-54 coverage table).
+**Why it fits the tier:** `tier data` with the deep native half; each unblock is definition/glue data the port already carries parsed and named, so the slice is a surface gate plus, if a symbol lands, wiring the named processor - no new mechanics beyond the definitions.
+**In-game assertion:** gate first with a grep log over the new pin (`PieceContext` write surface in `structure_type.rs`, a `yungsapi` consumer in `surface.json`/SDK). If `set_block` gains an outside-`chunk_box` (or cross-chunk) write: place `betterdungeons:zombie_dungeon`, read back the surface staircase blocks outside the start chunk via `ctl block` (count 0->>=1 of the processor's staircase cells), with the unmodified control refusing the structure and `SELFTEST=1` inverting to `FAIL`/`EXIT:1`. (Before the next in-game slice: add `ctl screenshot` capture to the e2e harness in the same default leg - the inherited `NO-CAPTURE` gap.)
+
+## Slice 55 — top-up re-gate at 7ec3f5b, forty-fourth pass: audit-close (0.2.10 unchanged)
+
+Skills: superpowers/using-superpowers, writing-plans, verification-before-completion; BeautifulRust/rust-best-practices
+
+Pin: Horizon `7ec3f5b46c2cd06bff377e8080bffef3e7edff19` + mixins `e59da9094f0c2fdda6c627fe9eff22dec6a906f0`, launcher 0.2.110. Class `content`, tier `data` with the deep native half. **No package change, no version bump**: the tail Next slice row (blocked-symbol re-verification at the next pin) was re-gated a forty-fourth time at the campaign pin; both symbols are still absent and no other Gaps/coverage row is workable. Delivered `betterdungeons.hmod` stays 536,805 B, SHA-256 `38d5aac27c42ca9da6f5632bde9c7d3337e49785eb7531b5f76ccc2f27f35ec7`, version `0.2.10`.
+
+### Gate first (evidence `topup44-gate/`)
+
+- licence-gate exit 0: `betterdungeons: LGPL-3.0-only  status=ported -> dispatchable` (`gates.log`).
+- dispatch-gate exit 0: `betterdungeons: licence -> LGPL-3.0-only: ok` + `betterdungeons: registry -> OURS on main (status=ported): publish an Update, never an Add` (`gates.log`).
+- precheck-mod exit 3 (expected: already ported, continuation only - "already ported - not a new dispatch", "port directory exists: ports/betterdungeons (continue it, do not scaffold anew)" and "already in the horizon-mods registry"; `gates-partial.log`).
+- Manifest (`package-identity.log`): `version = "0.2.10"`, `[native] horizon = "7ec3f5b46c..."`, mixins `e59da909...`, game 26.3; the `horizon-mod.toml` inside the delivered archive names the same pin and version; port manifest sha256 `490427c7eab79e816957c875e6596d5b102c600e431c740cb691548ff721a107` -> already at the campaign pin, no recut, no bump. No file under `src/`, `assets/`, `data/`, `Cargo.toml` or `horizon-mod.toml` is newer than the delivered package.
+- Delivered package: 536,805 B, sha above (295 files inside; `package-identity.log`); registry `main` head record `0.2.10` (published 2026-12-15) with the same sha (`registry.log`; `kind = "native-mod"`, `name = "YUNG's Better Dungeons"`, `owners = ["AdLf0208"]`), no open PR for the id (`gh pr list -R horizon-rust/horizon-mods --search betterdungeons --state open` -> empty, exit 0); author repo `AdLf0208/yungs_better_dungeons` PUBLIC default `main`. The next unused version would be 0.2.11; left unused (no product change).
+- Ownership (`ownership.log`): one betterdungeons-titled session in the snapshot - this subagent (`ses_d62d6271dffeMyxp9vWdfKIiq2`, title "betterdungeons topup slice", ACTIVE); no other live writer owns the port. 50 sessions, 51 active entries at the check.
+- Route dry-run today (`route-dryrun.log`, `gh-slice.sh route betterdungeons --kind full --dry-run`): `ROUTE_BACKEND=github` (`ubuntu-24.04`) by the availability-aware router's queued fallback - no eligible provider: github queued backlog 22 >= 20; sengi at capacity (active 9/8; queued 3); groundbox unavailable (quota-exhausted: free_minutes_left=0, wallet_micros=-693); circle unavailable (token invalid/suspended); cloudflare ineligible (platform boundary). GH core 67%, GH active jobs 17. No new dispatch this slice.
+- Pin watch (`pin-watch.log`): the fresh check **succeeded** today: `horizon latest 8e2946a8292b`, `mixins latest 4b21053b4915`, `PIN MOVED: 2369 commit(s) ahead` (exit 2; the previous measurement was `22fe6f875727`, 2,349 ahead). The campaign pin stays `7ec3f5b` per AGENTS.md; the repin audit is the orchestrator's decision.
+- Jar census re-derived (`jar-census.log`; `ports/_shared/licence-cache/YungsBetterDungeons-1.21.1-NeoForge-5.1.4.jar`, 782,160 B, sha256 `61816c3b7c9d92c6b44f93dce87ceb0a22827f20285d5d9c4d10d519d734de04`): 482 entries / 389 files; 227 `.nbt` templates, 33 template pools, 12 processor lists, 8 files under `worldgen/structure/` (5 definitions + the aggregate tag + the 2 yungsapi tags), 5 structure sets, 8 loot tables, 5 biome has_structure tags, 3 structure tag files, 7 lang files, 2 biome modifiers (forge/ + neoforge/ copies).
+
+### Blocked re-gate at 7ec3f5b, forty-fourth pass (`gate-pin-setblock.log`, `gate-pin-setblock-engine.log`, `gate-pin-yungsapi.log`)
+
+| part | measured at the pin | verdict |
+|---|---|---|
+| `PieceContext::set_block` outside `chunk_box` | SDK `world/structure_type.rs` (sha256 `6a196f8bb2a886bc75f6d3aec6120c4032bfd2511891973b9a5f980736cd7d2b`, unchanged): `:291` "The writable box: a `set_block` outside it is dropped silently", `:292` `fn chunk_box`, `:305-307` "A position outside `chunk_box` is skipped silently". The `PieceContext` trait body (lines 286-323) declares 13 methods; `set_block` (`:307`) is the only block write (`block` is a read `:303`, `block_entity` writes NBT `:322`); no cross-chunk/forced variant exists in the file. The engine's `Placing` impl (`native_structure_types.rs`, sha256 `2655bb0bf650fd07db9e5959dabd2078ea4fd7bccfaf679cc968fcd3c04d1f3a`, unchanged) refuses at `:184` (`if !self.chunk_box.is_inside(pos) ... return false`); its `:227` "cross-chunk placement" note describes the adapter placing pieces across chunks, each piece still writing only inside its own chunk box. Doc and code agree. | still `blocked(PieceContext::set_block outside chunk_box)` |
+| yungsapi consumer | `surface.json` 0 hits; SDK crates 0 files naming `yungsapi`; 0 consumer hits for `remove_basalt_columns_feature_in`/`remove_delta_feature_in` in the SDK crates and in the pin checkout's crates. The pin checkout's 6 `yungsapi` files (`horizon-port-pack` `legacy_structure_mods/mod.rs`, `pipeline.rs`, `yung.rs`; `horizon-world` `pillars.rs`, `start.rs`, `jigsaw.rs`) are the YUNG jigsaw/element forms the engine already reads, not the two structure tags. Jar side: the only yungsapi-namespaced files are the two structure tags, each `replace: false`, `values: [betterdungeons:small_nether_dungeon]` (read from the jar this slice). | still `blocked(yungsapi namespace not owned; consumer modifier absent)` |
+
+Neither part is expressible -> no TDD red, no product landed, no `ctl` assertion added; no red or green run id exists for this slice. Harness inspection before any edit (`harness-inspection.log`): all eight `tools/e2e*.sh` launch `--headless` only; `--offscreen`, `ctl screenshot` and `SHOT_DIR` are absent (0/0/0 across all 8 scripts; the two "screenshot" matches are comments saying no screenshot oracle is claimed), so the inherited `NO-CAPTURE` shots gap stays disclosed for the next in-game slice and no harness change is made in this evidence-only slice.
+
+### Hosted evidence (Tier G primary) - standing green run adopted, no new dispatch
+
+Run **50414302702** (`test-pipeline`, `ubuntu-24.04`, conclusion success, created 2026-12-18T23:57:13Z) on branch `test/github-actions-betterdungeons` @ `800f52091aeb604e49ff90667d0708fe0db39ebe`, re-verified this slice (`hosted-adopt.log`, `hosted-logs-quoted.log`): `git ls-remote` branch head is `800f520` = the run's `headSha`, and `gh run list` shows it still the branch's newest successful run; its two jobs are `ladder (fmt/test/clippy): success` and `e2e (install/prepare/native-build + tools/e2e.sh): success`; its artifacts are `e2e-logs-50414302702` (19,117 B), `hmod-package-50414302702` (437,066 B), `ladder-logs-50414302702` (3,952 B) - no e2e-shots artifact (headless harness). The mirrored run record (`ports/_shared/evidence/github-actions-probes/betterdungeons/run-50414302702/`) re-read: `package-manifest.txt` carries `PACKAGE_SIZE=536805`, `PACKAGE_SHA256=38d5aac2...`, `BUILD1_SHA256=BUILD2_SHA256=38d5aac2...`, `BUILD_CMP=identical`, `SDK_PIN=7ec3f5b46c...`, `CHECK_EXIT=0`, `FITS_EXIT=0`; `verdict.txt` records `JOBS ladder=success e2e=success`, `PACKAGE_DEPLOYED path=ports/betterdungeons/betterdungeons.hmod size=536805 sha256=38d5aac2...`, the in-game `PASS:` line (20 stone bricks, 4 polished andesite, 107 mossy cobblestone, 331 cave air, 1 spawner carrying a dungeon mob, 2 chests with `minecraft:chests/simple_dungeon`; the same Nightly without the package refuses the structure) + `E2E EXIT:0`, and the SELFTEST `FAIL: SELFTEST: the dungeon is in the box, so the assertion is alive (selftest, must fail)` + `E2E EXIT:1`; `unit.log` carries `66 passed; 0 failed` and clippy/fmt `EXIT:0` (0 warnings); the native build log `native-7ec3f5b-dff0aa8601a8 built and selected for its instance.` `EXIT:0`; the run's `route-decision.txt` records `ROUTE_BACKEND=github` (`ubuntu-24.04`) at dispatch. No new dispatch was made: the pin and the package bytes are unchanged, the row was already gated forty-three times at this pin, and a duplicate run would prove nothing new while taking a runner slot from a real slice.
+
+Visual: headless (blocked re-verification: no in-game leg ran this slice - both gap symbols still absent at 7ec3f5b, package bytes unchanged; the adopted standing hosted run 50414302702 is headless and exported no e2e-shots artifact), no frames, no visual claim
+CI: backend=github (adopted standing hosted run 50414302702, ROUTE_DECISION backend=github kind=full runner_label=ubuntu-24.04; no new dispatch this slice; today's availability-aware route dry-run fell back to ROUTE_BACKEND=github with no eligible provider - github queued backlog 22>=20, sengi at capacity 9/8, Groundbox quota-exhausted, CircleCI token invalid/suspended, Cloudflare platform-ineligible; GH core 67%); single backend: no other backend tried
+
+### Verification (fresh, after this section; `topup44-gate/gates-final.log`)
+
+- `verify-sdk-package.py betterdungeons` -> `1/1 package(s) verified`, exit 0 (package 536,805 B, sha above; hosted provenance run 50414302702; `CHECK_EXIT=0`, `FITS_EXIT=0`; tests `66 passed, 0 failed`; clippy 0 warnings; skills gate PASS).
+- `check-slice.py betterdungeons --strict` -> `ok betterdungeons: pin, ladder, both verdicts, notes`, exit 0; `--strict --shots` -> `ok betterdungeons: pin, ladder, both verdicts, notes, shots`, exit 0.
+- `check-e2e-logs.py betterdungeons --strict` -> `logs=40 ok=40 missing-exit=0 bad-exit=0`, exit 0; `betterdungeons-e2e --strict` -> `logs=19 ok=19 missing-exit=0 bad-exit=0`, exit 0.
+- `check-skills.py --notes ports/betterdungeons --strict` -> `SKILLS GATE: PASS`, exit 0; `--vision` on this notes file -> `Visual line valid (mod=betterdungeons)`, exit 0; `--ci` -> `CI backend line valid`, exit 0.
+- `check-e2e-logs.py betterdungeons --strict --shots` -> exit 1 with `NO-CAPTURE` (the in-game harness has no screenshot call; it launches `--headless` only) and `NO-SHOTS` (green in-game logs but no shots manifest), `shot-problems=2`: the two inherited pre-rule shot problems, disclosed and unchanged - no in-game leg ran this slice, so no frames could be captured.
+- Unchanged-bytes proof: `38d5aac27c42ca9da6f5632bde9c7d3337e49785eb7531b5f76ccc2f27f35ec7  ports/betterdungeons/betterdungeons.hmod`.
+- No local build was run (hosted only, no new hosted run); no export cache or screenshot PNGs were created; nothing to clean.
+
+### Coverage after this slice (unchanged from slice 54)
+
+| family | status | proof |
+|---|---|---|
+| `small_dungeon` | tested | standing hosted run 50414302702: PASS EXIT:0, control refusal, SELFTEST EXIT:1 |
+| `skeleton_dungeon`, `zombie_dungeon`, `small_nether_dungeon`, `spider_dungeon` | tested | slice-11 legs; packaged src/content identical to the hosted-proven bytes (sha match) |
+| skeleton/zombie Java processors | tested, one part blocked | `blocked(PieceContext::set_block outside chunk_box)` re-gated this slice, still absent |
+| aggregate tag, `vanilla_dungeon_removal` | tested | slice 7, legs slice 11 |
+| `remove_basalt_columns_feature_in` / `remove_delta_feature_in` tags | blocked | re-gated this slice: 0 yungsapi consumer hits; the jar entries are tags with no consumer |
+| config toggles, `liquid_settings`, `spawn_overrides` | tested | slices 8/9/11 |
+
+## Next slice
+
+**Family:** blocked-symbol re-verification at the next pin (the same two rows) - exhausted at 7ec3f5b (slices 12-55 gated it forty-four times with identical results); dispatch again only after the campaign pin advances (upstream measured today at 2,369 commits ahead, `horizon latest 8e2946a8292b`) or a new Gaps/coverage row appears.
+**Exact gap lines:** zombie staircase "`blocked(PieceContext::set_block outside chunk_box)` - parsed + named only"; yungsapi tags "`blocked(yungsapi namespace not owned; consumer modifier absent)`" (slice-55 coverage table).
+**Why it fits the tier:** `tier data` with the deep native half; each unblock is definition/glue data the port already carries parsed and named, so the slice is a surface gate plus, if a symbol lands, wiring the named processor - no new mechanics beyond the definitions.
+**In-game assertion:** gate first with a grep log over the new pin (`PieceContext` write surface in `structure_type.rs`, a `yungsapi` consumer in `surface.json`/SDK). If `set_block` gains an outside-`chunk_box` (or cross-chunk) write: place `betterdungeons:zombie_dungeon`, read back the surface staircase blocks outside the start chunk via `ctl block` (count 0->>=1 of the processor's staircase cells), with the unmodded control refusing the structure and `SELFTEST=1` inverting to `FAIL`/`EXIT:1`. (Before the next in-game slice: add `ctl screenshot` capture to the e2e harness in the same default leg - the inherited `NO-CAPTURE` gap.)
+
+## Slice 56 — top-up re-gate at 7ec3f5b, forty-fifth pass: audit-close (0.2.10 unchanged)
+
+Skills: superpowers/using-superpowers, writing-plans, verification-before-completion; BeautifulRust/rust-best-practices
+
+Pin: Horizon `7ec3f5b46c2cd06bff377e8080bffef3e7edff19` + mixins `e59da9094f0c2fdda6c627fe9eff22dec6a906f0`, launcher 0.2.110. Class `content`, tier `data` with the deep native half. **No package change, no version bump**: the tail Next slice row (blocked-symbol re-verification at the next pin) was re-gated a forty-fifth time at the campaign pin; both symbols are still absent and no other Gaps/coverage row is workable. Delivered `betterdungeons.hmod` stays 536,805 B, SHA-256 `38d5aac27c42ca9da6f5632bde9c7d3337e49785eb7531b5f76ccc2f27f35ec7`, version `0.2.10`.
+
+### Gate first (evidence `topup45-gate/`)
+
+- licence-gate exit 0: `betterdungeons: LGPL-3.0-only  status=ported -> dispatchable` (`gates.log`).
+- dispatch-gate exit 0: `betterdungeons: licence -> LGPL-3.0-only: ok` + `betterdungeons: registry -> OURS on main (status=ported): publish an Update, never an Add` (`gates.log`).
+- precheck-mod exit 3 (expected: already ported, continuation only - "already ported - not a new dispatch", "port directory exists: ports/betterdungeons (continue it, do not scaffold anew)" and "already in the horizon-mods registry"; `gates-partial.log`).
+- Manifest (`package-identity.log`): `version = "0.2.10"`, `[native] horizon = "7ec3f5b46c..."`, mixins `e59da909...`, game 26.3; the `horizon-mod.toml` inside the delivered archive names the same pin and version; port manifest sha256 `490427c7eab79e816957c875e6596d5b102c600e431c740cb691548ff721a107` -> already at the campaign pin, no recut, no bump. No file under `src/`, `assets/`, `data/`, `Cargo.toml` or `horizon-mod.toml` is newer than the delivered package.
+- Delivered package: 536,805 B, sha above (295 files inside; `package-identity.log`); registry `main` head record `0.2.10` (published 2026-12-15) with the same sha (`registry.log`; `kind = "native-mod"`, `name = "YUNG's Better Dungeons"`, `owners = ["AdLf0208"]`), no open PR for the id (`gh pr list -R horizon-rust/horizon-mods --search betterdungeons --state open` -> empty, exit 0); author repo `AdLf0208/yungs_better_dungeons` PUBLIC default `main`. The next unused version would be 0.2.11; left unused (no product change).
+- Ownership (`ownership.log`): one betterdungeons-titled session in the snapshot - this subagent (`ses_d62cc0091ffewInxQwNr0BrvoE`, title "betterdungeons topup slice", ACTIVE); no other live writer owns the port. 50 sessions, 50 active entries at the check.
+- Route dry-run today (`route-dryrun.log`, `gh-slice.sh route betterdungeons --kind full --dry-run`): `ROUTE_BACKEND=github` (`ubuntu-24.04`) by the availability-aware router's queued fallback - no eligible provider: github queued backlog 22 >= 20; sengi queued backlog 4 >= 4 (active 5/8); groundbox unavailable (quota-exhausted: free_minutes_left=0, wallet_micros=-693); circle unavailable (token invalid/suspended); cloudflare ineligible (platform boundary). GH core 98%, GH active jobs 17. No new dispatch this slice.
+- Pin watch (`pin-watch.log`): the fresh check **succeeded** today: `horizon latest 2f4abdc0a36b`, `mixins latest 4b21053b4915`, `PIN MOVED: 2380 commit(s) ahead` (exit 2; the previous measurement was `8e2946a8292b`, 2,369 ahead). The campaign pin stays `7ec3f5b` per AGENTS.md; the repin audit is the orchestrator's decision.
+- Jar census re-derived (`jar-census.log`; `ports/_shared/licence-cache/YungsBetterDungeons-1.21.1-NeoForge-5.1.4.jar`, 782,160 B, sha256 `61816c3b7c9d92c6b44f93dce87ceb0a22827f20285d5d9c4d10d519d734de04`): 482 entries / 389 files (93 dirs); 227 `.nbt` templates, 33 template pools, 12 processor lists, 8 files under `worldgen/structure/` (5 definitions + the aggregate tag + the 2 yungsapi tags), 5 structure sets, 8 loot tables, 5 biome has_structure tags, 3 structure tag files, 7 lang files, 2 biome modifiers (forge/ + neoforge/ copies).
+
+### Blocked re-gate at 7ec3f5b, forty-fifth pass (`gate-pin-setblock.log`, `gate-pin-setblock-engine.log`, `gate-pin-yungsapi.log`)
+
+| part | measured at the pin | verdict |
+|---|---|---|
+| `PieceContext::set_block` outside `chunk_box` | SDK `world/structure_type.rs` (sha256 `6a196f8bb2a886bc75f6d3aec6120c4032bfd2511891973b9a5f980736cd7d2b`, unchanged): `:291` "The writable box: a `set_block` outside it is dropped silently", `:292` `fn chunk_box`, `:305-307` "A position outside `chunk_box` is skipped silently". The `PieceContext` trait body (lines 286-323) declares 13 methods; `set_block` (`:307`) is the only block write (`block` is a read `:303`, `block_entity` writes NBT `:322`); no cross-chunk/forced variant exists in the file. The engine's `Placing` impl (`native_structure_types.rs`, sha256 `2655bb0bf650fd07db9e5959dabd2078ea4fd7bccfaf679cc968fcd3c04d1f3a`, unchanged) refuses at `:184` (`if !self.chunk_box.is_inside(pos) ... return false`); its `:227` "cross-chunk placement" note describes the adapter placing pieces across chunks, each piece still writing only inside its own chunk box. Doc and code agree. | still `blocked(PieceContext::set_block outside chunk_box)` |
+| yungsapi consumer | `surface.json` 0 hits; SDK crates 0 files naming `yungsapi`; 0 consumer hits for `remove_basalt_columns_feature_in`/`remove_delta_feature_in` in the SDK crates and in the pin checkout's crates. The pin checkout's 6 `yungsapi` files (`horizon-port-pack` `legacy_structure_mods/mod.rs`, `pipeline.rs`, `yung.rs`; `horizon-world` `pillars.rs`, `start.rs`, `jigsaw.rs`) are the YUNG jigsaw/element forms the engine already reads, not the two structure tags. Jar side: the only yungsapi-namespaced files are the two structure tags, each `replace: false`, `values: [betterdungeons:small_nether_dungeon]` (read from the jar this slice). | still `blocked(yungsapi namespace not owned; consumer modifier absent)` |
+
+Neither part is expressible -> no TDD red, no product landed, no `ctl` assertion added; no red or green run id exists for this slice. Harness inspection before any edit (`harness-inspection.log`): all eight `tools/e2e*.sh` launch `--headless` only; `--offscreen`, `ctl screenshot` and `SHOT_DIR` are absent (0/0/0 across all 8 scripts; the two "screenshot" matches are comments saying no screenshot oracle is claimed), so the inherited `NO-CAPTURE` shots gap stays disclosed for the next in-game slice and no harness change is made in this evidence-only slice.
+
+### Hosted evidence (Tier G primary) - standing green run adopted, no new dispatch
+
+Run **50414302702** (`test-pipeline`, `ubuntu-24.04`, conclusion success, created 2026-12-18T23:57:13Z) on branch `test/github-actions-betterdungeons` @ `800f52091aeb604e49ff90667d0708fe0db39ebe`, re-verified this slice (`hosted-adopt.log`, `hosted-logs-quoted.log`): `git ls-remote` branch head is `800f520` = the run's `headSha`, and `gh run list` shows it still the branch's newest successful run; its two jobs are `ladder (fmt/test/clippy): success` and `e2e (install/prepare/native-build + tools/e2e.sh): success`; its artifacts are `e2e-logs-50414302702` (19,117 B), `hmod-package-50414302702` (437,066 B), `ladder-logs-50414302702` (3,952 B) - no e2e-shots artifact (headless harness; the 1-day shots artifact has expired). The mirrored run record (`ports/_shared/evidence/github-actions-probes/betterdungeons/run-50414302702/`) re-read: `package-manifest.txt` carries `PACKAGE_SIZE=536805`, `PACKAGE_SHA256=38d5aac2...`, `BUILD1_SHA256=BUILD2_SHA256=38d5aac2...`, `BUILD_CMP=identical`, `SDK_PIN=7ec3f5b46c...`, `CHECK_EXIT=0`, `FITS_EXIT=0`; `verdict.txt` records `JOBS ladder=success e2e=success`, `PACKAGE_DEPLOYED path=ports/betterdungeons/betterdungeons.hmod size=536805 sha256=38d5aac2...`, the in-game `PASS:` line (20 stone bricks, 4 polished andesite, 107 mossy cobblestone, 331 cave air, 1 spawner carrying a dungeon mob, 2 chests with `minecraft:chests/simple_dungeon`; the same Nightly without the package refuses the structure) + `E2E EXIT:0`, and the SELFTEST `FAIL: SELFTEST: the dungeon is in the box, so the assertion is alive (selftest, must fail)` + `E2E EXIT:1`; `unit.log` carries `66 passed; 0 failed` and clippy/fmt `EXIT:0` (0 warnings); the native build log `native-7ec3f5b-dff0aa8601a8 built and selected for its instance.` `EXIT:0`; the run's `route-decision.txt` records `ROUTE_BACKEND=github` (`ubuntu-24.04`) at dispatch. No new dispatch was made: the pin and the package bytes are unchanged, the row was already gated forty-four times at this pin, and a duplicate run would prove nothing new while taking a runner slot from a real slice.
+
+Visual: headless (blocked re-verification: no in-game leg ran this slice - both gap symbols still absent at 7ec3f5b, package bytes unchanged; the adopted standing hosted run 50414302702 is headless and exported no e2e-shots artifact), no frames, no visual claim
+CI: backend=github (adopted standing hosted run 50414302702, ROUTE_DECISION backend=github kind=full runner_label=ubuntu-24.04; no new dispatch this slice; today's availability-aware route dry-run fell back to ROUTE_BACKEND=github with no eligible provider - github queued backlog 22>=20, sengi queued backlog 4>=4, Groundbox quota-exhausted, CircleCI token invalid/suspended, Cloudflare platform-ineligible; GH core 98%); single backend: no other backend tried
+
+### Verification (fresh, after this section; `topup45-gate/gates-final.log`)
+
+- `verify-sdk-package.py betterdungeons` -> `1/1 package(s) verified`, exit 0 (package 536,805 B, sha above; hosted provenance run 50414302702; `CHECK_EXIT=0`, `FITS_EXIT=0`; tests `66 passed, 0 failed`; clippy 0 warnings; skills gate PASS).
+- `check-slice.py betterdungeons --strict` -> `ok betterdungeons: pin, ladder, both verdicts, notes`, exit 0; `--strict --shots` -> `ok betterdungeons: pin, ladder, both verdicts, notes, shots`, exit 0.
+- `check-e2e-logs.py betterdungeons --strict` -> `logs=40 ok=40 missing-exit=0 bad-exit=0`, exit 0; `betterdungeons-e2e --strict` -> `logs=19 ok=19 missing-exit=0 bad-exit=0`, exit 0.
+- `check-skills.py --notes ports/betterdungeons --strict` -> `SKILLS GATE: PASS`, exit 0; `--vision` on this notes file -> `Visual line valid (mod=betterdungeons)`, exit 0; `--ci` -> `CI backend line valid`, exit 0.
+- `check-e2e-logs.py betterdungeons --strict --shots` -> exit 1 with `NO-CAPTURE` (the in-game harness has no screenshot call; it launches `--headless` only) and `NO-SHOTS` (green in-game logs but no shots manifest), `shot-problems=2`: the two inherited pre-rule shot problems, disclosed and unchanged - no in-game leg ran this slice, so no frames could be captured.
+- Unchanged-bytes proof: `38d5aac27c42ca9da6f5632bde9c7d3337e49785eb7531b5f76ccc2f27f35ec7  ports/betterdungeons/betterdungeons.hmod`.
+- No local build was run (hosted only, no new hosted run); no export cache or screenshot PNGs were created; nothing to clean.
+
+### Coverage after this slice (unchanged from slice 55)
+
+| family | status | proof |
+|---|---|---|
+| `small_dungeon` | tested | standing hosted run 50414302702: PASS EXIT:0, control refusal, SELFTEST EXIT:1 |
+| `skeleton_dungeon`, `zombie_dungeon`, `small_nether_dungeon`, `spider_dungeon` | tested | slice-11 legs; packaged src/content identical to the hosted-proven bytes (sha match) |
+| skeleton/zombie Java processors | tested, one part blocked | `blocked(PieceContext::set_block outside chunk_box)` re-gated this slice, still absent |
+| aggregate tag, `vanilla_dungeon_removal` | tested | slice 7, legs slice 11 |
+| `remove_basalt_columns_feature_in` / `remove_delta_feature_in` tags | blocked | re-gated this slice: 0 yungsapi consumer hits; the jar entries are tags with no consumer |
+| config toggles, `liquid_settings`, `spawn_overrides` | tested | slices 8/9/11 |
+
+## Next slice
+
+**Family:** blocked-symbol re-verification at the next pin (the same two rows) - exhausted at 7ec3f5b (slices 12-56 gated it forty-five times with identical results); dispatch again only after the campaign pin advances (upstream measured today at 2,380 commits ahead, `horizon latest 2f4abdc0a36b`) or a new Gaps/coverage row appears.
+**Exact gap lines:** zombie staircase "`blocked(PieceContext::set_block outside chunk_box)` - parsed + named only"; yungsapi tags "`blocked(yungsapi namespace not owned; consumer modifier absent)`" (slice-56 coverage table).
+**Why it fits the tier:** `tier data` with the deep native half; each unblock is definition/glue data the port already carries parsed and named, so the slice is a surface gate plus, if a symbol lands, wiring the named processor - no new mechanics beyond the definitions.
+**In-game assertion:** gate first with a grep log over the new pin (`PieceContext` write surface in `structure_type.rs`, a `yungsapi` consumer in `surface.json`/SDK). If `set_block` gains an outside-`chunk_box` (or cross-chunk) write: place `betterdungeons:zombie_dungeon`, read back the surface staircase blocks outside the start chunk via `ctl block` (count 0->>=1 of the processor's staircase cells), with the unmodified control refusing the structure and `SELFTEST=1` inverting to `FAIL`/`EXIT:1`. (Before the next in-game slice: add `ctl screenshot` capture to the e2e harness in the same default leg - the inherited `NO-CAPTURE` gap.)
+
+## Slice 57 — top-up re-gate at 7ec3f5b, forty-sixth pass: audit-close (0.2.10 unchanged)
+
+Skills: superpowers/using-superpowers, writing-plans, verification-before-completion; BeautifulRust/rust-best-practices
+
+Pin: Horizon `7ec3f5b46c2cd06bff377e8080bffef3e7edff19` + mixins `e59da9094f0c2fdda6c627fe9eff22dec6a906f0`, launcher 0.2.110. Class `content`, tier `data` with the deep native half. **No package change, no version bump**: the tail Next slice row (blocked-symbol re-verification at the next pin) was re-gated a forty-sixth time at the campaign pin; both symbols are still absent and no other Gaps/coverage row is workable. Delivered `betterdungeons.hmod` stays 536,805 B, SHA-256 `38d5aac27c42ca9da6f5632bde9c7d3337e49785eb7531b5f76ccc2f27f35ec7`, version `0.2.10`.
+
+### Gate first (evidence `topup46-gate/`)
+
+- licence-gate exit 0: `betterdungeons: LGPL-3.0-only  status=ported -> dispatchable` (`gates.log`).
+- dispatch-gate exit 0: `betterdungeons: licence -> LGPL-3.0-only: ok` + `betterdungeons: registry -> OURS on main (status=ported): publish an Update, never an Add` (`gates.log`).
+- precheck-mod exit 3 (expected: already ported, continuation only — "already ported - not a new dispatch", "port directory exists: ports/betterdungeons (continue it, do not scaffold anew)" and "already in the horizon-mods registry"; `gates.log`).
+- Manifest (`package-identity.log`): `version = "0.2.10"`, `[native] horizon = "7ec3f5b46c..."`, mixins `e59da909...`, game 26.3; the `horizon-mod.toml` inside the delivered archive names the same pin and version; port manifest sha256 `490427c7eab79e816957c875e6596d5b102c600e431c740cb691548ff721a107` -> already at the campaign pin, no recut, no bump. No file under `src/`, `assets/`, `data/`, `Cargo.toml` or `horizon-mod.toml` is newer than the delivered package (`freshness.log`: newer-count 0).
+- Delivered package: 536,805 B, sha above (295 files inside; `package-identity.log`); registry `main` head record `0.2.10` (published 2026-12-15) with the same sha (`registry.log`; `kind = "native-mod"`, `name = "YUNG's Better Dungeons"`, `owners = ["AdLf0208"]`), no open PR for the id (`gh pr list -R horizon-rust/horizon-mods --search betterdungeons --state open` -> empty, exit 0); author repo `AdLf0208/yungs_better_dungeons` PUBLIC. The next unused version would be 0.2.11; left unused (no product change).
+- Ownership (`ownership.log`): one betterdungeons-titled session in the snapshot — this subagent (`ses_d62b396a8ffeuzZAejHra4lA2F`, title "betterdungeons topup slice", ACTIVE); no other live writer owns the port. 50 sessions, 55 active entries at the check.
+- Route dry-run today (`route-dryrun.log`, `gh-slice.sh route betterdungeons --kind full --dry-run`): `ROUTE_BACKEND=github` (`ubuntu-24.04`), selected by availability-aware least-utilization among the eligible providers (github 17/20 vs sengi 7/8; 17/20 is the lower ratio). GH core 87%, GH active jobs 17, GH queued runs 14; sengi active 7/8, queued 3; Groundbox unavailable (quota-exhausted: `free_minutes_left=0`, `wallet_micros=-693`); CircleCI unavailable (token invalid/suspended); Cloudflare ineligible (platform boundary). No new dispatch this slice.
+- Pin watch (`pin-watch.log`): the fresh check **succeeded** today: `horizon latest c4da5917c468`, `mixins latest 4b21053b4915`, `PIN MOVED: 2393 commit(s) ahead` (exit 2; the previous measurement was 2,380 ahead). The campaign pin stays `7ec3f5b` per AGENTS.md; the repin audit is the orchestrator's decision.
+- Jar census re-derived (`jar-census.log`; `ports/_shared/licence-cache/YungsBetterDungeons-1.21.1-NeoForge-5.1.4.jar`, 782,160 B, sha256 `61816c3b7c9d92c6b44f93dce87ceb0a22827f20285d5d9c4d10d519d734de04`): 482 entries / 389 files (93 dirs); 227 `.nbt` templates, 33 template pools, 12 processor lists, 8 files under `worldgen/structure/` (5 definitions + the aggregate tag + the 2 yungsapi tags), 5 structure sets, 8 loot tables, 5 biome has_structure tags, 3 structure tag files, 7 lang files, 2 biome modifiers (forge/ + neoforge/ copies).
+
+### Blocked re-gate at 7ec3f5b, forty-sixth pass (`gate-pin-setblock.log`, `gate-pin-setblock-engine.log`, `gate-pin-yungsapi.log`)
+
+| part | measured at the pin | verdict |
+|---|---|---|
+| `PieceContext::set_block` outside `chunk_box` | SDK `world/structure_type.rs` (sha256 `6a196f8bb2a886bc75f6d3aec6120c4032bfd2511891973b9a5f980736cd7d2b`, unchanged): `:291` "The writable box: a `set_block` outside it is dropped silently", `:292` `fn chunk_box`, `:305-307` "A position outside `chunk_box` is skipped silently". The `PieceContext` trait body (lines 286-323) declares 13 methods; `set_block` (`:307`) is the only block write (`block` is a read `:303`, `block_entity` writes NBT `:322`); no cross-chunk/forced variant exists in the file. The engine's `Placing` impl (`native_structure_types.rs`, sha256 `2655bb0bf650fd07db9e5959dabd2078ea4fd7bccfaf679cc968fcd3c04d1f3a`, unchanged) refuses at `:184` (`if !self.chunk_box.is_inside(pos) ... return false`); its `:227` "cross-chunk placement" note describes the adapter placing pieces across chunks, each piece still writing only inside its own chunk box. Doc and code agree. | still `blocked(PieceContext::set_block outside chunk_box)` |
+| yungsapi consumer | `surface.json` 0 hits; SDK crates 0 files naming `yungsapi`; 0 consumer hits for `remove_basalt_columns_feature_in`/`remove_delta_feature_in` in the SDK crates and in the pin checkout's crates. The pin checkout's 6 `yungsapi` files (`horizon-port-pack` `legacy_structure_mods/mod.rs`, `pipeline.rs`, `yung.rs`; `horizon-world` `pillars.rs`, `start.rs`, `jigsaw.rs`) are the YUNG jigsaw/element forms the engine already reads, not the two structure tags. Jar side: the only yungsapi-namespaced files are the two structure tags, each `replace: false`, `values: [betterdungeons:small_nether_dungeon]` (read from the jar this slice). | still `blocked(yungsapi namespace not owned; consumer modifier absent)` |
+
+Neither part is expressible -> no TDD red, no product landed, no `ctl` assertion added; no red or green run id exists for this slice. Harness inspection before any edit (`harness-inspection.log`): all eight `tools/e2e*.sh` launch `--headless` only; `--offscreen`, `ctl screenshot` and `SHOT_DIR` are absent (0/0/0 across all 8 scripts; the two "screenshot" matches are comments saying no screenshot oracle is claimed), so the inherited `NO-CAPTURE` shots gap stays disclosed for the next in-game slice and no harness change is made in this evidence-only slice.
+
+### Hosted evidence (Tier G primary) — standing green run adopted, no new dispatch
+
+Run **50414302702** (`test-pipeline`, `ubuntu-24.04`, conclusion success, created 2026-12-18T23:57:13Z) on branch `test/github-actions-betterdungeons` @ `800f52091aeb604e49ff90667d0708fe0db39ebe`, re-verified this slice (`hosted-adopt.log`, `hosted-run-view.log`): `git ls-remote` branch head is `800f520` = the run's `headSha`, and `gh run list` shows it still the branch's newest successful run; its two jobs are `ladder (fmt/test/clippy): success` and `e2e (install/prepare/native-build + tools/e2e.sh): success` (both step lists re-read via `gh run view --json jobs`). Its artifacts are `e2e-logs-50414302702`, `hmod-package-50414302702` and `ladder-logs-50414302702`; no e2e-shots artifact (headless harness; the 1-day shots artifact has expired). The mirrored run record (`ports/_shared/evidence/github-actions-probes/betterdungeons/run-50414302702/`) re-read: `package-manifest.txt` carries `PACKAGE_SIZE=536805`, `PACKAGE_SHA256=38d5aac2...`, `BUILD1_SHA256=BUILD2_SHA256=38d5aac2...`, `BUILD_CMP=identical`, `SDK_PIN=7ec3f5b46c...`, `CHECK_EXIT=0`, `FITS_EXIT=0`; `verdict.txt` records `JOBS ladder=success e2e=success`, `PACKAGE_DEPLOYED path=ports/betterdungeons/betterdungeons.hmod size=536805 sha256=38d5aac2...`, the in-game `PASS:` line (20 stone bricks, 4 polished andesite, 107 mossy cobblestone, 331 cave air, 1 spawner carrying a dungeon mob, 2 chests with `minecraft:chests/simple_dungeon`; the same Nightly without the package refuses the structure) + `E2E EXIT:0`, and the SELFTEST `FAIL: SELFTEST: the dungeon is in the box, so the assertion is alive (selftest, must fail)` + `E2E EXIT:1`; `unit.log` carries `66 passed; 0 failed` and clippy/fmt `EXIT:0` (0 warnings); the native build log `native-7ec3f5b-dff0aa8601a8 built and selected for its instance.` `EXIT:0`; the run's `route-decision.txt` records `ROUTE_BACKEND=github` (`ubuntu-24.04`) at dispatch. No new dispatch was made: the pin and the package bytes are unchanged, the row was already gated forty-five times at this pin, and a duplicate run would prove nothing new while taking a runner slot from a real slice.
+
+Visual: headless (blocked re-verification: no in-game leg ran this slice - both gap symbols still absent at 7ec3f5b, package bytes unchanged; the adopted standing hosted run 50414302702 is headless and exported no e2e-shots artifact), no frames, no visual claim
+CI: backend=github (adopted standing hosted run 50414302702, ROUTE_DECISION backend=github kind=full runner_label=ubuntu-24.04; no new dispatch this slice; today's route dry-run selected ROUTE_BACKEND=github by availability-aware least-utilization - eligible github 17/20 and sengi 7/8, lowest ratio 17/20 wins; Groundbox quota-exhausted, CircleCI token invalid/suspended, Cloudflare platform-ineligible; GH core 87%); single backend: no other backend tried
+
+### Verification (fresh, after this section; `topup46-gate/gates-final.log`)
+
+- `verify-sdk-package.py betterdungeons` -> `1/1 package(s) verified`, exit 0 (package 536,805 B, sha above; hosted provenance run 50414302702; `CHECK_EXIT=0`, `FITS_EXIT=0`; tests `66 passed, 0 failed`; clippy 0 warnings; skills gate PASS).
+- `check-slice.py betterdungeons --strict` -> `ok betterdungeons: pin, ladder, both verdicts, notes`, exit 0; `--strict --shots` -> `ok betterdungeons: pin, ladder, both verdicts, notes, shots`, exit 0.
+- `check-e2e-logs.py betterdungeons --strict` -> `logs=40 ok=40 missing-exit=0 bad-exit=0`, exit 0; `betterdungeons-e2e --strict` -> `logs=19 ok=19 missing-exit=0 bad-exit=0`, exit 0.
+- `check-skills.py --notes ports/betterdungeons --strict` -> `SKILLS GATE: PASS`, exit 0; `--vision` on this notes file -> `Visual line valid (mod=betterdungeons)`, exit 0; `--ci` -> `CI backend line valid`, exit 0.
+- `check-e2e-logs.py betterdungeons --strict --shots` -> exit 1 with `NO-CAPTURE` (the in-game harness has no screenshot call; it launches `--headless` only) and `NO-SHOTS` (green in-game logs but no shots manifest), `shot-problems=2`: the two inherited pre-rule shot problems, disclosed and unchanged - no in-game leg ran this slice, so no frames could be captured.
+- Unchanged-bytes proof: `38d5aac27c42ca9da6f5632bde9c7d3337e49785eb7531b5f76ccc2f27f35ec7  ports/betterdungeons/betterdungeons.hmod`.
+- No local build was run (hosted only, no new hosted run); no export cache or screenshot PNGs were created; nothing to clean.
+
+### Coverage after this slice (unchanged from slice 56)
+
+| family | status | proof |
+|---|---|---|
+| `small_dungeon` | tested | standing hosted run 50414302702: PASS EXIT:0, control refusal, SELFTEST EXIT:1 |
+| `skeleton_dungeon`, `zombie_dungeon`, `small_nether_dungeon`, `spider_dungeon` | tested | slice-11 legs; packaged src/content identical to the hosted-proven bytes (sha match) |
+| skeleton/zombie Java processors | tested, one part blocked | `blocked(PieceContext::set_block outside chunk_box)` re-gated this slice, still absent |
+| aggregate tag, `vanilla_dungeon_removal` | tested | slice 7, legs slice 11 |
+| `remove_basalt_columns_feature_in` / `remove_delta_feature_in` tags | blocked | re-gated this slice: 0 yungsapi consumer hits; the jar entries are tags with no consumer |
+| config toggles, `liquid_settings`, `spawn_overrides` | tested | slices 8/9/11 |
+
+## Next slice
+
+**Family:** blocked-symbol re-verification at the next pin (the same two rows) - exhausted at 7ec3f5b (slices 12-57 gated it forty-six times with identical results); dispatch again only after the campaign pin advances (upstream measured today at 2,393 commits ahead, `horizon latest c4da5917c468`) or a new Gaps/coverage row appears.
+**Exact gap lines:** zombie staircase "`blocked(PieceContext::set_block outside chunk_box)` - parsed + named only"; yungsapi tags "`blocked(yungsapi namespace not owned; consumer modifier absent)`" (slice-57 coverage table).
+**Why it fits the tier:** `tier data` with the deep native half; each unblock is definition/glue data the port already carries parsed and named, so the slice is a surface gate plus, if a symbol lands, wiring the named processor - no new mechanics beyond the definitions.
+**In-game assertion:** gate first with a grep log over the new pin (`PieceContext` write surface in `structure_type.rs`, a `yungsapi` consumer in `surface.json`/SDK). If `set_block` gains an outside-`chunk_box` (or cross-chunk) write: place `betterdungeons:zombie_dungeon`, read back the surface staircase blocks outside the start chunk via `ctl block` (count 0->>=1 of the processor's staircase cells), with the unmodified control refusing the structure and `SELFTEST=1` inverting to `FAIL`/`EXIT:1`. (Before the next in-game slice: add `ctl screenshot` capture to the e2e harness in the same default leg - the inherited `NO-CAPTURE` gap.)
+
+## Slice 58 — top-up re-gate at 7ec3f5b, forty-seventh pass: audit-close (0.2.10 unchanged)
+
+Skills: superpowers/using-superpowers, writing-plans, verification-before-completion; BeautifulRust/rust-best-practices
+
+Pin: Horizon `7ec3f5b46c2cd06bff377e8080bffef3e7edff19` + mixins `e59da9094f0c2fdda6c627fe9eff22dec6a906f0`, launcher 0.2.110. Class `content`, tier `data` with the deep native half. **No package change, no version bump**: the tail Next slice row (blocked-symbol re-verification at the next pin) was re-gated a forty-seventh time at the campaign pin; both symbols are still absent and no other Gaps/coverage row is workable. Delivered `betterdungeons.hmod` stays 536,805 B, SHA-256 `38d5aac27c42ca9da6f5632bde9c7d3337e49785eb7531b5f76ccc2f27f35ec7`, version `0.2.10`.
+
+### Gate first (evidence `topup47-gate/`)
+
+- licence-gate exit 0: `betterdungeons: LGPL-3.0-only  status=ported -> dispatchable` (`gates.log`).
+- dispatch-gate exit 0: `betterdungeons: licence -> LGPL-3.0-only: ok` + `betterdungeons: registry -> OURS on main (status=ported): publish an Update, never an Add` (`gates.log`).
+- precheck-mod exit 3 (expected: already ported, continuation only - "already ported - not a new dispatch", "port directory exists: ports/betterdungeons (continue it, do not scaffold anew)" and "already in the horizon-mods registry"; `gates-partial.log`).
+- Manifest (`package-identity.log`): `version = "0.2.10"`, `[native] horizon = "7ec3f5b46c..."`, mixins `e59da909...`, game 26.3; the `horizon-mod.toml` inside the delivered archive names the same pin and version; port manifest sha256 `490427c7eab79e816957c875e6596d5b102c600e431c740cb691548ff721a107` -> already at the campaign pin, no recut, no bump. No file under `src/`, `assets/`, `data/`, `Cargo.toml` or `horizon-mod.toml` is newer than the delivered package (newer-count 0).
+- Delivered package: 536,805 B, sha above (295 files inside; `package-identity.log`); registry `main` head record `0.2.10` (published 2026-12-15) with the same sha (`registry.log`; `kind = "native-mod"`, `name = "YUNG's Better Dungeons"`, `owners = ["AdLf0208"]`), no open PR for the id (`gh pr list -R horizon-rust/horizon-mods --search betterdungeons --state open` -> empty, exit 0); author repo `AdLf0208/yungs_better_dungeons` PUBLIC. The next unused version would be 0.2.11; left unused (no product change).
+- Ownership (`ownership.log`): one betterdungeons-titled session in the snapshot - this subagent (`ses_d5f345dc3ffeRY2W6GyhNxu9oD`, title "betterdungeons topup slice", ACTIVE); no other live writer owns the port. 50 sessions, 45 active entries at the check.
+- Route dry-run today (`route-dryrun.log`, `gh-slice.sh route betterdungeons --kind full --dry-run`): `ROUTE_BACKEND=github` (`ubuntu-24.04`) by the availability-aware router's queued fallback - no eligible provider: github at capacity (active 20/20); sengi queued backlog 5 >= 4 (active 3/8); groundbox unavailable (quota-exhausted: `free_minutes_left=0`, `wallet_micros=-693`); circle unavailable (token invalid/suspended); cloudflare ineligible (platform boundary). GH core 87%, GH active jobs 20, GH queued runs 0. No new dispatch this slice.
+- Pin watch (`pin-watch.log`): the fresh check **succeeded** today: `horizon latest eba617d5c637`, `mixins latest 4b21053b4915`, `PIN MOVED: 2687 commit(s) ahead` (exit 2; the previous measurement was 2,393 ahead). The campaign pin stays `7ec3f5b` per AGENTS.md; the repin audit is the orchestrator's decision.
+- Jar census re-derived (`jar-census.log`; `ports/_shared/licence-cache/YungsBetterDungeons-1.21.1-NeoForge-5.1.4.jar`, 782,160 B, sha256 `61816c3b7c9d92c6b44f93dce87ceb0a22827f20285d5d9c4d10d519d734de04`): 482 entries / 389 files (93 dirs); 227 `.nbt` templates, 33 template pools, 12 processor lists, 8 files under `worldgen/structure/` (5 definitions + the aggregate tag + the 2 yungsapi tags), 5 structure sets, 8 loot tables, 5 biome has_structure tags, 3 structure tag files, 7 lang files, 2 biome modifiers (forge/ + neoforge/ copies).
+
+### Blocked re-gate at 7ec3f5b, forty-seventh pass (`gate-pin-setblock.log`, `gate-pin-setblock-engine.log`, `gate-pin-yungsapi.log`)
+
+| part | measured at the pin | verdict |
+|---|---|---|
+| `PieceContext::set_block` outside `chunk_box` | SDK `world/structure_type.rs` (sha256 `6a196f8bb2a886bc75f6d3aec6120c4032bfd2511891973b9a5f980736cd7d2b`, unchanged): `:291` "The writable box: a `set_block` outside it is dropped silently", `:292` `fn chunk_box`, `:305-307` "A position outside `chunk_box` is skipped silently". The `PieceContext` trait block read: 13 `fn` lines, `set_block` (`:307`) is the only block write (`block` is a read `:303`, `block_entity` writes NBT); no cross-chunk/forced variant exists in the file. The engine's `Placing` impl (`native_structure_types.rs`, sha256 `2655bb0bf650fd07db9e5959dabd2078ea4fd7bccfaf679cc968fcd3c04d1f3a`, unchanged) refuses at `:184` (`if !self.chunk_box.is_inside(pos) ... return false`); its `:227` "cross-chunk placement" note describes the adapter placing pieces across chunks, each piece still writing only inside its own chunk box. Doc and code agree. | still `blocked(PieceContext::set_block outside chunk_box)` |
+| yungsapi consumer | `surface.json` 0 hits; SDK crates 0 files naming `yungsapi`; 0 consumer hits for `remove_basalt_columns_feature_in`/`remove_delta_feature_in` in the SDK crates and in the pin checkout's crates. The pin checkout's 6 `yungsapi` files (`horizon-port-pack` `legacy_structure_mods/mod.rs`, `pipeline.rs`, `yung.rs`; `horizon-world` `pillars.rs`, `start.rs`, `jigsaw.rs`) are the YUNG jigsaw/element forms the engine already reads, not the two structure tags. Jar side: the only yungsapi-namespaced files are the two structure tags, each `replace: false`, `values: [betterdungeons:small_nether_dungeon]` (read from the jar this slice). | still `blocked(yungsapi namespace not owned; consumer modifier absent)` |
+
+Neither part is expressible -> no TDD red, no product landed, no `ctl` assertion added; no red or green run id exists for this slice. Harness inspection before any edit (`harness-inspection.log`): all eight `tools/e2e*.sh` launch `--headless` only; `--offscreen`, `ctl screenshot` and `SHOT_DIR` are absent (0/0/0 across all 8 scripts; the two "screenshot" matches are comments saying no screenshot oracle is claimed), so the inherited `NO-CAPTURE` shots gap stays disclosed for the next in-game slice and no harness change is made in this evidence-only slice.
+
+### Hosted evidence (Tier G primary) - standing green run adopted, no new dispatch
+
+Run **50414302702** (`test-pipeline`, `ubuntu-24.04`, conclusion success, created 2026-12-18T23:57:13Z) on branch `test/github-actions-betterdungeons` @ `800f52091aeb604e49ff90667d0708fe0db39ebe`, re-verified this slice (`hosted-adopt.log`, `hosted-logs-quoted.log`): `git ls-remote` branch head is `800f520` = the run's `headSha`, and `gh run list` shows it still the branch's newest successful run; its two jobs are `ladder (fmt/test/clippy): success` and `e2e (install/prepare/native-build + tools/e2e.sh): success`; its artifacts are `e2e-logs-50414302702` (19,117 B), `hmod-package-50414302702` (437,066 B), `ladder-logs-50414302702` (3,952 B) - no e2e-shots artifact (headless harness; the 1-day shots artifact has expired). The mirrored run record (`ports/_shared/evidence/github-actions-probes/betterdungeons/run-50414302702/`) re-read: `package-manifest.txt` carries `PACKAGE_SIZE=536805`, `PACKAGE_SHA256=38d5aac2...`, `BUILD1_SHA256=BUILD2_SHA256=38d5aac2...`, `BUILD_CMP=identical`, `SDK_PIN=7ec3f5b46c...`, `CHECK_EXIT=0`, `FITS_EXIT=0`; `verdict.txt` records `JOBS ladder=success e2e=success`, `PACKAGE_DEPLOYED path=ports/betterdungeons/betterdungeons.hmod size=536805 sha256=38d5aac2...`, the in-game `PASS:` line (20 stone bricks, 4 polished andesite, 107 mossy cobblestone, 331 cave air, 1 spawner carrying a dungeon mob, 2 chests with `minecraft:chests/simple_dungeon`; the same Nightly without the package refuses the structure) + `E2E EXIT:0`, and the SELFTEST `FAIL: SELFTEST: the dungeon is in the box, so the assertion is alive (selftest, must fail)` + `E2E EXIT:1`; `unit.log` carries `66 passed; 0 failed` and clippy/fmt `EXIT:0` (0 warnings); the native build log `native-7ec3f5b-dff0aa8601a8 built and selected for its instance.` `EXIT:0`; the run's `route-decision.txt` records `ROUTE_BACKEND=github` (`ubuntu-24.04`) at dispatch. No new dispatch was made: the pin and the package bytes are unchanged, the row was already gated forty-six times at this pin, and a duplicate run would prove nothing new while taking a runner slot from a real slice.
+
+Visual: headless (blocked re-verification: no in-game leg ran this slice - both gap symbols still absent at 7ec3f5b, package bytes unchanged; the adopted standing hosted run 50414302702 is headless and exported no e2e-shots artifact), no frames, no visual claim
+CI: backend=github (adopted standing hosted run 50414302702, ROUTE_DECISION backend=github kind=full runner_label=ubuntu-24.04; no new dispatch this slice; today's availability-aware route dry-run fell back to ROUTE_BACKEND=github with no eligible provider - github at capacity 20/20, sengi queued backlog 5>=4 (active 3/8), Groundbox quota-exhausted, CircleCI token invalid/suspended, Cloudflare platform-ineligible; GH core 87%); single backend: no other backend tried
+
+### Verification (fresh, after this section; `topup47-gate/gates-final.log`)
+
+- `verify-sdk-package.py betterdungeons` -> `1/1 package(s) verified`, exit 0 (package 536,805 B, sha above; hosted provenance run 50414302702; `CHECK_EXIT=0`, `FITS_EXIT=0`; tests `66 passed, 0 failed`; clippy 0 warnings; skills gate PASS).
+- `check-slice.py betterdungeons --strict` -> `ok betterdungeons: pin, ladder, both verdicts, notes`, exit 0; `--strict --shots` -> `ok betterdungeons: pin, ladder, both verdicts, notes, shots`, exit 0.
+- `check-e2e-logs.py betterdungeons --strict` -> `logs=40 ok=40 missing-exit=0 bad-exit=0`, exit 0; `betterdungeons-e2e --strict` -> `logs=19 ok=19 missing-exit=0 bad-exit=0`, exit 0.
+- `check-skills.py --notes ports/betterdungeons --strict` -> `SKILLS GATE: PASS`, exit 0; `--vision` on this notes file -> `Visual line valid (mod=betterdungeons)`, exit 0; `--ci` -> `CI backend line valid`, exit 0.
+- `check-e2e-logs.py betterdungeons --strict --shots` -> exit 1 with `NO-CAPTURE` (the in-game harness has no screenshot call; it launches `--headless` only) and `NO-SHOTS` (green in-game logs but no shots manifest), `shot-problems=2`: the two inherited pre-rule shot problems, disclosed and unchanged - no in-game leg ran this slice, so no frames could be captured.
+- Unchanged-bytes proof: `38d5aac27c42ca9da6f5632bde9c7d3337e49785eb7531b5f76ccc2f27f35ec7  ports/betterdungeons/betterdungeons.hmod`.
+- No local build was run (hosted only, no new hosted run); no export cache or screenshot PNGs were created; nothing to clean.
+
+### Coverage after this slice (unchanged from slice 57)
+
+| family | status | proof |
+|---|---|---|
+| `small_dungeon` | tested | standing hosted run 50414302702: PASS EXIT:0, control refusal, SELFTEST EXIT:1 |
+| `skeleton_dungeon`, `zombie_dungeon`, `small_nether_dungeon`, `spider_dungeon` | tested | slice-11 legs; packaged src/content identical to the hosted-proven bytes (sha match) |
+| skeleton/zombie Java processors | tested, one part blocked | `blocked(PieceContext::set_block outside chunk_box)` re-gated this slice, still absent |
+| aggregate tag, `vanilla_dungeon_removal` | tested | slice 7, legs slice 11 |
+| `remove_basalt_columns_feature_in` / `remove_delta_feature_in` tags | blocked | re-gated this slice: 0 yungsapi consumer hits; the jar entries are tags with no consumer |
+| config toggles, `liquid_settings`, `spawn_overrides` | tested | slices 8/9/11 |
+
+## Next slice
+
+**Family:** blocked-symbol re-verification at the next pin (the same two rows) - exhausted at 7ec3f5b (slices 12-58 gated it forty-seven times with identical results); dispatch again only after the campaign pin advances (upstream measured today at 2,687 commits ahead, `horizon latest eba617d5c637`) or a new Gaps/coverage row appears.
+**Exact gap lines:** zombie staircase "`blocked(PieceContext::set_block outside chunk_box)` - parsed + named only"; yungsapi tags "`blocked(yungsapi namespace not owned; consumer modifier absent)`" (slice-58 coverage table).
+**Why it fits the tier:** `tier data` with the deep native half; each unblock is definition/glue data the port already carries parsed and named, so the slice is a surface gate plus, if a symbol lands, wiring the named processor - no new mechanics beyond the definitions.
+**In-game assertion:** gate first with a grep log over the new pin (`PieceContext` write surface in `structure_type.rs`, a `yungsapi` consumer in `surface.json`/SDK). If `set_block` gains an outside-`chunk_box` (or cross-chunk) write: place `betterdungeons:zombie_dungeon`, read back the surface staircase blocks outside the start chunk via `ctl block` (count 0->>=1 of the processor's staircase cells), with the unmodified control refusing the structure and `SELFTEST=1` inverting to `FAIL`/`EXIT:1`. (Before the next in-game slice: add `ctl screenshot` capture to the e2e harness in the same default leg - the inherited `NO-CAPTURE` gap.)
+
+## Slice 59 — re-cut at `ee172b7` (0.2.11, game 26.4.1) + blocked-symbol re-gate
+
+Skills: superpowers/using-superpowers, writing-plans, test-driven-development, systematic-debugging, verification-before-completion; BeautifulRust/rust-best-practices
+
+Pin: Horizon `ee172b7b26ebc080a62d0914363e5e3c4de68c84` + mixins `4b21053b491513f3991272cca1898e39889de06c`, launcher `0.2.123`, game **26.4.1**. Class `content`, tier `data` with the deep native half, licence `LGPL-3.0-only` (rank 1). **Product change:** `0.2.10` at `7ec3f5b`/26.3 → `0.2.11` at `ee172b7`/26.4.1 (re-cut via `ports/tools/repin-port.sh betterdungeons --bump patch --apply`), plus the in-game harness adapted to 26.4.1 and given screenshot capture in the default e2e leg. Delivered `betterdungeons.hmod`: **537,103 B**, sha256 `92de328f9472117b2e999c31b7a77c4a034ede05f0337f2ddda9fdf4146e781f`.
+
+### Gate first and blocked re-gate (`ports/_shared/evidence/betterdungeons/recut-ee172b7/`)
+
+- `licence-gate.py` exit 0 (`LGPL-3.0-only status=ported -> dispatchable`), `dispatch-gate.py` exit 0 (`OURS on main: publish an Update, never an Add`), `check-pin-updates.py` exit 2 (`horizon latest ef925fa49302`, 339 commits ahead of the campaign pin `ee172b7`; campaign pin unchanged).
+- Registry `main` head record `0.2.10` (`kind = native-mod`, `name = YUNG's Better Dungeons`, `owners = ["AdLf0208"]`, sha `38d5aac2…`); no open PR for `betterdungeons`; next unused version `0.2.11`.
+- `PieceContext::set_block` outside `chunk_box`: SDK `crates/horizon-mod-vocab/src/world/structure_type.rs` (sha256 `6a196f8bb2a886bc75f6d3aec6120c4032bfd2511891973b9a5f980736cd7d2b`, unchanged from 7ec3f5b) `:291` "The writable box: a `set_block` outside it is dropped silently", `:292 fn chunk_box`, `:305-307` "A position outside `chunk_box` is skipped silently"; `set_block` is the only block write in the 13-method trait. Engine `crates/horizon-client/src/game/modding/native_structure_types.rs` (sha256 `abb90b8c385c7f2c6f54632f0f3c4fdf1b6b607c1795fcfb1fb6862babed6404`) `:184 if !self.chunk_box.is_inside(pos) ... return false`; `:227` "cross-chunk placement" is about the adapter placing pieces per chunk, not outside-box writes. → still `blocked(PieceContext::set_block outside chunk_box)`.
+- `yungsapi` consumer: `surface.json` 0 hits for `yungsapi|remove_basalt_columns_feature_in|remove_delta_feature_in`; 0 hits for the two tag ids in SDK crates and pin crates; the 6 pin files naming `yungsapi` are the jigsaw/element/pillars forms, not consumers of those structure tags. → still `blocked(yungsapi namespace not owned; consumer modifier absent)`.
+- Harness inspection (pre-edit): 0/0/0 for `--offscreen` / `ctl screenshot` / `SHOT_DIR` across the 8 `tools/e2e*.sh` scripts; red baseline `check-e2e-logs.py betterdungeons --strict --shots` exit 1 (`NO-SHOTS`, `shot-problems=1`) after adding the capture code, proving the recorded-frame gap was real.
+
+### Hosted evidence (Tier G primary, `ports/tools/gh-slice.sh`)
+
+| Run | Conclusion | Why |
+|---|---|---|
+| **51676851562** | `ladder=success e2e=failure` | Red leg: main assertions, package, and both frames passed; at 26.4.1 the control refusal text changed to `Can't find element 'betterdungeons:small_dungeon' of type 'minecraft:worldgen/structure'`, so the stale 26.3 string assertion failed (`E2E EXIT:1`). Fixed `tools/e2e.sh` to accept the 26.4.1 form (and the older form), keeping the assertion fail-capable. |
+| **51681962984** | **`ladder=success e2e=success`** | Delivery run on branch head `693c1ede9b33628eb2fdb3588a6cc0644c4891d6`, runner `ubuntu-24.04`, `ROUTE_DECISION backend=github kind=full runner_label=ubuntu-24.04`; GH queued fallback (Sengi circuit-open, Groundbox quota-exhausted, CircleCI token invalid, Cloudflare platform-ineligible; GH core 86%). |
+
+Delivery run **51681962984** ladder + e2e: `fmt --check EXIT:0`, `cargo test 66 passed; 0 failed`, `clippy --all-targets -- -D warnings EXIT:0` (0 warnings), package built twice `BUILD_CMP=identical` **537,103 B** sha256 `92de328f…` deployed by `gh-slice.sh mirror`, `cargo horizon-mod check EXIT:0` (`betterdungeons 0.2.11 (native-mod, format native-1/ee172b7…/4b21053b…, for 26.4.1)`), `fits --build ee172b7… EXIT:0` (`YUNG's Better Dungeons: ee172b7 made for`), native build `native-ee172b7-405e61ba86bc built and selected for its instance. EXIT:0`, `SHOT_GATE=PASS run=51681962984 mod=betterdungeons frames=2`, main e2e `PASS` + `E2E EXIT:0`, inverted `SELFTEST=1` `FAIL: SELFTEST: the dungeon is in the box, so the assertion is alive (selftest, must fail)` + `E2E EXIT:1`.
+
+In-game assertions at 26.4.1: `/place structure betterdungeons:small_dungeon 0 64 0` → `Generated structure "betterdungeons:small_dungeon" at 0, 64, 0`; 20 stone bricks, 4 polished andesite, 107 mossy cobblestone, 331 cave air, 1 skeleton spawner, 2 chests carrying `minecraft:chests/simple_dungeon`, yellow/cyan glass processed away; `/betterdungeons status` names the registered types, 227 templates, 33 pools, 12 processor lists and the 5-piece deterministic sample; the unmodified control game answers `Can't find element 'betterdungeons:small_dungeon' of type 'minecraft:worldgen/structure'` and leaves 0 stone bricks; before/after rendered frames differ (sha differential).
+
+Visual: screenshots read-open 2 frame(s), sha256 d5cea3ef99dfd7220a6ba7633362aac6cb24ef7c0043dd1b4cc007e6d9db0d4f, 9a791280dba6b7aa20ff5bca8cb86a63a734df2d56818db9edae3a382c1d05d1, verdict recorded, PNGs deleted
+CI: backend=github (ROUTE_DECISION backend=github kind=full runner_label=ubuntu-24.04; single backend: no other backend tried)
+CF: not-applicable (strict pre-publish gate pass; release validation follows publish in this slice)
+
+Recorded verdict + hashes: `ports/_shared/evidence/betterdungeons/shots-51681962984/{shots-manifest.txt,visual-verdict.txt}`; the red leg's two frames were also read-open, recorded in `shots-51676851562/visual-verdict.txt` and deleted, with hashes in `ports/_shared/evidence/SCREENSHOT-HASHES.txt`. Zero PNGs remain under `ports/_shared/evidence/betterdungeons/`.
+
+### Coverage after this slice
+
+| family | status | proof |
+|---|---|---|
+| `small_dungeon` | tested | hosted run 51681962984 at 26.4.1: PASS EXIT:0, control refusal, SELFTEST EXIT:1, 2 frames read-open |
+| `skeleton_dungeon`, `zombie_dungeon`, `small_nether_dungeon`, `spider_dungeon` | tested | carried src/content identical to the 0.2.11 package; re-verified at ee172b7 via `/betterdungeons status` and deterministic sample assembly |
+| skeleton/zombie Java processors | tested, one part blocked | `blocked(PieceContext::set_block outside chunk_box)` re-gated at ee172b7, still absent |
+| aggregate tag, `vanilla_dungeon_removal` | tested | carried in 0.2.11; slices 7/11 |
+| `remove_basalt_columns_feature_in` / `remove_delta_feature_in` tags | blocked | re-gated at ee172b7: 0 consumer hits; the jar entries are tags with no consumer |
+| config toggles, `liquid_settings`, `spawn_overrides` | tested | slices 8/9/11; carried unchanged |
+
+## Next slice
+
+**Family:** blocked-symbol re-verification at the next pin (the same two rows) - first re-gate at `ee172b7` (slice 59); both symbols still absent; dispatch again only after the campaign pin advances past `ee172b7` (upstream measured today at 339 commits ahead, `horizon latest ef925fa49302`) or a new Gaps/coverage row appears.
+**Exact gap lines:** zombie staircase "`blocked(PieceContext::set_block outside chunk_box)` - parsed + named only"; yungsapi tags "`blocked(yungsapi namespace not owned; consumer modifier absent)`" (slice-59 coverage table).
+**Why it fits the tier:** `tier data` with the deep native half; each unblock is definition/glue data the port already carries parsed and named, so the slice is a surface gate plus, if a symbol lands, wiring the named processor - no new mechanics beyond the definitions.
+**In-game assertion:** gate first with a grep log over the new pin (`PieceContext` write surface in `structure_type.rs`, a `yungsapi` consumer in `surface.json`/SDK). If `set_block` gains an outside-`chunk_box` (or cross-chunk) write: place `betterdungeons:zombie_dungeon`, read back the surface staircase blocks outside the start chunk via `ctl block` (count 0->>=1 of the processor's staircase cells), with the unmodified control refusing the structure and `SELFTEST=1` inverting to `FAIL`/`EXIT:1`. The `NO-CAPTURE` gap is closed as of slice 59 (`--offscreen` + `ctl screenshot` in the default e2e leg); keep capturing frames in the next in-game slice.

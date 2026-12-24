@@ -32,8 +32,8 @@
 # the small/nether/spider dungeons); the skeleton/zombie families are carried
 # in its `data/` directory:
 #
-#   ports/tools/launcher-game.sh build betterdungeons
-#   eval "$(ports/tools/launcher-game.sh env betterdungeons)"
+#   ports/tools/gh-slice.sh prepare (hosted) betterdungeons
+#   eval "$(ports/tools/hosted workflow env (gh-slice.sh) betterdungeons)"
 #   ports/tools/build-slot.sh e2e --job e2e-betterdungeons-new \
 #       --port ports/betterdungeons -- tools/e2e-new.sh
 # (the launcher build compiles the native package into the game, slices 1/3/4

@@ -3,8 +3,8 @@
 # port's second own StructureType (`betterdungeons:small_nether_dungeon`, registered
 # through `register_structure_type`).
 #
-#   ports/tools/launcher-game.sh build betterdungeons
-#   eval "$(ports/tools/launcher-game.sh env betterdungeons)"
+#   ports/tools/gh-slice.sh prepare (hosted) betterdungeons
+#   eval "$(ports/tools/hosted workflow env (gh-slice.sh) betterdungeons)"
 #   ports/tools/build-slot.sh run --job e2e-betterdungeons --port ports/betterdungeons \
 #       --step e2e -- bash ports/betterdungeons/tools/e2e-nether.sh
 #

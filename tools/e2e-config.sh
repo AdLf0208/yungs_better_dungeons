@@ -3,7 +3,7 @@
 # `betterdungeons-server.toml` as a pin `ConfigKind::Server` config; the pin
 # reads it before a world opens, and generation reads the parsed settings.
 #
-#   ports/tools/launcher-game.sh run betterdungeons -- tools/e2e-config.sh
+#   ports/tools/gh-slice.sh (hosted) betterdungeons -- tools/e2e-config.sh
 #
 # (anything that exports GAME/CTL/CONTROL_GAME/RES and runs this script in a
 # build-slot lease). Assertions, all parsed, headless:

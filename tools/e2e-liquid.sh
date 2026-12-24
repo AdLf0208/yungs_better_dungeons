@@ -6,8 +6,8 @@
 #
 # Built by the launcher like the other legs:
 #
-#   ports/tools/launcher-game.sh build betterdungeons
-#   eval "$(ports/tools/launcher-game.sh env betterdungeons)"
+#   ports/tools/gh-slice.sh prepare (hosted) betterdungeons
+#   eval "$(ports/tools/hosted workflow env (gh-slice.sh) betterdungeons)"
 #   ports/tools/build-slot.sh e2e --job e2e-betterdungeons-liquid \
 #       --port ports/betterdungeons -- tools/e2e-liquid.sh
 #
